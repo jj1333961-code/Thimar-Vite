@@ -107,15 +107,27 @@ async function sessionIsLive(
 }
 
 Deno.serve(async (request) => {
-  // CORS preflight must explicitly allow the headers used by the web app and Android WebView.
-  const headers = {
+  /*
+   * CORS مقيد بالأصل الرسمي فقط. كان `*` يسمح لأي موقع بقراءة ردود دالة
+   * المكالمات بجلسة المستخدم إن استطاع إرسال الترويسة، ويخالف مبدأ الأصل نفسه.
+   */
+  const allowedOrigins = new Set([
+    "https://thimar.freebuff.page",
+    "https://thimar.freebuff.page:443",
+    "http://localhost:3000",
+    "http://localhost:5173",
+  ]);
+  const requestOrigin = request.headers.get("Origin") ?? "";
+  const headers: Record<string, string> = {
     "Content-Type": "application/json",
-    "Access-Control-Allow-Origin": "*",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
+  if (allowedOrigins.has(requestOrigin)) headers["Access-Control-Allow-Origin"] = requestOrigin;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
 
   try {
@@ -149,7 +161,7 @@ Deno.serve(async (request) => {
     if (action === "create") {
       const calleeId = String(body.calleeId ?? "").trim();
       const mode = body.mode === "video" ? "video" : "audio";
-      if (!calleeId || calleeId === callerId) {
+      if (!/^[A-Za-z0-9_-]{1,80}$/.test(calleeId) || calleeId === callerId) {
         return new Response(JSON.stringify({ error: "INVALID_PARTICIPANTS" }), { status: 400, headers });
       }
       /* الطرفان يجب أن يكونا حسابين قائمين ونشطَين — لا اتصال بحساب محظور أو وهمي. */
@@ -304,7 +316,9 @@ Deno.serve(async (request) => {
     }
 
     const callId = String(body.callId ?? "").trim();
-    if (!callId) return new Response(JSON.stringify({ error: "MISSING_CALL_ID" }), { status: 400, headers });
+    if (!/^[0-9a-fA-F-]{36}$/.test(callId)) {
+      return new Response(JSON.stringify({ error: "MISSING_CALL_ID" }), { status: 400, headers });
+    }
 
     const { data: call, error: fetchErr } = await supabase
       .from("thimar_calls")

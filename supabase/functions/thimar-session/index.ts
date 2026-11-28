@@ -24,11 +24,24 @@ const REFRESH_GRACE_SECONDS = 30 * 24 * 60 * 60;
  */
 const ROTATED_REFRESH_GRACE_SECONDS = 60 * 60;
 
-const corsHeaders = (origin: string) => ({
-  "Access-Control-Allow-Origin": origin || "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-session-token",
-  "Access-Control-Allow-Methods": "POST,OPTIONS",
-});
+const SESSION_ALLOWED_ORIGINS = new Set([
+  "https://thimar.freebuff.page",
+  "http://localhost:3000",
+  "http://localhost:5173",
+]);
+
+const corsHeaders = (origin: string) => {
+  const headers: Record<string, string> = {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-session-token",
+    "Access-Control-Allow-Methods": "POST,OPTIONS",
+    Vary: "Origin",
+  };
+  /* لا نعكس أي أصل: الأصل غير المعروف لا يحصل على سماح CORS. */
+  if (SESSION_ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  return headers;
+};
 
 function b64url(bytes: Uint8Array): string {
   let s = "";
@@ -177,6 +190,73 @@ Deno.serve(async (request) => {
         .is("revoked_at", null);
       if (error) return new Response(JSON.stringify({ error: "LOGOUT_FAILED" }), { status: 500, headers });
       return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
+    }
+
+    if (action === "device") {
+      /*
+       * استعادة جلسة المكالمات لجهاز سبق أن أثبت كلمة المرور.
+       *
+       * المشكلة في الإنتاج: الحساب يُستعاد من الذاكرة المحلية بعد إغلاق
+       * التطبيق، لكن رمز جلسة المكالمات لا يُستعاد (أو يكون صادرًا بمفتاح
+       * قديم)، فترفع thimar-calls الخطأ SESSION_REQUIRED وتظهر رسالة
+       * «تعذّر تجهيز جلسة المكالمة على هذا الجهاز» رغم أن الاتصال سليم.
+       *
+       * هذا المسار لا يقبل معرّفًا مجردًا: يتحقق من السر عالي العشوائية
+       * المخزّن كبصمة bcrypt، ويرفض المنتهي/المُبطَل، ثم يصدر رمزًا قصيرًا.
+       */
+      const accountId = String(body.accountId ?? "").trim();
+      const deviceId = String(body.deviceId ?? "").trim();
+      const deviceSecret = String(body.deviceSecret ?? "").trim();
+      if (!accountId || !deviceId || !deviceSecret || accountId.length > 80 || deviceId.length > 200) {
+        return new Response(JSON.stringify({ error: "INVALID_DEVICE_CREDENTIALS" }), { status: 400, headers });
+      }
+      const { data: authorization, error: authError } = await supabase
+        .from("thimar_device_authorizations")
+        .select("account_id,device_id,secret_hash,expires_at,revoked_at")
+        .eq("account_id", accountId)
+        .eq("device_id", deviceId)
+        .maybeSingle();
+      if (authError) return new Response(JSON.stringify({ error: "DEVICE_LOOKUP_FAILED" }), { status: 500, headers });
+      if (!authorization || authorization.revoked_at) {
+        return new Response(JSON.stringify({ error: "DEVICE_NOT_AUTHORIZED" }), { status: 401, headers });
+      }
+      if (new Date(authorization.expires_at).getTime() <= Date.now()) {
+        return new Response(JSON.stringify({ error: "DEVICE_AUTHORIZATION_EXPIRED" }), { status: 401, headers });
+      }
+      let secretOk = false;
+      try {
+        secretOk = await bcrypt.compare(deviceSecret, String(authorization.secret_hash ?? ""));
+      } catch {
+        secretOk = false;
+      }
+      if (!secretOk) return new Response(JSON.stringify({ error: "DEVICE_NOT_AUTHORIZED" }), { status: 401, headers });
+      const { data: account } = await supabase
+        .from("thimar_accounts")
+        .select("id,status,banned")
+        .eq("id", accountId)
+        .maybeSingle();
+      if (!account || account.banned || account.status !== "active") {
+        return new Response(JSON.stringify({ error: "ACCOUNT_NOT_ACTIVE" }), { status: 403, headers });
+      }
+      const jti = crypto.randomUUID();
+      const issued = await issueToken(signingSecret, account.id, jti, TTL_SECONDS);
+      const { error: insErr } = await supabase.from("thimar_sessions").insert({
+        id: jti,
+        account_id: account.id,
+        expires_at: new Date(issued.exp * 1000).toISOString(),
+      });
+      if (insErr) {
+        return new Response(JSON.stringify({ error: "SESSION_STORE_FAILED" }), { status: 500, headers });
+      }
+      await supabase
+        .from("thimar_device_authorizations")
+        .update({ last_used_at: new Date().toISOString() })
+        .eq("account_id", account.id)
+        .eq("device_id", deviceId);
+      return new Response(
+        JSON.stringify({ token: issued.token, accountId: account.id, expiresAt: issued.exp, ttl: TTL_SECONDS }),
+        { status: 200, headers },
+      );
     }
 
     if (action === "exchange") {

@@ -3,9 +3,13 @@ package app.thimar.quran;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.widget.Toast;
+
+import androidx.core.content.ContextCompat;
 
 import org.json.JSONObject;
 
@@ -15,17 +19,14 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 
 /**
- * تحديث التطبيق عبر المتصفح فقط.
+ * جسر تحديث التطبيق.
  *
- * لماذا لا يُنزَّل APK داخل التطبيق ولا يُشغَّل مُثبّت من داخله؟
- * لأن طلب الإذن REQUEST_INSTALL_PACKAGES («تثبيت تطبيقات غير معروفة») هو أحد
- * أقوى أسباب تصنيف Play Protect للتطبيقات المثبَّتة من خارج المتجر كتطبيقات
- * ضارة/خطرة، إضافة إلى أنه يجعل التطبيق مسؤولًا عن كتابة ملفات قابلة للتنفيذ.
+ * التنزيل يتم في خدمة أمامية أصلية (ThimarDownloadService) مع إشعار تقدم
+ * وإيقاف/استئناف/إلغاء، ثم تحقق إلزامي من الحجم وSHA-256. بعد النجاح فقط
+ * يُفتح مُثبّت أندرويد الرسمي بموافقة المستخدم.
  *
- * بدلًا من ذلك: نتحقّق من بيانات الإصدار من مصدر ثمار الثابت، ونتأكد أن رابط
- * التنزيل رابط إصدار رسمي على HTTPS، ثم نسلّمه لمتصفح النظام. المتصفح هو من
- * ينزّل الملف ويتحقّق منه، ونظام أندرويد هو من يفرض تطابق توقيع الحزمة عند
- * الترقية. لا يكتب ثمار أي APK ولا يفتح أي مُثبّت ولا يحتاج أي إذن خاص.
+ * لا يوجد تثبيت صامت ولا تجاوز لحماية النظام، ولا يُقبل إلا رابط إصدار رسمي
+ * على HTTPS. نسخة المتصفح تبقى مسارًا احتياطيًا للأجهزة القديمة.
  */
 public class ThimarUpdater {
   private static final String TAG = "ThimarUpdater";
@@ -63,13 +64,107 @@ public class ThimarUpdater {
     return value.startsWith(RELEASE_PREFIX) || value.startsWith(SITE_ORIGIN + "/");
   }
 
-  /** توقيع الجسر: هذه النسخة لا تثبّت حزمًا، بل تفتح صفحة التنزيل. */
+  /** الجسر يدعم التنزيل الأصلي والتحقق والتثبيت بموافقة المستخدم. */
   @JavascriptInterface
-  public boolean opensBrowserForUpdates() { return true; }
+  public boolean opensBrowserForUpdates() { return false; }
 
-  /** لم يعد مطلوبًا؛ تُرك للتوافق مع واجهات قديمة محفوظة في الكاش. */
+  /** هل يستطيع التطبيق فتح مُثبّت الحزمة؟ (لا يعني تثبيتًا صامتًا) */
   @JavascriptInterface
-  public boolean canInstallPackages() { return true; }
+  public boolean canInstallPackages() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+      return activity.getPackageManager().canRequestPackageInstalls();
+    }
+    return true;
+  }
+
+  @JavascriptInterface
+  public boolean startApkDownload(final String metadataUrl) {
+    if (!isTrustedMetadataSource(metadataUrl)) {
+      showToast("مصدر بيانات التحديث غير موثوق.");
+      return false;
+    }
+    try {
+      Intent intent = new Intent(activity, ThimarDownloadService.class)
+          .setAction(ThimarDownloadService.ACTION_START)
+          .putExtra(ThimarDownloadService.EXTRA_METADATA_URL, metadataUrl);
+      ContextCompat.startForegroundService(activity, intent);
+      return true;
+    } catch (Exception error) {
+      Log.w(TAG, "native download start failed", error);
+      showToast("تعذّر بدء التنزيل الأصلي. افتح صفحة التحديث في المتصفح.");
+      return false;
+    }
+  }
+
+  @JavascriptInterface
+  public void pauseDownload() {
+    sendDownloadAction(ThimarDownloadService.ACTION_PAUSE);
+  }
+
+  @JavascriptInterface
+  public void resumeDownload() {
+    sendDownloadAction(ThimarDownloadService.ACTION_RESUME);
+  }
+
+  @JavascriptInterface
+  public void cancelDownload() {
+    sendDownloadAction(ThimarDownloadService.ACTION_CANCEL);
+  }
+
+  @JavascriptInterface
+  public void installDownloadedUpdate() {
+    sendDownloadAction(ThimarDownloadService.ACTION_INSTALL);
+  }
+
+  private void sendDownloadAction(String action) {
+    try {
+      Intent intent = new Intent(activity, ThimarDownloadService.class).setAction(action);
+      if (ThimarDownloadService.ACTION_RESUME.equals(action)) {
+        ContextCompat.startForegroundService(activity, intent);
+      } else {
+        activity.startService(intent);
+      }
+    } catch (Exception error) {
+      Log.w(TAG, "download action failed: " + action, error);
+    }
+  }
+
+  /** حالة التنزيل الحالية للواجهة، بلا مسارات ملفات أو أسرار. */
+  @JavascriptInterface
+  public String downloadState() {
+    try {
+      android.content.SharedPreferences prefs = activity.getSharedPreferences(
+          "thimar_download_state", Activity.MODE_PRIVATE);
+      JSONObject state = new JSONObject();
+      state.put("state", prefs.getString("state", "idle"));
+      state.put("versionCode", prefs.getInt("versionCode", 0));
+      state.put("versionName", prefs.getString("versionName", ""));
+      state.put("expectedSize", prefs.getLong("expectedSize", 0));
+      state.put("canInstall", canInstallPackages());
+      return state.toString();
+    } catch (Exception error) {
+      return "{\"state\":\"unknown\"}";
+    }
+  }
+
+  @JavascriptInterface
+  public void openInstallPermissionSettings() {
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        Intent intent = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+            Uri.parse("package:" + activity.getPackageName()));
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        activity.startActivity(intent);
+      }
+    } catch (Exception error) {
+      Log.w(TAG, "install settings unavailable", error);
+    }
+  }
+
+  @JavascriptInterface
+  public void removeDownloadedUpdate() {
+    sendDownloadAction(ThimarDownloadService.ACTION_CANCEL);
+  }
 
   @JavascriptInterface
   public void openUpdatePage(final String metadataUrl) {

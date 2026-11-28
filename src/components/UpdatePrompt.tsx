@@ -355,10 +355,24 @@ export default function UpdatePrompt() {
         }
         const nativeUpdater = (window as any).ThimarUpdater;
         /*
-         * المسار المعتمد: التطبيق لا ينزّل APK ولا يشغّل مُثبّتًا (لا إذن
-         * «تثبيت تطبيقات غير معروفة»)، بل يفتح رابط الإصدار الرسمي في متصفح
-         * النظام. المتصفح ينزّل الملف، ونظام أندرويد يفرض تطابق توقيع الحزمة.
+         * المسار المعتمد: خدمة أندرويد أمامية تنزّل APK مع إشعار تقدم
+         * وإيقاف/استئناف/إلغاء، ثم تتحقق من الحجم وSHA-256 قبل فتح مُثبّت
+         * النظام. لا يوجد تثبيت صامت ولا Bookmark لتجاوز موافقة المستخدم.
          */
+        if (nativeUpdater && typeof nativeUpdater.startApkDownload === "function") {
+          setStatus("بدأ تنزيل التحديث في إشعار النظام. يمكنك مغادرة التطبيق أو قفل الشاشة.");
+          let started = false;
+          try {
+            started = nativeUpdater.startApkDownload(androidMetadataUrl()) !== false;
+          } catch {
+            started = false;
+          }
+          if (started) {
+            setBusy(false);
+            return;
+          }
+          setStatus("تعذّر بدء التنزيل الأصلي. سأفتح صفحة التحديث الرسمية في المتصفح.");
+        }
         if (nativeUpdater && typeof nativeUpdater.openUpdatePage === "function") {
           setStatus(
             "جارٍ فتح صفحة التحديث في المتصفح. نزّل الملف من هناك ثم اضغط «تثبيت» — سيحافظ النظام على بياناتك.",

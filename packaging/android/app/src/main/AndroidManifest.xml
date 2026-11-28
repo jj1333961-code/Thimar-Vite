@@ -13,12 +13,15 @@
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+  <!-- تنزيل تحديث APK داخل التطبيق (خدمة أمامية) وفتح مُثبّت النظام بالموافقة. -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <!--
     أذونات محذوفة عن قصد (سياسة «تطبيق غير ضار»):
     - SYSTEM_ALERT_WINDOW: لا عرض فوق التطبيقات.
     - USE_FULL_SCREEN_INTENT: لا شاشة كاملة قسرية؛ شاشة الأذان تُفتح من الإشعار.
-    - REQUEST_INSTALL_PACKAGES: التطبيق لا ينزّل ولا يثبّت أي حزمة؛ التحديث
-      يُفتح في المتصفح (ThimarUpdater) ويبقى التثبيت بيد النظام والمستخدم.
+    - REQUEST_INSTALL_PACKAGES: مطلوب فقط لفتح مُثبّت النظام بعد تنزيل APK
+      والتحقق من حجمه وبصمة SHA-256. لا يوجد تثبيت صامت ولا تجاوز لحماية أندرويد.
     - REQUEST_IGNORE_BATTERY_OPTIMIZATIONS و USE_EXACT_ALARM: غير مستخدمة.
     - READ_SMS/READ_CALL_LOG/READ_CONTACTS/ACCESSIBILITY: غير مطلوبة إطلاقًا.
   -->
@@ -66,6 +69,19 @@
       android:name=".AdhanService"
       android:exported="false"
       android:foregroundServiceType="mediaPlayback" />
+    <service
+      android:name=".ThimarDownloadService"
+      android:exported="false"
+      android:foregroundServiceType="dataSync" />
+    <provider
+      android:name="androidx.core.content.FileProvider"
+      android:authorities="${applicationId}.fileprovider"
+      android:exported="false"
+      android:grantUriPermissions="true">
+      <meta-data
+        android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/file_paths" />
+    </provider>
     <service
       android:name=".ThimarMessagingService"
       android:exported="false">

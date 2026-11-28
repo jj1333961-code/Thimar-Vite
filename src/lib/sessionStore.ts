@@ -3,8 +3,8 @@
  *
  * داخل تطبيق أندرويد يُحفظ الرمز مشفّرًا بمفتاح Android Keystore عبر الجسر
  * `ThimarSecureStore` (AES-GCM، المفتاح لا يغادر مخزن المفاتيح). في المتصفح
- * يبقى `localStorage` لأنه الخيار الوحيد المتاح. أي رمز قديم في localStorage
- * يُنقل إلى المخزن المشفّر ثم يُحذف من التخزين العادي.
+ * يُحفظ في `sessionStorage` (ينتهي بإغلاق التبويب) ولا يُكتب في localStorage.
+ * أي رمز قديم في localStorage يُنقل إلى المخزن الآمن ثم يُحذف فورًا.
  */
 import { currentToken } from "./api";
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from "./cloud";
@@ -28,9 +28,22 @@ function bridge(): SecureBridge | null {
   }
 }
 
-function readLocal(): string | null {
+function readSession(): string | null {
   try {
-    return localStorage.getItem(SESSION_TOKEN_KEY);
+    return sessionStorage.getItem(SESSION_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** يقرأ رمزًا قديمًا من localStorage وينقله إلى sessionStorage ثم يحذفه. */
+function migrateLegacyToken(): string | null {
+  try {
+    const legacy = localStorage.getItem(SESSION_TOKEN_KEY);
+    if (!legacy) return null;
+    sessionStorage.setItem(SESSION_TOKEN_KEY, legacy);
+    localStorage.removeItem(SESSION_TOKEN_KEY);
+    return legacy;
   } catch {
     return null;
   }
@@ -40,7 +53,7 @@ function readLocal(): string | null {
 export function loadSessionToken(): string | null {
   if (loaded) return cache;
   const secure = bridge();
-  const legacy = readLocal();
+  const legacy = migrateLegacyToken() || readSession();
   if (secure?.get) {
     let stored = "";
     try {
@@ -57,6 +70,7 @@ export function loadSessionToken(): string | null {
       }
       try {
         localStorage.removeItem(SESSION_TOKEN_KEY);
+        sessionStorage.removeItem(SESSION_TOKEN_KEY);
       } catch { /* ignore */ }
     }
     cache = stored || null;
@@ -83,13 +97,14 @@ export function saveSessionToken(token: string): void {
       secure.set(token);
       try {
         localStorage.removeItem(SESSION_TOKEN_KEY);
+        sessionStorage.removeItem(SESSION_TOKEN_KEY);
       } catch { /* ignore */ }
       if (changed) emit(token);
       return;
     } catch { /* يسقط إلى التخزين العادي عند فشل التشفير */ }
   }
   try {
-    localStorage.setItem(SESSION_TOKEN_KEY, token);
+    sessionStorage.setItem(SESSION_TOKEN_KEY, token);
   } catch { /* ignore */ }
   if (changed) emit(token);
 }
@@ -103,11 +118,64 @@ export function clearSessionToken(): void {
   } catch { /* ignore */ }
   try {
     localStorage.removeItem(SESSION_TOKEN_KEY);
+    sessionStorage.removeItem(SESSION_TOKEN_KEY);
   } catch { /* ignore */ }
   if (cache === null) emit(null);
 }
 
 type SessionResponse = { token?: string; error?: string; expiresAt?: number };
+
+/**
+ * هوية الجهاز الموقّعة التي يمنحها الخادم بعد التحقق من كلمة المرور.
+ * لا تُستخدم كبديل عن كلمة المرور: الخادم يتحقق من بصمة السر في قاعدة البيانات
+ * ويصدر رمز مكالمات قصيرًا فقط، فيستعيد التطبيق المفتوح من جديد جلسته دون
+ * مطالبة المستخدم بالدخول ودون الاعتماد على `callerId` من العميل.
+ */
+function deviceAuthorization(): { accountId: string; deviceId: string; secret: string } | null {
+  try {
+    const accountId = String(localStorage.getItem("thimar_remembered") ?? "").trim();
+    if (!accountId) return null;
+    const secret = String(localStorage.getItem(`thimar.deviceSecret.${accountId}`) ?? "").trim();
+    if (!secret) return null;
+    const native = (window as any).ThimarNative;
+    const deviceId = String(native?.deviceId?.() ?? `web-${accountId}`).trim();
+    if (!deviceId) return null;
+    return { accountId, deviceId, secret };
+  } catch {
+    return null;
+  }
+}
+
+/** يبدّل تفويض الجهاز (90 يومًا) برمز جلسة مكالمات قصير العمر. */
+async function exchangeDeviceSession(): Promise<string | null> {
+  const device = deviceAuthorization();
+  if (!device) return null;
+  try {
+    const response = await fetch(`${SUPABASE_URL}/functions/v1/thimar-session`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      },
+      cache: "no-store",
+      body: JSON.stringify({
+        action: "device",
+        accountId: device.accountId,
+        deviceId: device.deviceId,
+        deviceSecret: device.secret,
+      }),
+    });
+    const data = (await response.json().catch(() => ({}))) as SessionResponse;
+    if (response.ok && data.token) {
+      saveSessionToken(data.token);
+      return data.token;
+    }
+  } catch {
+    /* الشبكة غير متاحة: يبقى الرمز الحالي إن كان صالحًا. */
+  }
+  return null;
+}
 
 /* ==================== دورة حياة الجلسة ====================
  *
@@ -173,7 +241,7 @@ function rawStoredToken(): string | null {
       return null;
     }
   }
-  return readLocal();
+  return readSession();
 }
 
 /** يتبنّى رمزًا أحدث كتبه تبويب/سياق آخر. */
@@ -241,7 +309,7 @@ function releaseRefreshLock(): void {
 export async function exchangeSessionToken(): Promise<string | null> {
   if (exchangePromise) return exchangePromise;
   const apiToken = currentToken();
-  if (!apiToken) return null;
+  if (!apiToken) return exchangeDeviceSession();
   exchangePromise = (async (): Promise<string | null> => {
     try {
       const response = await fetch(`${SUPABASE_URL}/functions/v1/thimar-session`, {
@@ -335,7 +403,7 @@ export async function ensureSessionToken(
 ): Promise<string | null> {
   const minValidityMs = Math.max(0, options.minValidityMs ?? 10 * 60_000);
   let token = cachedSessionToken();
-  if (!token) return exchangeSessionToken();
+  if (!token) return (await exchangeSessionToken()) ?? exchangeDeviceSession();
   const adopted = adoptSharedToken(token);
   if (adopted) token = adopted;
   const exp = sessionExpiresAt(token);
@@ -344,7 +412,10 @@ export async function ensureSessionToken(
   if (renewed) return renewed;
   const stillValid = sessionExpiresAt(token);
   if (stillValid !== null && stillValid - Date.now() > 60_000) return token;
-  return null;
+  /* الرمز مرفوض/منتهٍ ولم يعد التجديد ينفع (غالبًا تغيّر مفتاح التوقيع أو
+     أُبطلت الجلسة). نستعيد هوية الجهاز الموقّعة بدل عرض خطأ «الجهاز». */
+  clearSessionToken();
+  return (await exchangeSessionToken()) ?? exchangeDeviceSession();
 }
 
 /** يفعّل حفظ الجلسة حيّة أثناء فتح التطبيق: تجديد دوري + عند العودة للواجهة. */

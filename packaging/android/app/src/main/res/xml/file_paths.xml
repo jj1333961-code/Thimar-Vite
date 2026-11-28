@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+  <!-- ملف التحديث فقط داخل مجلد التطبيق الخاص، ولا يُشارك أي مسار آخر. -->
+  <external-files-path name="thimar_downloads" path="Download/" />
+  <files-path name="thimar_internal_updates" path="updates/" />
+</paths>

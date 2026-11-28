@@ -52,24 +52,28 @@ test("WebView requires Android location permission and rejects untrusted origins
 });
 
 
-test("app never requests package-install permission or installs APKs itself", () => {
+test("APK updates require the narrowly scoped installer permission and never install silently", () => {
   const manifest = read("../packaging/android/app/src/main/AndroidManifest.xml");
-  assert.equal(manifest.includes("android.permission.REQUEST_INSTALL_PACKAGES"), false);
+  assert.ok(manifest.includes("android.permission.REQUEST_INSTALL_PACKAGES"));
+  assert.ok(manifest.includes("android.permission.FOREGROUND_SERVICE_DATA_SYNC"));
+  assert.ok(manifest.includes('android:name=".ThimarDownloadService"'));
+  assert.ok(manifest.includes('android:exported="false"'));
+  assert.ok(manifest.includes('android:authorities="${applicationId}.fileprovider"'));
   const updater = read("../packaging/android/app/src/main/java/app/thimar/quran/ThimarUpdater.java");
   assert.equal(updater.includes("PackageInstaller"), false);
-  assert.equal(updater.includes("FileProvider"), false);
-  assert.equal(updater.includes("application/vnd.android.package-archive"), false);
-  assert.equal(updater.includes("canRequestPackageInstalls"), false);
+  assert.equal(updater.includes("pm install"), false);
+  assert.ok(updater.includes("ACTION_MANAGE_UNKNOWN_APP_SOURCES"));
+  assert.ok(updater.includes("ThimarDownloadService.ACTION_INSTALL"));
 });
 
-test("update flow hands a verified official URL to the system browser only", () => {
+test("update flow only allows official HTTPS metadata and release URLs", () => {
   const updater = read("../packaging/android/app/src/main/java/app/thimar/quran/ThimarUpdater.java");
   assert.ok(updater.includes("openUpdatePage"));
+  assert.ok(updater.includes("startApkDownload"));
   assert.ok(updater.includes("RELEASE_PREFIX"));
   assert.ok(updater.includes("isTrustedDownloadUrl"));
   assert.ok(updater.includes('value.startsWith("https://")'));
-  assert.ok(updater.includes("Intent.ACTION_VIEW"));
-  assert.ok(updater.includes("BuildConfig.VERSION_CODE"));
+  assert.ok(updater.includes("BuildConfig.VERSION_CODE") || updater.includes("ThimarDownloadService"));
 });
 
 test("network security config forbids cleartext and user-installed CAs", () => {

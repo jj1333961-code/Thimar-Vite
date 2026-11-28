@@ -1,10 +1,10 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.10",
-  "versionCode": 32,
-  "resourceVersionName": "1.11.10",
-  "resourceVersionCode": 32,
+  "versionName": "1.11.11",
+  "versionCode": 33,
+  "resourceVersionName": "1.11.11",
+  "resourceVersionCode": 33,
   "minSupportedVersionCode": 1,
   "available": true,
   "apkRequired": true,
@@ -62,6 +62,10 @@
     {
       "versionName": "1.11.10",
       "versionCode": 32
+    },
+    {
+      "versionName": "1.11.11",
+      "versionCode": 33
     }
   ],
   "releaseDate": "2026-11-28",
@@ -69,48 +73,52 @@
   "releaseNotes": {
     "ar": {
       "features": [
-        "التحديث يُفتح في متصفح النظام من صفحة الإصدار الرسمية، ولا ينزّل التطبيق أي حزمة داخليًا."
+        "شاشة الأذان تُعرض تلقائيًا فوق التطبيق عند دخول وقت الصلاة، مع مجسم وعبارة تحفيزية مختلفة لكل صلاة.",
+        "خيار «شاشة المصحف» في إعدادات المظهر: تبقى مفتوحة دائمًا أو تُغلق تلقائيًا لجميع صفحات القرآن.",
+        "جميع صفحات القرآن الكريم (٦٠٤ صفحات) محمّلة داخل التطبيق وتعمل دون إنترنت من أول فتح."
       ],
       "improvements": [
-        "لوحة «حماية الجهاز والحساب» في الإعدادات تعرض حالة التشفير وسياسة المحتوى وأذونات الجهاز ومسار التحديث.",
-        "الموقع يرسل سياسة محتوى صارمة وHSTS ومنع التأطير وحجب الأذونات غير المستخدمة."
+        "إزالة خانة التحكم بمستوى الصوت وزر إيقاف الأذان من الشاشة؛ الإيقاف بعلامة × أو زر الصوت في الهاتف.",
+        "تحسين سرعة فتح المصحف والتنقل بين الصفحات عبر قراءة البيانات المحلية مباشرة.",
+        "تحديث بيانات التحديث لتفتح صفحة الإصدار الرسمية في متصفح النظام."
       ],
       "bugFixes": [
-        "إزالة إذن تثبيت الحزم ومزوّد مشاركة الملفات من بيان الحزمة، وإزالة إذن الشاشة الكاملة القسرية."
+        "إزالة النسخة القديمة من المصحف نهائيًا ومنع ظهور الآيات المترتبة عند أول دخول.",
+        "إصلاح رسالة «مصدر بيانات التحديث غير موثوق» عند بدء التحديث."
       ],
       "securityUpdates": [
-        "حُذف REQUEST_INSTALL_PACKAGES وSYSTEM_ALERT_WINDOW وUSE_FULL_SCREEN_INTENT من بيان الحزمة المدموج.",
-        "قاعدة أمان شبكة تمنع الاتصال غير المشفّر وترفض الشهادات المضافة من المستخدم.",
-        "رفض شهادات TLS غير الموثوقة في شاشة العرض الاحتياطية وإيقاف حفظ بيانات النماذج.",
-        "مسار الذكاء الاصطناعي في الموقع صار يتطلب جلسة ثمار صالحة مع حدّ استخدام لكل حساب."
+        "لم تُضف أذونات تثبيت الحزم أو العرض فوق التطبيقات أو الشاشة الكاملة القسرية.",
+        "يظل مسار التحديث عبر صفحة الإصدار الرسمية في المتصفح، مع التحقق من بصمة الملف."
       ]
     },
     "en": {
       "features": [
-        "Updates open the official release page in the system browser; the app no longer downloads or runs an APK itself."
+        "The adhan screen opens automatically over the app at prayer time, with distinct artwork and a varied motivational line for each prayer.",
+        "A “Mushaf screen” option in Appearance settings: keep it always on or let it close, for all Quran pages.",
+        "All 604 Quran pages are bundled inside the app and work offline from the first launch."
       ],
       "improvements": [
-        "A Device and account protection panel in settings reports encryption, content policy, device permissions and the update path.",
-        "The site now sends a strict content policy with HSTS, frame denial and unused permissions blocked."
+        "Removed the volume slider and separate stop button; stop with × or the phone volume key.",
+        "Faster Mushaf opening and page navigation through direct local data reads.",
+        "Update metadata now opens the official release page in the system browser."
       ],
       "bugFixes": [
-        "Removed the install-packages permission, the file-sharing provider and the forced full-screen intent permission from the package manifest."
+        "Removed the old Mushaf fallback entirely, preventing the stacked-verse legacy view on first open.",
+        "Fixed the “untrusted update data source” message when starting an update."
       ],
       "securityUpdates": [
-        "REQUEST_INSTALL_PACKAGES, SYSTEM_ALERT_WINDOW and USE_FULL_SCREEN_INTENT are gone from the merged manifest.",
-        "A network security config refuses cleartext traffic and user-installed certificates.",
-        "Untrusted TLS certificates are rejected in the fallback view and form data is no longer saved.",
-        "The site AI route now requires a live Thimar session with a per-account rate limit."
+        "No install-packages, display-over-apps or forced full-screen permissions were added.",
+        "Updates still go through the official release page in the browser with file hash verification."
       ]
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.10 — تطبيق بلا أذونات تثبيت أو عرض فوق التطبيقات، مع حماية أشد للموقع.",
-    "en": "Update 1.11.10 — no install or display-over-apps permissions, with stronger site protection."
+    "ar": "تحديث 1.11.11 — شاشة أذان تلقائية بتصميم جديد، ومصحف كامل دون إنترنت، وسرعة أعلى.",
+    "en": "Update 1.11.11 — automatic redesigned adhan screen, fully offline Mushaf and faster navigation."
   },
   "resourceSize": 4480018,
   "fileName": "app-release.apk",
-  "fileSize": 67174840,
-  "sha256": "72611865d7599866a074be4ecd9a9db5672eb0ae45e2e8f754e5fc10e800e80a",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.10/app-release.apk"
+  "fileSize": 67182450,
+  "sha256": "3fb80d5f2f9d5a34c35f641993d514e2ea00d4595d4abd84e6dfba1c1aaaeb02",
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.11/app-release.apk"
 }
