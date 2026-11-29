@@ -56,15 +56,17 @@ jobs:
 
       - name: Decode keystore
         env:
-          THIMAR_KEYSTORE_BASE64: ${{ secrets.THIMAR_KEYSTORE_BASE64 }}
+          THIMAR_KEYSTORE_B64: ${{ secrets.THIMAR_KEYSTORE }}
         run: |
-          if [[ -z "$THIMAR_KEYSTORE_BASE64" ]]; then
-            echo "THIMAR_KEYSTORE_BASE64 secret is required" >&2
+          set +x
+          if [[ -z "$THIMAR_KEYSTORE_B64" ]]; then
+            echo "THIMAR_KEYSTORE secret is required" >&2
             exit 1
           fi
-          echo "$THIMAR_KEYSTORE_BASE64" | base64 --decode > /tmp/thimar-release.jks
-          echo "THIMAR_KEYSTORE=/tmp/thimar-release.jks" >> $GITHUB_ENV
-          echo "Keystore decoded (size: $(wc -c < /tmp/thimar-release.jks) bytes)"
+          printf '%s' "$THIMAR_KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/thimar-release.jks"
+          chmod 600 "$RUNNER_TEMP/thimar-release.jks"
+          echo "THIMAR_KEYSTORE=$RUNNER_TEMP/thimar-release.jks" >> $GITHUB_ENV
+          echo "Keystore decoded (size: $(wc -c < "$RUNNER_TEMP/thimar-release.jks") bytes)"
 
       - name: Set up Node
         uses: actions/setup-node@v4
@@ -86,7 +88,7 @@ jobs:
       - name: Build release APK
         working-directory: packaging/android
         env:
-          THIMAR_KEYSTORE: /tmp/thimar-release.jks
+          THIMAR_KEYSTORE: ${{ runner.temp }}/thimar-release.jks
           THIMAR_KEYSTORE_PASSWORD: ${{ secrets.THIMAR_KEYSTORE_PASSWORD }}
           THIMAR_KEY_ALIAS: ${{ secrets.THIMAR_KEY_ALIAS }}
           THIMAR_KEY_PASSWORD: ${{ secrets.THIMAR_KEY_PASSWORD }}

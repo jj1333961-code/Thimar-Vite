@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+env:
+  # بصمة شهادة الإنتاج الأصلية — أي مفتاح آخر يوقف البناء.
+  EXPECTED_CERT_SHA256: 9d7099e4130421e5791188b8eb74831371ea7a6483e2c989dfae5d785a7c49f9
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,19 +22,19 @@ jobs:
       # فشل سريع وواضح: أسماء الأسرار الناقصة فقط، بلا أي قيمة.
       - name: Check signing secrets
         env:
-          THIMAR_KEYSTORE_BASE64: ${{ secrets.THIMAR_KEYSTORE_BASE64 }}
+          THIMAR_KEYSTORE: ${{ secrets.THIMAR_KEYSTORE }}
           THIMAR_KEYSTORE_PASSWORD: ${{ secrets.THIMAR_KEYSTORE_PASSWORD }}
           THIMAR_KEY_ALIAS: ${{ secrets.THIMAR_KEY_ALIAS }}
           THIMAR_KEY_PASSWORD: ${{ secrets.THIMAR_KEY_PASSWORD }}
         run: |
+          set +x
           missing=()
-          [ -n "$THIMAR_KEYSTORE_BASE64" ] || missing+=("THIMAR_KEYSTORE_BASE64")
+          [ -n "$THIMAR_KEYSTORE" ] || missing+=("THIMAR_KEYSTORE")
           [ -n "$THIMAR_KEYSTORE_PASSWORD" ] || missing+=("THIMAR_KEYSTORE_PASSWORD")
           [ -n "$THIMAR_KEY_ALIAS" ] || missing+=("THIMAR_KEY_ALIAS")
           [ -n "$THIMAR_KEY_PASSWORD" ] || missing+=("THIMAR_KEY_PASSWORD")
           if [ ${#missing[@]} -gt 0 ]; then
             echo "::error::Missing repository secrets: ${missing[*]}"
-            echo "أضفها من Settings → Secrets and variables → Actions ثم أعد التشغيل." >&2
             exit 1
           fi
           echo "كل أسرار التوقيع موجودة."
@@ -51,20 +55,35 @@ jobs:
 
       - name: Install web dependencies
         run: npm ci
+
       - name: Build web application
         run: npm run build
+
       - name: Fetch offline assets
         run: bash scripts/fetch-offline-assets.sh
+
       - name: Bundle assets
         run: bash scripts/bundle-android-assets.sh
 
-      - name: Decode keystore
+      # المفتاح يُستعاد في ملف مؤقت داخل $RUNNER_TEMP فقط، ويُحذف دائمًا في النهاية.
+      - name: Restore keystore
         env:
-          THIMAR_KEYSTORE_BASE64: ${{ secrets.THIMAR_KEYSTORE_BASE64 }}
+          THIMAR_KEYSTORE_B64: ${{ secrets.THIMAR_KEYSTORE }}
+          THIMAR_KEYSTORE_PASSWORD: ${{ secrets.THIMAR_KEYSTORE_PASSWORD }}
         run: |
-          echo "$THIMAR_KEYSTORE_BASE64" | base64 --decode > /tmp/thimar-release.jks
-          echo "THIMAR_KEYSTORE=/tmp/thimar-release.jks" >> "$GITHUB_ENV"
-          echo "keystore size: $(wc -c < /tmp/thimar-release.jks) bytes"
+          set +x
+          KS="$RUNNER_TEMP/thimar-release.jks"
+          printf '%s' "$THIMAR_KEYSTORE_B64" | base64 --decode > "$KS"
+          chmod 600 "$KS"
+          # تحقّق من أن المفتاح هو مفتاح الإنتاج قبل أي توقيع (السر يمر عبر متغير بيئة، لا داخل الأمر).
+          CERT=$(keytool -list -keystore "$KS" -storepass "$THIMAR_KEYSTORE_PASSWORD" \
+            | grep -oE '[0-9A-F:]{95}' | tr -d ':' | tr 'A-F' 'a-f')
+          echo "decoded certificate SHA-256: $CERT"
+          if [ "$CERT" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::Keystore certificate does not match the production signing certificate"
+            exit 1
+          fi
+          echo "THIMAR_KEYSTORE=$KS" >> "$GITHUB_ENV"
 
       - name: Build release APK
         working-directory: packaging/android
@@ -83,12 +102,27 @@ jobs:
           test -f "$APK"
           aapt2 dump badging "$APK" | grep -q "package: name='app.thimar.quran'" || {
             echo "::error::Package id mismatch"; exit 1; }
-          apksigner verify --print-certs "$APK"
-          sha256sum "$APK" | tee "$GITHUB_STEP_SUMMARY"
-          grep -E "versionCode|versionName" app/build.gradle | head -2 >> "$GITHUB_STEP_SUMMARY"
+          aapt2 dump badging "$APK" | grep -q "versionCode='34'" || {
+            echo "::error::Unexpected versionCode"; exit 1; }
+          apksigner verify --print-certs "$APK" | tee certs.txt
+          grep -q "$EXPECTED_CERT_SHA256" certs.txt || {
+            echo "::error::APK is not signed with the production certificate"; exit 1; }
+          sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      # حذف المفتاح من الـrunner مهما كانت نتيجة البناء.
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/thimar-release.jks"
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: thimar-apk
           path: packaging/android/app/build/outputs/apk/release/app-release.apk
+
+      - name: Upload certificate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: thimar-signing-report
+          path: packaging/android/certs.txt
