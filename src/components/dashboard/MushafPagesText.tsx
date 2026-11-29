@@ -695,6 +695,20 @@ export default function MushafPagesText({
                               }}
                               onContextMenu={(event) => {
                                 event.preventDefault();
+                                /*
+                                 * على أندرويد يصل الضغط المطوّل كحدث contextmenu
+                                 * قبل pointerup؛ بدون تعليم الضغطة كـ"طويلة"
+                                 * كان pointerup يعتبرها نقرة فيعيد كتابة
+                                 * التحديد (وربما يفرغه) لحظة فتح القائمة.
+                                 */
+                                const press = pressRef.current;
+                                if (press) {
+                                  press.long = true;
+                                  if (press.timer) {
+                                    window.clearTimeout(press.timer);
+                                    press.timer = null;
+                                  }
+                                }
                                 openMenuFor(key, event.clientX, event.clientY);
                               }}
                             >

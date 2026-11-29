@@ -5,6 +5,7 @@ import {
   closeCall,
   getIceConfig,
   getLocalStream,
+  refreshIceConfig,
   openCallSignaling,
   type CallMode,
   type CallSignal,
@@ -248,6 +249,22 @@ export default function CallOverlay({ selfId, selfName, peerId, peerName, mode, 
     }
     setStatus("connecting");
     try {
+      /*
+       * سبب جذري للبقاء على "جارٍ الربط": إذا فشل جلب اعتمادات TURN عند بدء
+       * المكالمة (شبكة متقطعة) تبقى المرشحات STUN فقط، فيعجز الاتصال بين
+       * شبكتين مختلفتين عن اختراق NAT. نجدّد الاعتمادات هنا ونطبّقها قبل
+       * إعادة التفاوض بدل الاكتفاء بإعادة المحاولة على نفس المرشحات.
+       */
+      try {
+        const fresh = await refreshIceConfig();
+        const current = pc.getConfiguration().iceServers ?? [];
+        if (fresh.relay && fresh.iceServers.length !== current.length) {
+          pc.setConfiguration({ ...pc.getConfiguration(), iceServers: fresh.iceServers });
+          setNotice("");
+        }
+      } catch {
+        /* لا نُفشل المحاولة بسبب تعذّر تجديد الاعتمادات. */
+      }
       if (isCaller) {
         pc.restartIce();
         const offer = await pc.createOffer({ iceRestart: true });

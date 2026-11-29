@@ -12,7 +12,7 @@ import {
   type TasmeeWord,
   type WordStatus,
 } from "../../lib/mushafTasmee";
-import { hasSpeechRecognition, recognitionErrorMessage } from "../../lib/speech";
+import { getArabicVoice, hasSpeechRecognition, hasSpeechSynthesis, recognitionErrorMessage } from "../../lib/speech";
 import {
   OfflineAssetsError,
   getTilawaPreloadSnapshot,
@@ -466,6 +466,73 @@ export default function MushafTasmeeSheet({
     return -1;
   };
 
+  /**
+   * إرشاد الخطأ: نطق الكلمة الصحيحة والكلمة التالية لها.
+   *
+   * يعتمد أولًا على نطق الجهاز (يعمل بلا إنترنت)، ثم على تلاوة القارئ عبر
+   * الشبكة إن لم يتوفر نطق محلي — فلا يبقى المستخدم بلا إرشاد أوفلاين.
+   */
+  const speakGuide = (index: number) => {
+    const word = wordsRef.current[index];
+    if (!word) return;
+    const next = wordsRef.current[index + 1];
+    const sameAyah = next && next.surah === word.surah && next.ayah === word.ayah;
+    const text = sameAyah ? `${word.text} ${next.text}` : word.text;
+    try {
+      if (hasSpeechSynthesis()) {
+        const utterance = new SpeechSynthesisUtterance(text);
+        const voice = getArabicVoice();
+        if (voice) utterance.voice = voice;
+        utterance.lang = "ar-SA";
+        utterance.rate = Math.min(1.15, Math.max(0.6, playbackSpeed));
+        utterance.volume = 0.9;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utterance);
+        return;
+      }
+    } catch {
+      /* لا نطق محلي: نعود إلى تلاوة القارئ */
+    }
+    const ayahWords = wordsRef.current.filter((item) => item.surah === word.surah && item.ayah === word.ayah);
+    const within = ayahWords.indexOf(word);
+    const total = ayahWords.length;
+    if (within < 0 || !total) return;
+    void playWordSlice(word.global, within, total, sameAyah ? 2 : 1);
+  };
+
+  /** إعادة الآية الحالية من أولها دون مغادرة التسميع. */
+  const repeatCurrentAyah = () => {
+    const cursorNow = cursorRef.current;
+    const word = wordsRef.current[Math.max(0, cursorNow - 1)] ?? wordsRef.current[cursorNow];
+    if (!word) return;
+    let start = cursorNow;
+    while (start > 0 && (wordsRef.current[start - 1]?.surah !== word.surah || wordsRef.current[start - 1]?.ayah !== word.ayah)) {
+      start -= 1;
+    }
+    const next = statusesRef.current.slice();
+    for (let index = start; index < next.length; index += 1) {
+      if (wordsRef.current[index]?.surah !== word.surah || wordsRef.current[index]?.ayah !== word.ayah) break;
+      next[index] = "pending";
+      delete spokenRef.current[index];
+    }
+    statusesRef.current = next;
+    cursorRef.current = start;
+    setStatuses(next);
+    setPreview(null);
+    setCursor(start);
+  };
+
+  /** إعادة المقطع المحدد كاملًا (تكرار الفقرة). */
+  const repeatPassage = () => {
+    const next = statusesRef.current.map(() => "pending" as WordStatus);
+    statusesRef.current = next;
+    cursorRef.current = 0;
+    spokenRef.current = {};
+    setStatuses(next);
+    setPreview(null);
+    setCursor(0);
+  };
+
   const markFromEngine = (ref: WordRef, ok: boolean) => {
     if (!ref) return;
     let index = wordIndexFor(ref);
@@ -483,6 +550,7 @@ export default function MushafTasmeeSheet({
     } else if (already !== "bad") {
       next[index] = "bad";
       spokenRef.current[index] = "";
+      speakGuide(index);
     }
     statusesRef.current = next;
     cursorRef.current = Math.max(cursorRef.current, index + 1);
@@ -921,6 +989,8 @@ export default function MushafTasmeeSheet({
             {error ? <p className="mushaf-tasmee-error">{error}</p> : null}
             <div className="mushaf-tasmee-actions is-sticky">
               <button type="button" className="ghost-button" onClick={repeatWord}>إعادة الكلمة</button>
+              <button type="button" className="ghost-button" onClick={repeatCurrentAyah}>تكرار الآية</button>
+              <button type="button" className="ghost-button" onClick={repeatPassage}>تكرار المقطع</button>
               <button type="button" className="ghost-button" onClick={previousAyah}>الآية السابقة</button>
               <button type="button" className="ghost-button" onClick={() => setRevealAll((value) => !value)}>
                 {revealAll ? "إخفاء النص" : "كشف النص"}

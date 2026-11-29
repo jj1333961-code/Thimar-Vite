@@ -1,10 +1,10 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.12",
-  "versionCode": 34,
-  "resourceVersionName": "1.11.12",
-  "resourceVersionCode": 34,
+  "versionName": "1.11.13",
+  "versionCode": 35,
+  "resourceVersionName": "1.11.13",
+  "resourceVersionCode": 35,
   "minSupportedVersionCode": 1,
   "available": true,
   "apkRequired": true,
@@ -70,6 +70,10 @@
     {
       "versionName": "1.11.12",
       "versionCode": 34
+    },
+    {
+      "versionName": "1.11.13",
+      "versionCode": 35
     }
   ],
   "releaseDate": "2026-11-29",
@@ -77,54 +81,56 @@
   "releaseNotes": {
     "ar": {
       "features": [
-        "تنزيل التحديث داخل التطبيق مع إشعار في شريط الإشعارات يعرض شعار ثمار والنسبة المئوية والوقت المتبقي.",
-        "استكمال التنزيل تلقائيًا عند عودة الإنترنت أو بعد إغلاق التطبيق، من حيث توقف دون البدء من الصفر.",
-        "عرض تحديث تراكمي: كل ميزات وتحسينات وإصلاحات الإصدارات التي فاتتك من إصدارك المثبّت حتى الأحدث في قائمة واحدة.",
-        "الشكاوى والاقتراحات تصل إلى المسؤول مباشرة وتظهر في إشعاراته، ويستطيع الرد عليها فيصل الرد لصاحبها."
+        "فحص ملف التحديث قبل فتح المُثبّت: سلامة الحزمة وتوقيعها وتطابقها مع ثمار المثبّت.",
+        "زر «فحص ملف التحديث» وزر «تثبيت التحديث» داخل شاشة التحديث.",
+        "إرشاد الخطأ في التسميع: نطق الكلمة الصحيحة والكلمة التالية، مع تكرار الآية وتكرار المقطع."
       ],
       "improvements": [
-        "إصلاح إرسال الرسائل بين المستخدمين وإعادة محاولة رفع أي رسالة لم تُرسل عند عودة الاتصال.",
-        "البحث عن أي مستخدم لبدء محادثة حتى لو لم يكن محفوظًا على هذا الجهاز.",
-        "تحديد إصدارك المثبّت وعرض الانتقال من إصدارك إلى الأحدث قبل بدء التنزيل."
+        "رسائل فشل دقيقة بدل «تعذّر تحليل الحزمة»: سبب واضح ثم إعادة تنزيل بضغطة.",
+        "لوحة «الأمان والجلسات» تصف مسار التحديث الحقيقي، وأُزيل إنذار CSP الكاذب داخل التطبيق.",
+        "تجديد اعتمادات TURN وإعادة ICE عند فشل الاتصال بدل البقاء على «جارٍ الربط».",
+        "استطلاع المكالمات الواردة يستمر في الخلفية بوتيرة أبطأ بدل التوقف."
       ],
       "bugFixes": [
-        "إصلاح عدم وصول الشكاوى والاقتراحات إلى المسؤول في الإصدارات السابقة.",
-        "إصلاح رسالة «المستخدم غير موجود» عند بدء محادثة مع حساب غير محلي."
+        "إصلاح فقدان تحديد الآيات عند فتح قائمة الخيارات بالضغط المطوّل على أندرويد.",
+        "إصلاح بقاء الإقلاع الأول دون إنترنت على شاشة «تعذّر بدء واجهة ثمار».",
+        "إصلاح قبول ملف تحديث تالف أو ناقص ووصوله إلى مُثبّت النظام."
       ],
       "securityUpdates": [
-        "التحقق من حجم ملف التحديث وبصمة SHA-256 قبل فتح مُثبّت النظام، والاستئناف عبر HTTPS Range فقط.",
-        "لا تثبيت صامت ولا تجاوز لحماية أندرويد؛ التثبيت يتم بموافقتك."
+        "تحقق إضافي من بنية ZIP (CRC) وتوقيع الحزمة قبل التثبيت، مع حذف أي ملف غير مطابق.",
+        "لا تثبيت صامت ولا تجاوز لحماية أندرويد؛ التثبيت بموافقتك."
       ]
     },
     "en": {
       "features": [
-        "In-app update download with a notification showing the Thimar logo, percentage and remaining time.",
-        "Downloads resume automatically when the connection returns or after the app is closed, never from zero.",
-        "Cumulative update view: every feature, improvement and fix from all versions between your installed build and the latest, in one list.",
-        "Complaints and suggestions reach the admin directly, appear in notifications, and replies reach the sender."
+        "Update file is validated before the installer opens: archive integrity, package identity and signature match with the installed app.",
+        "“Check update file” and “Install update” actions inside the update screen.",
+        "Recitation guidance speaks the correct word and the next word, with ayah and passage repeat controls."
       ],
       "improvements": [
-        "Fixed message delivery between users with automatic retry of unsent messages when the connection returns.",
-        "Find any user to start a chat even when they are not saved on this device.",
-        "Your installed version is detected and the transition to the latest version is shown before downloading."
+        "Precise failure messages instead of “couldn’t parse the package”, with one-tap re-download.",
+        "The security panel now describes the real update path, and the false in-app CSP warning is gone.",
+        "TURN credentials and ICE are refreshed on connection failure instead of staying on “Connecting”.",
+        "Incoming-call polling continues in the background at a slower rate."
       ],
       "bugFixes": [
-        "Fixed complaints and suggestions never reaching the admin in previous versions.",
-        "Fixed the “user not found” error when starting a chat with a non-local account."
+        "Fixed losing the ayah selection when opening the action menu with a long press on Android.",
+        "Fixed the first offline launch getting stuck on the “couldn’t start the interface” screen.",
+        "Fixed accepting a truncated or corrupted update file and handing it to the system installer."
       ],
       "securityUpdates": [
-        "APK size and SHA-256 are verified before opening the system installer, with HTTPS Range resume only.",
+        "Extra ZIP (CRC) and signature verification before install, deleting any mismatching file.",
         "No silent install and no bypass of Android protections; installation requires your consent."
       ]
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.12 — تنزيل داخل التطبيق بنسبة ووقت متبقٍ واستكمال تلقائي، وتحديث تراكمي لكل ما فاتك، وشكاوى تصل للمسؤول.",
-    "en": "Update 1.11.12 — in-app download with percentage, ETA and auto-resume, cumulative changelog, and complaints delivered to the admin."
+    "ar": "تحديث 1.11.13 — إصلاح جذري لفشل تثبيت ملف التحديث، وفحص الحزمة وتوقيعها قبل التثبيت، وإصلاح تحديد الآيات والتسميع والإقلاع دون إنترنت.",
+    "en": "Update 1.11.13 — root fix for update install failures, archive and signature verification before install, plus ayah selection, recitation and offline start fixes."
   },
   "resourceSize": 4480018,
   "fileName": "app-release.apk",
-  "fileSize": 67220170,
-  "sha256": "a40c15c37b48f24eb3e12f4eb3947fc74665a5d3de5f6dec0896f257afeb5665",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.12/app-release.apk"
+  "fileSize": 67223854,
+  "sha256": "62a58b5385a38ec49aa150c9a69b023861abe36694cf9f2630ed848991965ae9",
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.13/app-release.apk"
 }

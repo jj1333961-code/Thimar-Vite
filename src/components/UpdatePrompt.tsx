@@ -237,6 +237,8 @@ export default function UpdatePrompt() {
     done: number;
     total: number;
     speed: number;
+    error?: string;
+    verified?: boolean;
   } | null>(null);
 
 
@@ -352,6 +354,8 @@ export default function UpdatePrompt() {
           done: Number(parsed.done) || 0,
           total: Number(parsed.total) || Number(parsed.expectedSize) || 0,
           speed: Number(parsed.speed) || 0,
+          error: String(parsed.error || ""),
+          verified: parsed.verified === true,
         });
       } catch {
         /* ignore */
@@ -614,8 +618,10 @@ export default function UpdatePrompt() {
             </div>
             <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>
               {download.state === "complete"
-                ? "اكتمل التنزيل والتحقق — افتح إشعار النظام لتثبيت التحديث."
-                : download.state === "waiting"
+                ? "اكتمل التنزيل، وتم التحقق من سلامة الحزمة وتوقيعها — افتح إشعار النظام أو اضغط «تثبيت التحديث»."
+                : download.state === "failed"
+                  ? `فشل التحديث: ${download.error || "تعذّر إكمال التنزيل"} — اضغط «إعادة التنزيل»؛ سيُستكمل من حيث توقف إن كان الملف صالحًا.`
+                  : download.state === "waiting"
                   ? `بانتظار عودة الإنترنت… التقدم محفوظ (${Math.round(download.percent)}%). سيُستكمل تلقائيًا.`
                   : download.state === "paused"
                     ? `التنزيل متوقف مؤقتًا (${Math.round(download.percent)}%). يمكنك استئنافه من الإشعار.`
@@ -632,13 +638,58 @@ export default function UpdatePrompt() {
           <button type="button" className="ghost-button" onClick={() => setDetailsOpen(true)} disabled={busy}>
             عرض تفاصيل الإصدار
           </button>
+          {download?.state === "complete" ? (
+            <button
+              type="button"
+              className="primary-button"
+              disabled={busy}
+              onClick={() => {
+                try {
+                  const bridge = (window as any).ThimarUpdater;
+                  if (bridge && typeof bridge.installDownloadedUpdate === "function") {
+                    setStatus("جارٍ فتح مُثبّت أندرويد… قد يطلب السماح بالتثبيت من هذا المصدر.");
+                    bridge.installDownloadedUpdate();
+                  } else {
+                    setStatus("افتح إشعار «تحديث ثمار جاهز للتثبيت» لتثبيت التحديث.");
+                  }
+                } catch {
+                  setStatus("تعذّر فتح المُثبّت. استخدم إشعار النظام.");
+                }
+              }}
+            >
+              تثبيت التحديث
+            </button>
+          ) : null}
+          {download && (download.state === "complete" || download.state === "failed") ? (
+            <button
+              type="button"
+              className="ghost-button"
+              disabled={busy}
+              onClick={() => {
+                try {
+                  const bridge = (window as any).ThimarUpdater;
+                  if (!bridge || typeof bridge.verifyDownloadedUpdate !== "function") {
+                    setStatus("فحص الملف متاح داخل تطبيق أندرويد فقط.");
+                    return;
+                  }
+                  const raw = bridge.verifyDownloadedUpdate();
+                  const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+                  setStatus(parsed?.ok ? "تم فحص الملف: الحزمة سليمة وتوقيعها مطابق وجاهزة للتثبيت." : `الملف غير صالح: ${String(parsed?.message || "سبب غير معروف")} — اضغط «إعادة التنزيل».`);
+                } catch {
+                  setStatus("تعذّر فحص ملف التحديث. أعد التنزيل.");
+                }
+              }}
+            >
+              فحص ملف التحديث وبدء التثبيت
+            </button>
+          ) : null}
         </div>
         <div className="form-actions">
           <button type="button" className="ghost-button" onClick={handleLater} disabled={busy}>
             لاحقاً
           </button>
           <button type="button" className="primary-button" onClick={handleDownload} disabled={busy}>
-            {busy ? "جارٍ…" : "تحديث الآن"}
+            {busy ? "جارٍ…" : download?.state === "failed" ? "إعادة التنزيل" : "تحديث الآن"}
           </button>
         </div>
       </div>

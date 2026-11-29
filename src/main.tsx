@@ -17,8 +17,18 @@ window.addEventListener("thimar:signed-in", ((event: Event) => {
   if (detail) setErrorContext({ accountId: detail.accountId, role: detail.role });
 }) as EventListener);
 
+/*
+ * داخل تطبيق أندرويد تُقدَّم الواجهة من أصول الحزمة نفسها عبر اعتراض الطلبات
+ * المحلي (assets/www)، ولا يوجد خادم HTTP لملف /sw.js ولا حاجة لكاش المتصفح.
+ * تسجيله هناك كان يجعل WebView يعرض كاشًا قديمًا (أو يفشل الطلب) فيبقى الإقلاع
+ * الأول دون إنترنت عالقًا على شاشة "تعذّر بدء واجهة ثمار".
+ */
+const isNativeApp =
+  typeof window !== "undefined" &&
+  Boolean((window as unknown as { ThimarNative?: unknown }).ThimarNative);
+
 // يجعل التطبيق قابلًا للتثبيت ويعمل واجهته دون اتصال في النسخة المنشورة.
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+if (import.meta.env.PROD && "serviceWorker" in navigator && !isNativeApp) {
   const register = () => {
     navigator.serviceWorker
       .register("/sw.js", { updateViaCache: "none" })

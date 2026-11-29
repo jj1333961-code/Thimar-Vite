@@ -43,15 +43,31 @@ export default function SecurityStatusCard() {
       hint: "كل الطلبات عبر HTTPS، وأي شهادة غير موثوقة تُرفض بدل تجاوزها.",
     });
 
+    const inApp = Boolean(bridge()) || hasBridge("ThimarAdhan");
+
+    /*
+     * ترويسة CSP تصل مع استجابة الخادم على الويب فقط. داخل تطبيق أندرويد
+     * تُقدَّم الواجهة من أصول الحزمة عبر اعتراض الطلبات محليًا، فلا توجد
+     * ترويسة HTTP تُقرأ — وكان فحصها هناك يُظهر «غير متاحة» كإنذار كاذب.
+     * نعرض هنا ما هو مفروض فعليًا في WebView بدل قراءة ترويسة غير موجودة.
+     */
     let csp: string | null = null;
-    try {
-      const response = await fetch(`${window.location.origin}/manifest.webmanifest`, { cache: "no-store" });
-      csp = response.headers.get("content-security-policy");
-    } catch {
-      csp = null;
+    if (!inApp) {
+      try {
+        const response = await fetch(`${window.location.origin}/manifest.webmanifest`, { cache: "no-store" });
+        csp = response.headers.get("content-security-policy");
+      } catch {
+        csp = null;
+      }
     }
     const cspActive = Boolean(csp && csp.includes("default-src") && csp.includes("frame-ancestors"));
-    list.push({
+    list.push(inApp ? {
+      id: "csp",
+      label: "سياسة المحتوى (CSP)",
+      value: "مفعّلة داخل التطبيق",
+      ok: true,
+      hint: "الواجهة تُقدَّم من أصول الحزمة الموقّعة نفسها، ووصول file:// والتحميل المختلط معطّلان، وتُرفض الشهادات غير الموثوقة وأي صفحة خارجية تُفتح في المتصفح لا داخل التطبيق.",
+    } : {
       id: "csp",
       label: "سياسة المحتوى (CSP)",
       value: csp ? (cspActive ? "مفعّلة" : "جزئية") : "غير متاحة",
@@ -60,8 +76,6 @@ export default function SecurityStatusCard() {
         ? "تمنع تشغيل سكربتات من نطاقات مجهولة، وتمنع تأطير ثمار داخل موقع آخر (clickjacking)."
         : "تعذّر قراءة ترويسة الحماية من الخادم الآن.",
     });
-
-    const inApp = Boolean(bridge()) || hasBridge("ThimarAdhan");
     const encryptedSession = hasBridge("ThimarSecureStore");
     list.push({
       id: "session",
@@ -81,13 +95,18 @@ export default function SecurityStatusCard() {
       hint: "لا عرض فوق التطبيقات، لا تثبيت تطبيقات، لا خدمات إمكانية وصول، لا رسائل ولا سجل مكالمات ولا جهات اتصال.",
     });
 
+    const nativeDownloader = hasBridge("ThimarUpdater");
     list.push({
       id: "updates",
       label: "مسار التحديث",
-      value: inApp ? "متصفح النظام + تحقّق التوقيع" : "الموقع دائمًا محدَّث",
+      value: inApp
+        ? (nativeDownloader ? "تنزيل أصلي + تحقّق SHA‑256 والتوقيع" : "متصفح النظام + تحقّق التوقيع")
+        : "الموقع دائمًا محدَّث",
       ok: true,
       hint: inApp
-        ? "التطبيق لا ينزّل حزمًا ولا يشغّل مُثبّتًا؛ يفتح رابط الإصدار الرسمي، ونظام أندرويد يفرض تطابق توقيع الحزمة."
+        ? (nativeDownloader
+            ? "التطبيق ينزّل ملف APK في خدمة أمامية مع إشعار تقدّم واستكمال بعد الانقطاع، ويتحقق من الحجم وSHA‑256 وسلامة الحزمة وتطابق توقيعها قبل فتح مُثبّت أندرويد الرسمي؛ لا تثبيت صامت ولا تجاوز لموافقة المستخدم."
+            : "يفتح رابط الإصدار الرسمي، ونظام أندرويد يفرض تطابق توقيع الحزمة.")
         : "لا حاجة لتحديث يدوي: الصفحة تُحدَّث من الخادم عند كل فتح.",
     });
 

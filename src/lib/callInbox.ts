@@ -82,10 +82,19 @@ export function watchIncomingCalls(
   });
   void subscribeChannel(channel);
 
+  /*
+   * الاستطلاع يستمر حتى في الخلفية (بوتيرة أبطأ) بدل التوقف كليًا: كان
+   * التوقف عند إخفاء الصفحة يعني أن من فتح تطبيقًا آخر لا يرنّ عنده شيء
+   * ويبقى المتصل عالقًا حتى انتهاء المهلة. الإشعار الفوري يبقى المسار الأول.
+   */
+  let hiddenTicks = 0;
   const pollPending = async () => {
     if (stopped) return;
     if (typeof navigator !== "undefined" && !navigator.onLine) return;
-    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      hiddenTicks += 1;
+      if (hiddenTicks % 3 !== 0) return;
+    }
     const result = await callServer("pending", { callerId: selfId });
     if (stopped || !result?.call?.callId) return;
     const call: IncomingCall = {
@@ -103,7 +112,7 @@ export function watchIncomingCalls(
   const timer = window.setInterval(() => void pollPending(), PENDING_POLL_MS);
 
   const onWake = () => {
-    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    hiddenTicks = 0;
     void pollPending();
   };
   if (typeof document !== "undefined") document.addEventListener("visibilitychange", onWake);

@@ -8,6 +8,10 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.Signature;
+import android.content.pm.SigningInfo;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.ConnectivityManager;
@@ -35,7 +39,10 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
@@ -141,6 +148,19 @@ public class ThimarDownloadService extends Service {
         }
 
         String metadata = intent == null ? "" : intent.getStringExtra(EXTRA_METADATA_URL);
+        /*
+         * بدء محاولة جديدة يمسح رسالة الفشل السابقة حتى لا تظهر للمستخدم خطأ قديم،
+         * ويُصفّر عدّاد البايتات حتى لا تعرض الواجهة 100% من محاولة سابقة بينما
+         * التنزيل الجديد لم يبدأ بعد.
+         */
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .remove("error")
+                .remove("verified")
+                .putLong("done", 0)
+                .putLong("total", 0)
+                .putLong("speed", 0)
+                .putLong("updatedAt", System.currentTimeMillis())
+                .apply();
         startForegroundSafely(buildProgressNotification("جارٍ تجهيز التحديث…", 0, 0, 0, true, false));
         if (metadata != null && !metadata.trim().isEmpty()) {
             getSharedPreferences(PREFS, MODE_PRIVATE).edit()
@@ -152,6 +172,17 @@ public class ThimarDownloadService extends Service {
 
     private String currentMetadata() {
         return getSharedPreferences(PREFS, MODE_PRIVATE).getString("metadata_url", "");
+    }
+
+    /**
+     * خطأ دائم لا يُصلحه الانتظار ولا إعادة المحاولة: بيانات تحديث خاطئة أو
+     * إصدار مثبّت أحدث. كان يُعامل كخطأ شبكة فيدخل التنزيل حلقة إعادة محاولة
+     * أبدية تبقى فيها الحالة «بانتظار الشبكة» بنسبة 100% بلا رسالة للمستخدم.
+     */
+    private static final class PermanentError extends Exception {
+        PermanentError(String message) {
+            super(message);
+        }
     }
 
     private synchronized void startWorker(String metadataUrl) {
@@ -167,7 +198,9 @@ public class ThimarDownloadService extends Service {
             try {
                 download(metadataUrl);
             } catch (Exception error) {
-                if (!cancelled && !paused) {
+                if (error instanceof PermanentError) {
+                    if (!cancelled && !paused) fail(error.getMessage());
+                } else if (!cancelled && !paused) {
                     Log.w(TAG, "download interrupted; will retry", error);
                     waitForNetwork();
                 }
@@ -217,8 +250,10 @@ public class ThimarDownloadService extends Service {
                 body = out.toString("UTF-8");
             }
             JSONObject meta = new JSONObject(body);
-            if (!meta.optBoolean("available", false)) throw new IOException("No update available");
-            if (!"app.thimar.quran".equals(meta.optString("packageName", ""))) throw new IOException("Wrong package");
+            if (!meta.optBoolean("available", false))
+                throw new PermanentError("لا يوجد تحديث متاح حاليًا. أنت على أحدث إصدار منشور.");
+            if (!"app.thimar.quran".equals(meta.optString("packageName", "")))
+                throw new PermanentError("بيانات التحديث لا تخص تطبيق ثمار. لم يبدأ التنزيل.");
             Release release = new Release();
             release.versionCode = meta.optInt("versionCode", 0);
             release.versionName = meta.optString("versionName", "");
@@ -226,13 +261,16 @@ public class ThimarDownloadService extends Service {
             release.sha256 = meta.optString("sha256", "").toLowerCase(Locale.US).trim();
             release.url = meta.optString("downloadUrl", "").trim();
             release.fileName = meta.optString("fileName", "").trim();
-            if (release.versionCode <= BuildConfig.VERSION_CODE) throw new IOException("Already current");
-            if (release.size < 1024L * 1024L) throw new IOException("Invalid size");
-            if (!SHA256.matcher(release.sha256).matches()) throw new IOException("Invalid checksum");
-            if (!FILE_NAME.matcher(release.fileName).matches()) throw new IOException("Invalid file name");
-            if (!isTrustedDownloadUrl(release.url)) throw new IOException("Untrusted download URL");
+            if (release.versionCode <= BuildConfig.VERSION_CODE)
+                throw new PermanentError("أنت على أحدث إصدار مثبّت من ثمار ("
+                        + BuildConfig.VERSION_NAME + "). لا حاجة لتنزيل تحديث.");
+            if (release.size < 1024L * 1024L || !SHA256.matcher(release.sha256).matches()
+                    || !FILE_NAME.matcher(release.fileName).matches()
+                    || !isTrustedDownloadUrl(release.url))
+                throw new PermanentError("بيانات التحديث غير صالحة. لم يبدأ التنزيل.");
             String last = Uri.parse(release.url).getLastPathSegment();
-            if (last == null || !last.equals(release.fileName)) throw new IOException("File name mismatch");
+            if (last == null || !last.equals(release.fileName))
+                throw new PermanentError("بيانات التحديث غير صالحة (اسم الملف لا يطابق الرابط).");
             return release;
         } finally {
             c.disconnect();
@@ -364,6 +402,19 @@ public class ThimarDownloadService extends Service {
     }
 
     private void complete(Release release, File target) {
+        /*
+         * لا يُعتبر الملف مكتملًا بمجرد انتهاء البايتات: نتحقق من بنية ZIP
+         * ومن قدرة أندرويد على قراءة الحزمة وتوقيعها قبل إعلان الجاهزية.
+         * كان الملف التالف يمرّ إلى «التثبيت» ثم يفشل داخل مُثبّت النظام
+         * برسالة «تعذّر تحليل الحزمة» بلا سبب واضح.
+         */
+        String problem = packageProblem(this, target);
+        if (problem != null) {
+            deleteQuietly(target);
+            deleteTemporaryFiles();
+            fail("فشل التحقق من حزمة التحديث: " + problem + ". حُذف الملف، أعد التنزيل.");
+            return;
+        }
         waitingForNetwork = false;
         unregisterNetworkCallback();
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
@@ -389,6 +440,19 @@ public class ThimarDownloadService extends Service {
         File file = downloadedFile();
         if (file == null || !file.exists()) {
             fail("ملف التحديث غير موجود. أعد التنزيل.");
+            return;
+        }
+        /*
+         * فحص أخير قبل تسليم الملف للمُثبّت: ZIP سليم + حزمة يقرأها النظام +
+         * نفس حزمة ثمار + توقيع مطابق + إصدار غير أقدم. بدون هذا كان أي تلف
+         * (تنزيل ناقص، ملف من مصدر آخر، توقيع مختلف) يصل إلى النظام ويفشل هناك
+         * برسالة عامة لا تُخبر المستخدم بالسبب ولا بالحل.
+         */
+        String problem = packageProblem(this, file);
+        if (problem != null) {
+            deleteQuietly(file);
+            deleteTemporaryFiles();
+            fail("لا يمكن تثبيت ملف التحديث: " + problem + ". حُذف الملف — اضغط «تحديث الآن» لإعادة تنزيل نسخة سليمة.");
             return;
         }
         /*
@@ -440,6 +504,99 @@ public class ThimarDownloadService extends Service {
             File file = new File(downloadDir(), name + "." + version + ".apk");
             if (file.exists()) return file;
         }
+        return null;
+    }
+
+    /**
+     * يتحقق أن الملف حزمة APK سليمة، تخصّ ثمار، موقّعة بنفس التوقيع المثبّت،
+     * وإصدارها ليس أقدم من المثبّت. يعيد سببًا عربيًا واضحًا أو null عند السلامة.
+     */
+    public static String packageProblem(Context context, File file) {
+        if (file == null || !file.exists()) return "الملف غير موجود";
+        if (file.length() < 64 * 1024L) return "الملف ناقص (أصغر من حجم حزمة APK)";
+        /* 1) سلامة بنية ZIP وكل مدخل فيه (CRC) — يكشف التنزيل المبتور. */
+        try (java.util.zip.ZipFile zip = new java.util.zip.ZipFile(file)) {
+            if (zip.getEntry("AndroidManifest.xml") == null) return "الملف ليس حزمة APK (لا يحوي بيان التطبيق)";
+            byte[] buffer = new byte[64 * 1024];
+            java.util.Enumeration<? extends java.util.zip.ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                java.util.zip.ZipEntry entry = entries.nextElement();
+                if (entry.isDirectory()) continue;
+                try (InputStream in = zip.getInputStream(entry)) {
+                    while (in.read(buffer) != -1) { /* قراءة كاملة للتحقق من CRC */ }
+                }
+            }
+        } catch (Exception error) {
+            return "الملف تالف (تعذّر فك ضغط الحزمة)";
+        }
+        int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? PackageManager.GET_SIGNING_CERTIFICATES
+                : PackageManager.GET_SIGNATURES;
+        PackageManager pm = context.getPackageManager();
+        /* 2) هل يستطيع أندرويد نفسه قراءة الحزمة؟ (نفس ما يفعله المُثبّت) */
+        PackageInfo archive = pm.getPackageArchiveInfo(file.getAbsolutePath(), flags);
+        if (archive == null) return "أندرويد لا يستطيع قراءة الحزمة (تلف أو نقص)";
+        if (archive.packageName == null || !archive.packageName.equals(context.getPackageName())) {
+            return "الحزمة تخصّ تطبيقًا آخر";
+        }
+        long archiveCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? archive.getLongVersionCode() : archive.versionCode;
+        PackageInfo installed;
+        try {
+            installed = pm.getPackageInfo(context.getPackageName(), flags);
+        } catch (Exception error) {
+            return "تعذّرت قراءة بيانات النسخة المثبّتة";
+        }
+        long installedCode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                ? installed.getLongVersionCode() : installed.versionCode;
+        if (archiveCode < installedCode) return "الحزمة أقدم من النسخة المثبّتة";
+        /* 3) التوقيع: نفس شهادة النسخة المثبّتة وإلا يرفضها النظام. */
+        Set<String> archiveSigners = signerDigests(archive);
+        Set<String> installedSigners = signerDigests(installed);
+        if (archiveSigners.isEmpty()) return "الحزمة غير موقّعة";
+        if (installedSigners.isEmpty()) return "تعذّرت قراءة توقيع النسخة المثبّتة";
+        if (Collections.disjoint(archiveSigners, installedSigners)) {
+            return "توقيع الحزمة لا يطابق توقيع ثمار المثبّت";
+        }
+        return null;
+    }
+
+    /** بصمات SHA-256 لكل شهادات توقيع الحزمة (تدعم تدوير المفتاح). */
+    private static Set<String> signerDigests(PackageInfo info) {
+        Set<String> digests = new HashSet<>();
+        Signature[] signatures = null;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            SigningInfo signing = info.signingInfo;
+            if (signing != null) {
+                signatures = signing.hasMultipleSigners()
+                        ? signing.getApkContentsSigners()
+                        : signing.getSigningCertificateHistory();
+            }
+        } else {
+            signatures = info.signatures;
+        }
+        if (signatures == null) return digests;
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            for (Signature signature : signatures) {
+                StringBuilder hex = new StringBuilder();
+                for (byte b : digest.digest(signature.toByteArray())) hex.append(String.format(Locale.US, "%02x", b));
+                digests.add(hex.toString());
+            }
+        } catch (Exception error) {
+            Log.w(TAG, "signer digest failed", error);
+        }
+        return digests;
+    }
+
+    /** يتحقق من الملف المنزَّل المحفوظ في حالة الخدمة (يستخدمه جسر JS). */
+    public static String verifyDownloadedFile(Context context) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String path = prefs.getString("path", "");
+        File file = path.isEmpty() ? null : new File(path);
+        if (file == null || !file.exists()) return "لا يوجد ملف تحديث منزَّل على هذا الجهاز";
+        String problem = packageProblem(context, file);
+        if (problem != null) return problem;
         return null;
     }
 
@@ -543,7 +700,10 @@ public class ThimarDownloadService extends Service {
                 .setAutoCancel(true)
                 .setContentIntent(appPendingIntent())
                 .addAction(R.drawable.ic_stat_thimar, "إعادة المحاولة", startPendingIntent());
-        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("state", "failed").apply();
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString("state", "failed")
+                .putString("error", message)
+                .apply();
         ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE))
                 .notify(NOTIFICATION_ID, builder.build());
         stopForeground(true);

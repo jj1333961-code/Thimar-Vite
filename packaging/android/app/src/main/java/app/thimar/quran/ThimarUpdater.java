@@ -116,6 +116,23 @@ public class ThimarUpdater {
     sendDownloadAction(ThimarDownloadService.ACTION_INSTALL);
   }
 
+  /**
+   * فحص ملف التحديث المنزَّل قبل فتح المُثبّت: ZIP + قراءة الحزمة + التوقيع.
+   * يعيد JSON {ok, message} حتى تعرض الواجهة سبب الرفض وتقترح إعادة التنزيل.
+   */
+  @JavascriptInterface
+  public String verifyDownloadedUpdate() {
+    try {
+      String problem = ThimarDownloadService.verifyDownloadedFile(activity);
+      JSONObject result = new JSONObject();
+      result.put("ok", problem == null);
+      result.put("message", problem == null ? "الملف سليم وجاهز للتثبيت" : problem);
+      return result.toString();
+    } catch (Exception error) {
+      return "{\"ok\":false,\"message\":\"تعذّر فحص الملف\"}";
+    }
+  }
+
   private void sendDownloadAction(String action) {
     try {
       Intent intent = new Intent(activity, ThimarDownloadService.class).setAction(action);
@@ -136,7 +153,13 @@ public class ThimarUpdater {
       android.content.SharedPreferences prefs = activity.getSharedPreferences(
           "thimar_download_state", Activity.MODE_PRIVATE);
       JSONObject state = new JSONObject();
-      state.put("state", prefs.getString("state", "idle"));
+      String phase = prefs.getString("state", "idle");
+      state.put("state", phase);
+      /* رسالة الفشل الدقيقة من الخدمة: كان الفشل يظهر كـ"failed" بلا سبب،
+         فيظن المستخدم أن التحديث عُطِّل بدل أن يعيد التنزيل. */
+      state.put("error", prefs.getString("error", ""));
+      /* "complete" لا تُكتب إلا بعد التحقق من ZIP والحزمة والتوقيع. */
+      state.put("verified", "complete".equals(phase));
       state.put("versionCode", prefs.getInt("versionCode", 0));
       state.put("versionName", prefs.getString("versionName", ""));
       state.put("expectedSize", prefs.getLong("expectedSize", 0));

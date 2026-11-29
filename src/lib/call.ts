@@ -135,6 +135,19 @@ export async function getIceConfig(): Promise<IceConfig> {
   }
 }
 
+/**
+ * تجديد اعتمادات ICE قسرًا (TURN المؤقت) وإعادة قراءتها.
+ *
+ * تُستخدم عند فشل الاتصال: قد تكون الاعتمادات فشلت في الجلب لحظة بدء المكالمة
+ * (شبكة متقطعة) فبقيت المكالمة على STUN وحده وعجزت عن اختراق NAT. إعادة الجلب
+ * ثم ICE restart هي ما ينقذ المكالمة بدل إغلاقها.
+ */
+export async function refreshIceConfig(): Promise<IceConfig> {
+  iceCache = null;
+  iceRequest = null;
+  return getIceConfig();
+}
+
 /** واجهة مبسطة للمجموعات: المرشحات فقط دون تفاصيل حالة الترحيل. */
 export async function getIceServers(): Promise<RTCIceServer[]> {
   const config = await getIceConfig();
