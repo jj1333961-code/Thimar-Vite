@@ -97,17 +97,25 @@ jobs:
 
       - name: Verify signature and metadata
         working-directory: packaging/android
+        env:
+          BT: /usr/local/lib/android/sdk/build-tools/34.0.0
         run: |
+          set -euo pipefail
           APK=app/build/outputs/apk/release/app-release.apk
           test -f "$APK"
-          aapt2 dump badging "$APK" | grep -q "package: name='app.thimar.quran'" || {
+          ls -l "$APK"
+          "$BT/aapt2" dump badging "$APK" | head -5 | tee badging.txt
+          grep -q "package: name='app.thimar.quran'" badging.txt || {
             echo "::error::Package id mismatch"; exit 1; }
-          aapt2 dump badging "$APK" | grep -q "versionCode='34'" || {
+          grep -q "versionCode='34'" badging.txt || {
             echo "::error::Unexpected versionCode"; exit 1; }
-          apksigner verify --print-certs "$APK" | tee certs.txt
-          grep -q "$EXPECTED_CERT_SHA256" certs.txt || {
+          grep -q "versionName='1.11.12'" badging.txt || {
+            echo "::error::Unexpected versionName"; exit 1; }
+          "$BT/apksigner" verify --print-certs "$APK" | tee certs.txt
+          grep -qi "$EXPECTED_CERT_SHA256" certs.txt || {
             echo "::error::APK is not signed with the production certificate"; exit 1; }
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "VERIFY OK: package/version/certificate all match production"
 
       # حذف المفتاح من الـrunner مهما كانت نتيجة البناء.
       - name: Remove keystore
@@ -125,4 +133,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: thimar-signing-report
-          path: packaging/android/certs.txt
+          path: |
+            packaging/android/certs.txt
+            packaging/android/badging.txt
