@@ -3,6 +3,7 @@ import { useRecorder } from "../../lib/recorder";
 import {
   loadAccounts,
   findAccountByUsername,
+  findAccountByUsernameOnline,
   type Account,
 } from "../../lib/auth";
 import {
@@ -331,8 +332,9 @@ export default function MessagesPage({
     event.target.value = "";
   };
 
-  const createDirect = () => {
-    const target = findAccountByUsername(newUsername);
+  const createDirect = async () => {
+    const target =
+      findAccountByUsername(newUsername) ?? (await findAccountByUsernameOnline(newUsername));
     if (!target) {
       alert("لم يتم العثور على المستخدم.");
       return;
@@ -383,10 +385,16 @@ export default function MessagesPage({
     refresh();
   };
 
-  const createGroup = () => {
-    const memberIds = newMembers
-      .split(/[,،\s]+/)
-      .map((name) => findAccountByUsername(name)?.id)
+  const createGroup = async () => {
+    const names = newMembers.split(/[,،\s]+/).filter(Boolean);
+    const found = await Promise.all(
+      names.map(
+        async (name) =>
+          findAccountByUsername(name) ?? (await findAccountByUsernameOnline(name)),
+      ),
+    );
+    const memberIds = found
+      .map((item) => item?.id)
       .filter((id): id is string => Boolean(id));
     if (memberIds.length === 0) {
       alert("أضف أسماء المستخدمين مفصولة بفواصل أو مسافات.");
@@ -402,9 +410,10 @@ export default function MessagesPage({
 
   const canManageGroup = Boolean(selected?.isGroup && selected.createdBy === account.id);
 
-  const addMember = () => {
+  const addMember = async () => {
     if (!selected || !canManageGroup) return;
-    const target = findAccountByUsername(addMemberName);
+    const target =
+      findAccountByUsername(addMemberName) ?? (await findAccountByUsernameOnline(addMemberName));
     if (!target) {
       alert("المستخدم غير موجود.");
       return;

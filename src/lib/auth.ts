@@ -61,6 +61,8 @@ export interface Complaint {
   status: "open" | "closed";
   createdAt: number;
   reply?: string;
+  /** معرّف الشكوى على الخادم (يختلف عن المعرّف المحلي). */
+  remoteId?: string;
 }
 
 export function accountTypeLabel(type: AccountType): string {
@@ -75,11 +77,15 @@ import {
   accountFromRow,
   changePasswordInCloud,
   cloud,
+  findUserInCloud,
   hasCloudSession,
   pullCloud,
   pushAccount,
   registerInCloud,
   removeAccountFromCloud,
+  reopenComplaintInCloud,
+  replyComplaintInCloud,
+  submitComplaintInCloud,
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
 } from "./cloud";
@@ -142,6 +148,33 @@ function announceSignedIn(account: Account): void {
 export function findAccountByUsername(username: string): Account | undefined {
   const accounts = loadAccounts();
   return accounts.find((a) => a.username.trim().toLowerCase() === username.trim().toLowerCase());
+}
+
+/**
+ * بحث خادمي عن مستخدم نشط باسم المستخدم تمامًا، لبدء محادثة مع أي مستخدم
+ * لا يوجد ضمن الحسابات المسحوبة مسبقًا إلى هذا الجهاز.
+ */
+export async function findAccountByUsernameOnline(username: string): Promise<Account | undefined> {
+  const local = findAccountByUsername(username);
+  if (local) return local;
+  const remote = await findUserInCloud(username);
+  if (!remote?.id) return undefined;
+  const accounts = loadAccounts();
+  if (!accounts.some((account) => account.id === remote.id)) {
+    accounts.push({
+      id: remote.id,
+      type: remote.type as AccountType,
+      fullName: remote.fullName,
+      username: remote.username,
+      countryCode: remote.countryCode ?? "SA",
+      phone: "",
+      email: "",
+      createdAt: Date.now(),
+      status: "active",
+    });
+    saveToLocalStorage(accounts);
+  }
+  return findAccountByUsername(username);
 }
 
 function registerErrorMessage(error: unknown): string {
@@ -508,6 +541,36 @@ export function addComplaint(data: any): Complaint {
   return complaint;
 }
 
+/**
+ * يرسل الشكوى إلى الخادم (فتصل للمسؤول على أي جهاز وفي إشعاراته)،
+ * ويحتفظ بنسخة محلية إن انقطع الاتصال.
+ */
+export async function sendComplaintToAdmin(data: {
+  name: string;
+  contact: string;
+  role: string;
+  subject: string;
+  body: string;
+  accountId?: string | null;
+}): Promise<{ ok: boolean; complaint: Complaint }> {
+  const complaint = addComplaint(data);
+  const result = await submitComplaintInCloud({
+    name: complaint.name,
+    contact: complaint.contact,
+    role: complaint.role,
+    subject: complaint.subject,
+    body: complaint.body,
+  });
+  if (!result.ok) return { ok: false, complaint };
+  const saved = loadComplaints().map((item) =>
+    item.id === complaint.id ? { ...item, remoteId: result.id } : item,
+  );
+  try {
+    localStorage.setItem("thimar_complaints", JSON.stringify(saved));
+  } catch {}
+  return { ok: true, complaint: { ...complaint, remoteId: result.id } };
+}
+
 export function resolveComplaint(id: string, reply: string): void {
   const complaints = loadComplaints();
   const idx = complaints.findIndex((c) => c.id === id);
@@ -517,6 +580,8 @@ export function resolveComplaint(id: string, reply: string): void {
     try {
       localStorage.setItem("thimar_complaints", JSON.stringify(complaints));
     } catch {}
+    /* الرد يُحفظ على الخادم ليصل لصاحب الشكوى كإشعار على أي جهاز. */
+    void replyComplaintInCloud(complaints[idx].remoteId ?? id, reply);
   }
 }
 
@@ -524,10 +589,12 @@ export function reopenComplaint(id: string): void {
   const complaints = loadComplaints();
   const idx = complaints.findIndex((c) => c.id === id);
   if (idx !== -1) {
+    const remoteId = complaints[idx].remoteId ?? id;
     complaints[idx].status = "open";
     try {
       localStorage.setItem("thimar_complaints", JSON.stringify(complaints));
     } catch {}
+    void reopenComplaintInCloud(remoteId);
   }
 }
 

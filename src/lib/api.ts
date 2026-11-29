@@ -27,7 +27,11 @@ export class ApiError extends Error {
 
 export function getApiSession(): ApiSession | null {
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
+    /* ترحيل لمرة واحدة: لا نُبقي رمز الجلسة في localStorage. */
+    const legacy = localStorage.getItem(SESSION_KEY);
+    if (legacy && !sessionStorage.getItem(SESSION_KEY)) sessionStorage.setItem(SESSION_KEY, legacy);
+    if (legacy) localStorage.removeItem(SESSION_KEY);
+    const raw = sessionStorage.getItem(SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ApiSession;
     if (!parsed?.token || !parsed?.accountId) return null;
@@ -40,7 +44,8 @@ export function getApiSession(): ApiSession | null {
 
 export function setApiSession(session: ApiSession): void {
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    localStorage.removeItem(SESSION_KEY);
   } catch {
     /* التخزين غير متاح — تبقى الجلسة في الذاكرة فقط */
   }
@@ -48,6 +53,7 @@ export function setApiSession(session: ApiSession): void {
 
 export function clearApiSession(): void {
   try {
+    sessionStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(SESSION_KEY);
   } catch {
     /* ignore */
@@ -79,14 +85,15 @@ function codeFromBody(body: unknown, status: number): string {
  * ينفّذ عملية على الخادم. يرمي ApiError عند الفشل.
  * أي ردّ 401/28000 يُسقط الجلسة المحلية فورًا.
  */
-export async function apiCall<T = unknown>(
+export async function rpcFunction<T = unknown>(
+  fn: string,
   op: string,
   data: Record<string, unknown> = {},
 ): Promise<T> {
   const session = getApiSession();
   let response: Response;
   try {
-    response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/thimar_api`, {
+    response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -122,6 +129,14 @@ export async function apiCall<T = unknown>(
   }
 
   return body as T;
+}
+
+/** ينفّذ عملية على واجهة التطبيق الرئيسية. */
+export function apiCall<T = unknown>(
+  op: string,
+  data: Record<string, unknown> = {},
+): Promise<T> {
+  return rpcFunction<T>("thimar_api", op, data);
 }
 
 /** رمز الجلسة الحالي (يُستخدم لإرفاق الهوية في المكالمات الأخرى). */

@@ -8,7 +8,7 @@
  * إلى جداول PostgREST، والخادم يشتقّ هوية المستخدم من رمز الجلسة.
  */
 import { createClient } from "@supabase/supabase-js";
-import { ApiError, apiCall, clearApiSession, currentToken, getApiSession, setApiSession } from "./api";
+import { ApiError, apiCall, clearApiSession, currentToken, getApiSession, rpcFunction, setApiSession } from "./api";
 import type { Account } from "./auth";
 import type {
   AppNotification,
@@ -1044,6 +1044,7 @@ export function pullCloud(): Promise<boolean> {
   if (!getApiSession()) return Promise.resolve(false);
   if (pulling) return pulling;
   pulling = (async () => {
+    let adminComplaintsChanged = false;
     try {
       // نُفرِّغ أولًا عمليات الحذف والإضافة المعلّقة حتى لا يعيد السحب بيانات قديمة.
       await flushAccountDeletions();
@@ -1060,6 +1061,22 @@ export function pullCloud(): Promise<boolean> {
       ].join("|");
 
       const data = await apiCall<PullResult>("pull");
+
+      /* الشكاوى: يقرأها المسؤول من الخادم لا من ذاكرة جهازه، فما يرسله أي
+         مستخدم من أي جهاز يصل إليه فعليًا. */
+      if (data.account?.type === "admin") {
+        const remoteComplaints = await fetchComplaintsFromCloud();
+        if (remoteComplaints.length) {
+          const localComplaints = readLocal<any[]>("thimar_complaints", []);
+          const byId = new Map<string, any>();
+          for (const item of localComplaints) if (item?.id) byId.set(item.id, item);
+          for (const item of remoteComplaints) byId.set(item.id, { ...byId.get(item.id), ...item });
+          const mergedComplaints = [...byId.values()];
+          const beforeComplaints = JSON.stringify(localComplaints);
+          writeLocal("thimar_complaints", mergedComplaints);
+          adminComplaintsChanged = JSON.stringify(mergedComplaints) !== beforeComplaints;
+        }
+      }
 
       const tombstoned = new Set(readDeletedAccounts());
       const pendingAccounts = readPendingAccounts();
@@ -1164,6 +1181,17 @@ export function pullCloud(): Promise<boolean> {
       writeLocal(CHAT_KEY, merged);
       if (pending.length) await pushChats(pending);
 
+      /* إعادة محاولة أي رسالة أرسلها هذا المستخدم ولم تصل للخادم (انقطاع
+         شبكة أو جلسة منتهية) بدل بقائها محلية إلى الأبد. */
+      const uploaded = readIdSet(UPLOADED_MESSAGES_KEY);
+      const mine = getApiSession()?.accountId;
+      const unsent = merged.filter((conversation) =>
+        (conversation.messages ?? []).some(
+          (message) => message.senderId === mine && !uploaded.has(message.id),
+        ),
+      );
+      if (unsent.length) await pushChats(unsent);
+
       /* الواجبات والتسليمات: القاعدة مرجع، وما أُنشئ محليًا دون رفع يُحفظ ويُرفع. */
       const remoteHomework = (data.homework ?? []).filter((item) => Boolean(item?.id)) as Homework[];
       const localHomework = readLocal<Homework[]>(CLOUD_KEYS.homework, []);
@@ -1214,7 +1242,7 @@ export function pullCloud(): Promise<boolean> {
         localStorage.getItem(CHAT_KEY) ?? "",
       ].join("|");
 
-      if (before !== after) {
+      if (before !== after || adminComplaintsChanged) {
         window.dispatchEvent(new Event(CLOUD_EVENT));
         return true;
       }
@@ -1277,6 +1305,115 @@ export async function challengeRoom(
     };
     return payload.room ?? { code: payload.code };
   } catch {
+    return null;
+  }
+}
+
+/* ---------------- الشكاوى والاقتراحات ---------------- */
+
+export type CloudComplaint = {
+  id: string;
+  accountId: string | null;
+  name: string;
+  contact: string;
+  role: string;
+  subject: string;
+  body: string;
+  status: "open" | "closed";
+  reply?: string;
+  createdAt: number;
+};
+
+function complaintFromRow(row: any): CloudComplaint {
+  return {
+    id: String(row?.id ?? ""),
+    accountId: row?.accountId ?? null,
+    name: String(row?.name ?? ""),
+    contact: String(row?.contact ?? ""),
+    role: String(row?.role ?? ""),
+    subject: String(row?.subject ?? ""),
+    body: String(row?.body ?? ""),
+    status: row?.status === "closed" ? "closed" : "open",
+    reply: row?.reply ?? undefined,
+    createdAt: Number(row?.createdAt ?? 0),
+  };
+}
+
+/** يرسل شكوى/اقتراحًا إلى الخادم؛ يعيد false إن تعذّر الإرسال. */
+export async function submitComplaintInCloud(input: {
+  name: string;
+  contact: string;
+  role: string;
+  subject: string;
+  body: string;
+}): Promise<{ ok: boolean; id?: string }> {
+  try {
+    const result = await rpcFunction<{ id?: string }>("thimar_support_api", "complaint.submit", input);
+    return { ok: Boolean(result?.id), id: result?.id };
+  } catch (error) {
+    warn("submitComplaint", error);
+    return { ok: false };
+  }
+}
+
+/** يجلب الشكاوى (للمسؤول فقط). */
+export async function fetchComplaintsFromCloud(): Promise<CloudComplaint[]> {
+  try {
+    const result = await rpcFunction<{ complaints: any[] }>("thimar_support_api", "complaint.list");
+    return (result?.complaints ?? []).map(complaintFromRow).filter((item) => Boolean(item.id));
+  } catch (error) {
+    warn("fetchComplaints", error);
+    return [];
+  }
+}
+
+/** يردّ المسؤول على شكوى ويُشعر صاحبها. */
+export async function replyComplaintInCloud(id: string, reply: string): Promise<boolean> {
+  if (!id) return false;
+  try {
+    await rpcFunction("thimar_support_api", "complaint.reply", { id, reply });
+    return true;
+  } catch (error) {
+    warn("replyComplaint", error);
+    return false;
+  }
+}
+
+export async function reopenComplaintInCloud(id: string): Promise<boolean> {
+  if (!id) return false;
+  try {
+    await rpcFunction("thimar_support_api", "complaint.reopen", { id });
+    return true;
+  } catch (error) {
+    warn("reopenComplaint", error);
+    return false;
+  }
+}
+
+/** يبحث عن مستخدم نشط باسم المستخدم تمامًا لبدء محادثة معه. */
+export async function findUserInCloud(username: string): Promise<{
+  id: string;
+  fullName: string;
+  username: string;
+  type: string;
+  countryCode?: string;
+} | null> {
+  if (!username.trim()) return null;
+  try {
+    const result = await rpcFunction<{ account: any }>("thimar_support_api", "user.find", {
+      username: username.trim(),
+    });
+    const account = result?.account;
+    if (!account?.id) return null;
+    return {
+      id: String(account.id),
+      fullName: String(account.fullName ?? ""),
+      username: String(account.username ?? ""),
+      type: String(account.type ?? "student"),
+      countryCode: account.countryCode ?? "SA",
+    };
+  } catch (error) {
+    warn("findUser", error);
     return null;
   }
 }

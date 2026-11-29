@@ -70,7 +70,10 @@ export default function MushafPagesText({
   initialPage?: number;
   initialHighlight?: number | null;
 }) {
-  const [keepScreenAwake] = useState(() => loadSettings().keepScreenAwake);
+  const [keepScreenAwake] = useState(() => {
+    const settings = loadSettings();
+    return Boolean(settings.keepScreenAwake || settings.mushafScreenAlwaysOn);
+  });
   useKeepScreenAwake(keepScreenAwake);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const pageRef = useRef<HTMLDivElement | null>(null);

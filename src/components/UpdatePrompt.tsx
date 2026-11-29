@@ -27,6 +27,58 @@ function ReleaseNotesBody({ notes }: { notes?: NotesSection }) {
   );
 }
 
+/** يجمع ملاحظات كل الإصدارات بين إصدار المستخدم والأحدث في قوائم موحّدة. */
+function mergeReleaseNotes(entries: ReleaseNoteEntry[]): NotesSection {
+  const merged: NotesSection = {
+    features: [],
+    improvements: [],
+    bugFixes: [],
+    securityUpdates: [],
+  };
+  const seen = new Set<string>();
+  const keys = ["features", "improvements", "bugFixes", "securityUpdates"] as const;
+  for (const entry of entries) {
+    const notes = entry.releaseNotes?.ar || entry.releaseNotes?.en;
+    if (!notes) continue;
+    for (const key of keys) {
+      const items = notes[key];
+      if (!Array.isArray(items)) continue;
+      const target = merged[key] as string[];
+      for (const item of items) {
+        const text = String(item).trim();
+        if (!text || seen.has(text)) continue;
+        seen.add(text);
+        target.push(text);
+      }
+    }
+  }
+  return merged;
+}
+
+/** اسم الإصدار المثبّت حاليًا لعرض «من → إلى». */
+function installedVersionLabel(meta: AndroidMetadata | null): string {
+  try {
+    const native = (window as any).ThimarNative;
+    const raw = typeof native?.appVersion === "function" ? String(native.appVersion() || "") : "";
+    if (raw.trim()) return raw.trim();
+  } catch {
+    /* ignore */
+  }
+  const code = getInstalledVersionCode();
+  if (code === null) return "غير معروف";
+  const entry = (meta?.versionHistory || []).find((item) => Number(item?.versionCode) === code);
+  return entry?.versionName || String(code);
+}
+
+function formatEta(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "";
+  const minutes = Math.floor(seconds / 60);
+  const rest = Math.round(seconds % 60);
+  if (minutes >= 60) return `${Math.floor(minutes / 60)} س ${minutes % 60} د`;
+  if (minutes > 0) return `${minutes} د ${rest} ث`;
+  return `${Math.max(1, rest)} ث`;
+}
+
 export const ANDROID_UPDATE_METADATA_URL =
   (import.meta as any).env?.VITE_UPDATE_METADATA_URL || "/updates/android.json";
 export const IOS_UPDATE_METADATA_URL =
@@ -178,6 +230,14 @@ export default function UpdatePrompt() {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [releaseHistory, setReleaseHistory] = useState<ReleaseNoteEntry[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
+  const [download, setDownload] = useState<{
+    state: string;
+    percent: number;
+    etaSeconds: number;
+    done: number;
+    total: number;
+    speed: number;
+  } | null>(null);
 
 
   useEffect(() => {
@@ -273,6 +333,34 @@ export default function UpdatePrompt() {
   }, [detailsOpen]);
 
   const platform = detectPlatform();
+
+  /* تقدم التنزيل الأصلي: النسبة والوقت المتبقي داخل التطبيق أيضًا، لا في
+     إشعار النظام فقط. */
+  useEffect(() => {
+    if (!open || platform !== "android") return;
+    const read = () => {
+      try {
+        const bridge = (window as any).ThimarUpdater;
+        if (!bridge || typeof bridge.downloadState !== "function") return;
+        const raw = bridge.downloadState();
+        const parsed = typeof raw === "string" ? JSON.parse(raw) : raw;
+        if (!parsed || typeof parsed !== "object") return;
+        setDownload({
+          state: String(parsed.state || "idle"),
+          percent: Number(parsed.percent) || 0,
+          etaSeconds: Number(parsed.etaSeconds) || 0,
+          done: Number(parsed.done) || 0,
+          total: Number(parsed.total) || Number(parsed.expectedSize) || 0,
+          speed: Number(parsed.speed) || 0,
+        });
+      } catch {
+        /* ignore */
+      }
+    };
+    read();
+    const timer = window.setInterval(read, 1200);
+    return () => window.clearInterval(timer);
+  }, [open, platform]);
 
   const handleLater = () => {
     setDetailsOpen(false);
@@ -484,23 +572,57 @@ export default function UpdatePrompt() {
           التحديث تراكمي: ملف واحد كامل يتضمّن جميع التحديثات والإصلاحات التي صدرت بعد إصدارك
           الحالي، فلا حاجة إلى تثبيتها واحدة واحدة.
         </p>
+        <p className="muted">
+          الإصدار المثبّت: <strong>{installedVersionLabel(availableMeta)}</strong>
+          {" ← "}
+          أحدث إصدار: <strong>{availableMeta?.versionName || String(availableVersion || "")}</strong>
+        </p>
         {availableVersion ? (
           <p className="muted">
-            <strong>{availableVersion}</strong>
-            {" — "}
-            {availableMeta?.releaseDate ? `تاريخ الإصدار: ${availableMeta.releaseDate}` : null}
-            {" — "}
+            {availableMeta?.releaseDate ? `تاريخ الإصدار: ${availableMeta.releaseDate}` : ""}
             {availableSize
-              ? (availableSize >= 1024 * 1024 * 1024
+              ? ` — ${availableSize >= 1024 * 1024 * 1024
                   ? (availableSize / (1024 * 1024 * 1024)).toFixed(2) + " GB"
-                  : (availableSize / (1024 * 1024)).toFixed(1) + " MB")
-              : "Size unavailable"}
+                  : (availableSize / (1024 * 1024)).toFixed(1) + " MB"}`
+              : ""}
             {(availableMeta?.minSupportedVersionCode && getInstalledVersionCode() !== null && (getInstalledVersionCode() as number) < availableMeta.minSupportedVersionCode)
               ? " — إلزامي" : " — اختياري"}
           </p>
         ) : null}
+        {(() => {
+          const current = getInstalledVersionCode();
+          if (current === null || !availableVersion) return null;
+          const skipped = (availableMeta?.versionHistory || []).filter(
+            (item: { versionCode?: number; versionName?: string }) => {
+            const code = Number(item?.versionCode);
+              return Number.isFinite(code) && code > current && code < availableVersion;
+            },
+          ).length;
+          if (skipped <= 0) return null;
+          return (
+            <p className="muted" style={{ fontSize: 13 }}>
+              سيضمّن هذا التحديث كل تغييرات {skipped + 1} إصدارًا فاتتك، مجمّعة في تنزيل واحد.
+            </p>
+          );
+        })()}
         {availableNotes ? <p className="muted" style={{ fontSize: 13 }}>{availableNotes}</p> : null}
         {status ? <p className="muted">{status}</p> : null}
+        {download && download.state !== "idle" ? (
+          <div className="update-progress" dir="rtl">
+            <div className="update-progress-track">
+              <div className="update-progress-fill" style={{ width: `${Math.min(100, Math.max(0, download.percent))}%` }} />
+            </div>
+            <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>
+              {download.state === "complete"
+                ? "اكتمل التنزيل والتحقق — افتح إشعار النظام لتثبيت التحديث."
+                : download.state === "waiting"
+                  ? `بانتظار عودة الإنترنت… التقدم محفوظ (${Math.round(download.percent)}%). سيُستكمل تلقائيًا.`
+                  : download.state === "paused"
+                    ? `التنزيل متوقف مؤقتًا (${Math.round(download.percent)}%). يمكنك استئنافه من الإشعار.`
+                    : `${Math.round(download.percent)}%${download.total > 0 ? ` • ${(download.done / (1024 * 1024)).toFixed(1)} من ${(download.total / (1024 * 1024)).toFixed(1)} MB` : ""}${download.etaSeconds > 0 ? ` • متبقٍ ${formatEta(download.etaSeconds)}` : ""}${download.speed > 0 ? ` • ${(download.speed / (1024 * 1024)).toFixed(1)} MB/ث` : ""}`}
+            </p>
+          </div>
+        ) : null}
         {busy ? (
           <div style={{ width: "100%", height: 6, background: "#e5e7eb", borderRadius: 3, overflow: "hidden", margin: "8px 0" }}>
             <div style={{ width: "100%", height: "100%", background: "#2F5C4A", animation: "thimar-progress 1.2s ease-in-out infinite" }} />
@@ -538,6 +660,12 @@ export default function UpdatePrompt() {
             }]
           : [];
         const entries = visible.length ? visible : fallback;
+        const merged = mergeReleaseNotes(entries);
+        const mergedCount =
+          (merged.features?.length || 0) +
+          (merged.improvements?.length || 0) +
+          (merged.bugFixes?.length || 0) +
+          (merged.securityUpdates?.length || 0);
         return (
           <div className="release-details-overlay" role="presentation" onClick={() => setDetailsOpen(false)}>
             <section
@@ -574,6 +702,15 @@ export default function UpdatePrompt() {
                 ) : null}
                 {!notesLoading && entries.length === 0 ? (
                   <p className="release-details-state">لا توجد تفاصيل منشورة لهذا الإصدار بعد.</p>
+                ) : null}
+                {!notesLoading && mergedCount > 0 ? (
+                  <section className="release-version release-cumulative">
+                    <div className="release-version-head">
+                      <strong>كل ما سيصلك في هذا التحديث</strong>
+                      {entries.length > 1 ? <em>{entries.length} إصدارات مدمجة</em> : null}
+                    </div>
+                    <ReleaseNotesBody notes={merged} />
+                  </section>
                 ) : null}
                 {entries.map((entry) => {
                   const notes = entry.releaseNotes?.ar || entry.releaseNotes?.en;

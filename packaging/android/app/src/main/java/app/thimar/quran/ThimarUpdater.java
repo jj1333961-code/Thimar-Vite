@@ -140,6 +140,16 @@ public class ThimarUpdater {
       state.put("versionCode", prefs.getInt("versionCode", 0));
       state.put("versionName", prefs.getString("versionName", ""));
       state.put("expectedSize", prefs.getLong("expectedSize", 0));
+      long total = prefs.getLong("total", prefs.getLong("expectedSize", 0));
+      long done = prefs.getLong("done", 0);
+      long speed = prefs.getLong("speed", 0);
+      long eta = speed > 0 && total > done ? (total - done) / speed : -1;
+      state.put("total", total);
+      state.put("done", done);
+      state.put("speed", speed);
+      state.put("etaSeconds", eta);
+      state.put("percent", total > 0 ? Math.min(100, Math.max(0, done * 100 / total)) : 0);
+      state.put("updatedAt", prefs.getLong("updatedAt", 0));
       state.put("canInstall", canInstallPackages());
       return state.toString();
     } catch (Exception error) {

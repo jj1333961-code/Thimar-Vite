@@ -40,6 +40,8 @@ export type Settings = {
   prayerMethod: number;
   /** إبقاء الشاشة مفتوحة داخل المصحف وتحفة الأطفال. */
   keepScreenAwake: boolean;
+  /** شاشة المصحف: تظل مفتوحة دائمًا أم تتبع إغلاق النظام (لكل صفحات Qur'an). */
+  mushafScreenAlwaysOn: boolean;
 };
 
 const SETTINGS_KEY = "thimar.settings.v1";
@@ -65,6 +67,7 @@ export const defaultSettings: Settings = {
   reduceMotion: false,
   prayerMethod: 4,
   keepScreenAwake: false,
+  mushafScreenAlwaysOn: false,
 };
 
 export function loadSettings(): Settings {

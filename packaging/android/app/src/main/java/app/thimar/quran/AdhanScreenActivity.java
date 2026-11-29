@@ -135,13 +135,14 @@ public class AdhanScreenActivity extends Activity implements AdhanWindowView.Act
   }
 
   /**
-   * أزرار الصوت في الهاتف: عند تفعيل الخيار في الإعدادات يكتم الزر الأذان
-   * بدل تغيير صوت الرنين، والضغط مرة أخرى يستأنف الصوت.
+   * أزرار الصوت في الهاتف: عند تشغيل الأذان تُوقفه فورًا مع الشاشة، كما
+   * يُوقفه زر ×. لا توجد خانة تحكم بمستوى الصوت في الشاشة.
    */
   @Override
   public boolean onKeyDown(int keyCode, KeyEvent event) {
-    if (isVolumeKey(keyCode) && shouldMuteWithVolumeKey()) {
-      toggleMute();
+    if (isVolumeKey(keyCode) && shouldStopWithVolumeKey()) {
+      AdhanService.stop(this);
+      finish();
       return true;
     }
     return super.onKeyDown(keyCode, event);
@@ -149,7 +150,7 @@ public class AdhanScreenActivity extends Activity implements AdhanWindowView.Act
 
   @Override
   public boolean onKeyUp(int keyCode, KeyEvent event) {
-    if (isVolumeKey(keyCode) && shouldMuteWithVolumeKey()) return true;
+    if (isVolumeKey(keyCode) && shouldStopWithVolumeKey()) return true;
     return super.onKeyUp(keyCode, event);
   }
 
@@ -157,8 +158,8 @@ public class AdhanScreenActivity extends Activity implements AdhanWindowView.Act
     return keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN;
   }
 
-  private boolean shouldMuteWithVolumeKey() {
-    return volumeKeyMute && soundEnabled && AdhanService.isRunning();
+  private boolean shouldStopWithVolumeKey() {
+    return soundEnabled && AdhanService.isRunning();
   }
 
   private void toggleMute() {
@@ -287,6 +288,8 @@ public class AdhanScreenActivity extends Activity implements AdhanWindowView.Act
 
   @Override
   public void onClose() {
+    /* × يوقف الأذان ويغلق الشاشة معًا. */
+    AdhanService.stop(this);
     finish();
   }
 

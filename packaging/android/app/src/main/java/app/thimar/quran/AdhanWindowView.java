@@ -23,8 +23,8 @@ import java.util.Date;
 import java.util.Locale;
 
 /**
- * نافذة الأذان الديناميكية: تُبنى كلها برمجيًا من نصوص وشعار وزخرفة،
- * بلا أي صورة ثابتة للصلاة، فتستحيل مشكلة «الصورة الفارغة».
+ * نافذة الأذان الديناميكية: تُبنى برمجيًا من نصوص وشعار وزخرفة ومجسم
+ * متجهي خاص بكل صلاة، فتستحيل مشكلة «الصورة الفارغة» وتبقى خفيفة.
  *
  * كل القيم (اسم الصلاة، الوقت، التاريخ الهجري والميلادي) تأتي من جدول
  * الصلاة ومن تاريخ الجهاز عبر {@link Data}. التصميم يتكيّف مع حجم الشاشة
@@ -189,7 +189,10 @@ public final class AdhanWindowView extends LinearLayout {
 
     dragHandle = buildHeader(accent, english);
     addView(dragHandle, matchWrap());
-    if (!compact) addView(buildOrnament(accent), centeredWrap(0, 8, 0, 2));
+    if (!compact) {
+      addView(buildPrayerArt(accent), centeredWrap(0, 6, 0, 0));
+      addView(buildOrnament(accent), centeredWrap(0, 4, 0, 0));
+    }
 
     LinearLayout body = new LinearLayout(getContext());
     body.setOrientation(landscape ? HORIZONTAL : VERTICAL);
@@ -212,10 +215,8 @@ public final class AdhanWindowView extends LinearLayout {
     addView(body, matchWrap());
 
     if (!compact) {
-      controlsRow = buildControls(accent);
-      controlsRow.setVisibility(data.sound ? VISIBLE : GONE);
-      addView(controlsRow, matchWrap());
-
+      /* لا خانة تحكم بمستوى الصوت ولا زر إيقاف منفصل: الإيقاف بـ × أو زر
+         الصوت في الهاتف، وهذا ما يطلبه المستخدم. */
       hintView = label(data.sound
           ? hint
           : (english ? "Tap close to return" : "اضغط زر الإغلاق للعودة"),
@@ -277,6 +278,35 @@ public final class AdhanWindowView extends LinearLayout {
     });
     header.addView(close, new LinearLayout.LayoutParams(closeSize, closeSize));
     return header;
+  }
+
+  /** مجسم/رسم مختلف لكل صلاة، بلا صور نقطية ثقيلة. */
+  private View buildPrayerArt(int accent) {
+    ImageView art = new ImageView(getContext());
+    art.setImageResource(prayerArt(data.prayer));
+    art.setColorFilter(withAlpha(light ? kickerColor : accent, 0xE6));
+    art.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(190), dp(86));
+    params.gravity = Gravity.CENTER_HORIZONTAL;
+    art.setLayoutParams(params);
+    art.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    return art;
+  }
+
+  private static int prayerArt(String prayer) {
+    String key = normalizePrayer(prayer);
+    switch (key) {
+      case "dhuhr":
+        return isFriday() ? R.drawable.adhan_art_jumuah : R.drawable.adhan_art_dhuhr;
+      case "asr":
+        return R.drawable.adhan_art_asr;
+      case "maghrib":
+        return R.drawable.adhan_art_maghrib;
+      case "isha":
+        return R.drawable.adhan_art_isha;
+      default:
+        return R.drawable.adhan_art_fajr;
+    }
   }
 
   private View buildOrnament(int accent) {
@@ -568,6 +598,93 @@ public final class AdhanWindowView extends LinearLayout {
     }
   }
 
+  private static final String[] FAJR_AR = {
+      "بورك فيمن بكّر — صلاة الفجر نور يبدأ به يومك",
+      "ركعتان قبل الشروق… تشرق بهما الروح كما تشرق الشمس",
+      "فجرك بداية، ودعاؤك راحة، وقلبك بين يدي خالقه",
+      "قم للفجر فالشمس تشرق على من أدرك نورها بنور الله",
+      "لحظة صفاء… دع الدنيا تنام وقلبك يبقى مستيقظًا",
+      "من صلى الفجر في جماعة كان في ذمة الله طوال يومه",
+  };
+  private static final String[] FAJR_EN = {
+      "Blessed are those who rise early — Fajr is the light that begins your day",
+      "Two rak'ahs before sunrise — let your soul rise with the sun",
+      "Your dawn is a beginning, your prayer a rest, and your heart is with its Maker",
+      "Rise for Fajr; the sun rises for the one who meets God's light",
+      "A moment of calm — let the world sleep while your heart stays awake",
+      "Whoever prays Fajr in congregation is in God's care all day",
+  };
+  private static final String[] DHUHR_AR = {
+      "توقّف عن الدنيا لحظة… لصلاتك سكينة تعيد ترتيب يومك",
+      "في زحام النهار… ظهرك مساحة صفاء تعيد إليك توازنك",
+      "دع العمل ينتظر قليلًا؛ قلبك يحتاج وقفة قبل أن يكمل",
+      "أربع ركعات تطفئ عطش الروح وسط ضجيج الدنيا",
+      "صلاتك في نصف النهار نور يقود بقية يومك",
+      "لحظة صدق بينك وبين الله… ثم تابع يومك بقلب أهدأ",
+  };
+  private static final String[] DHUHR_EN = {
+      "Pause the world for a moment — your prayer is a calm that reorders your day",
+      "In the rush of noon, your prayer is a quiet space that restores your balance",
+      "Let work wait a little; your heart needs a pause before it continues",
+      "Four rak'ahs quench a thirsty soul in the noise of the world",
+      "Your midday prayer is a light that guides the rest of your day",
+      "A moment of truth between you and God — then continue with a calmer heart",
+  };
+  private static final String[] ASR_AR = {
+      "حافظ على العصر… فهي صلاة من تركها حبط عمله",
+      "ما زال يومك بخير ما دمت تحافظ على العصر",
+      "العصر وصية سيدنا محمد ﷺ… فلا تدعه يؤسر منك",
+      "لحظة عابرة من نهارك… فاجعل لها أثرًا في قلبك",
+      "راجع حسابك مع الله قبل أن ينتهي النهار",
+      "صلاة العصر نور يسبق الغروب؛ أدركها ولا تفوتك",
+  };
+  private static final String[] ASR_EN = {
+      "Guard the Asr prayer — whoever abandons it loses the reward of their deeds",
+      "Your day is still well as long as you guard Asr",
+      "Asr is the Prophet's ﷺ advice — do not let it slip away from you",
+      "A passing moment of your day — let it leave a mark on your heart",
+      "Settle your account with God before the day ends",
+      "Asr is a light before sunset; catch it while you can",
+  };
+  private static final String[] MAGHRIB_AR = {
+      "لحظة غروب… ذنوب تغيب مع دعاء المغرب",
+      "أغلقت الشمس بابها… فافتح لله باب قلبك",
+      "ثلاث ركعات تفصل نهارك عن ليلك بسلام",
+      "مغربك عنوان أن يومك انتهى بخير؛ فاحمد الله",
+      "اغفر لمن حولك قبل أن تغرب شمسك",
+      "بين الغروب والأذان دقيقة… لا تضيّعها",
+  };
+  private static final String[] MAGHRIB_EN = {
+      "A moment of sunset — sins fade with the supplication of Maghrib",
+      "The sun has closed its door — open the door of your heart to God",
+      "Three rak'ahs part your day from your night in peace",
+      "Your Maghrib is a sign that your day ended well; praise God",
+      "Forgive those around you before your sun sets",
+      "Between sunset and the adhan is a minute… do not waste it",
+  };
+  private static final String[] ISHA_AR = {
+      "اختم يومك بالعشاء… وابدأ ليلك مطمئنًا",
+      "راحة القلب بعد العشاء نوم هادئ ونفس مطمئنة",
+      "قل ليلتك: يا باري، أدّيت ما عليّ فطمّن قلبي",
+      "سجدة العشاء تغسل تعب النهار وتمهّد للراحة",
+      "لا تنم قبل أن تسلّم ليلك لله",
+      "العشاء مفتاح ليلة مباركة… صلِّ ثم نم",
+  };
+  private static final String[] ISHA_EN = {
+      "Close your day with Isha — and begin your night at peace",
+      "Rest after Isha: a calm heart, a quiet night, and a peaceful soul",
+      "Tell your night: O Creator, I have done my part, reassure my heart",
+      "The Isha prostration washes away the day's fatigue",
+      "Do not sleep before you hand your night over to God",
+      "Isha is the key to a blessed night — pray, then sleep",
+  };
+
+  private static String pick(String[] values, String prayer) {
+    int day = Calendar.getInstance().get(Calendar.DAY_OF_YEAR);
+    int index = Math.abs(day * 7 + Math.abs(prayer.hashCode())) % values.length;
+    return values[index];
+  }
+
   public static String greeting(String prayer, boolean english) {
     String key = normalizePrayer(prayer);
     if ("dhuhr".equals(key) && isFriday()) {
@@ -577,25 +694,15 @@ public final class AdhanWindowView extends LinearLayout {
     }
     switch (key) {
       case "dhuhr":
-        return english
-            ? "Pause the world for a moment — your prayer is a calm that reorders your day"
-            : "توقّف عن الدنيا لحظة… لصلاتك سكينة تعيد ترتيب يومك";
+        return pick(english ? DHUHR_EN : DHUHR_AR, key);
       case "asr":
-        return english
-            ? "Guard the Asr prayer — the one who abandons it loses the reward of his deeds"
-            : "حافظ على العصر… فهي صلاة من تركها حبط عمله";
+        return pick(english ? ASR_EN : ASR_AR, key);
       case "maghrib":
-        return english
-            ? "A moment of sunset — sins fade with the supplication of Maghrib"
-            : "لحظة غروب… ذنوب تغيب مع دعاء المغرب";
+        return pick(english ? MAGHRIB_EN : MAGHRIB_AR, key);
       case "isha":
-        return english
-            ? "Close your day with Isha — and begin your night at peace"
-            : "اختم يومك بالعشاء… وابدأ ليلك مطمئنًا";
+        return pick(english ? ISHA_EN : ISHA_AR, key);
       default:
-        return english
-            ? "Blessed are those who rise early — Fajr is the light that begins your day"
-            : "بورك فيمن بكّر — صلاة الفجر نور يبدأ به يومك";
+        return pick(english ? FAJR_EN : FAJR_AR, key);
     }
   }
 

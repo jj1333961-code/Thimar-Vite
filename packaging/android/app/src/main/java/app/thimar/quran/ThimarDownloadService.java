@@ -8,6 +8,10 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.net.ConnectivityManager;
+import android.net.Network;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Environment;
@@ -69,6 +73,10 @@ public class ThimarDownloadService extends Service {
     private volatile boolean cancelled = false;
     private volatile HttpURLConnection connection;
     private Thread worker;
+    private volatile boolean waitingForNetwork = false;
+    private int retryCount = 0;
+    private ConnectivityManager.NetworkCallback networkCallback;
+    private static Bitmap cachedLogo;
 
     private static final class Release {
         int versionCode;
@@ -88,6 +96,19 @@ public class ThimarDownloadService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String action = intent == null ? "" : String.valueOf(intent.getAction());
+        /* إعادة تشغيل الخدمة من النظام (أو من إشعار) بلا نيّة: نستأنف من الحالة
+           المحفوظة بدل البدء من الصفر أو تجاهل التنزيل. */
+        if (action.isEmpty()) {
+            String saved = getSharedPreferences(PREFS, MODE_PRIVATE).getString("state", "");
+            String metadata = currentMetadata();
+            if (!metadata.isEmpty() && !"complete".equals(saved) && !"idle".equals(saved)) {
+                startForegroundSafely(buildProgressNotification("جارٍ استئناف التنزيل…", 0, 0, 0, true, false));
+                startWorker(metadata);
+                return START_STICKY;
+            }
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (ACTION_PAUSE.equals(action)) {
             paused = true;
             disconnect();
@@ -126,7 +147,7 @@ public class ThimarDownloadService extends Service {
                     .putString("metadata_url", metadata.trim()).apply();
         }
         startWorker(metadata);
-        return START_NOT_STICKY;
+        return START_STICKY;
     }
 
     private String currentMetadata() {
@@ -147,8 +168,8 @@ public class ThimarDownloadService extends Service {
                 download(metadataUrl);
             } catch (Exception error) {
                 if (!cancelled && !paused) {
-                    Log.w(TAG, "download failed", error);
-                    fail("تعذّر تنزيل التحديث. تحقّق من الاتصال ثم أعد المحاولة.");
+                    Log.w(TAG, "download interrupted; will retry", error);
+                    waitForNetwork();
                 }
             } finally {
                 running.set(false);
@@ -235,6 +256,9 @@ public class ThimarDownloadService extends Service {
 
     private void download(String metadataUrl) throws Exception {
         Release release = fetchRelease(metadataUrl);
+        waitingForNetwork = false;
+        retryCount = 0;
+        unregisterNetworkCallback();
         File part = partFile(release);
         File target = finalFile(release);
 
@@ -340,6 +364,8 @@ public class ThimarDownloadService extends Service {
     }
 
     private void complete(Release release, File target) {
+        waitingForNetwork = false;
+        unregisterNetworkCallback();
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putString("path", target.getAbsolutePath())
                 .putString("state", "complete")
@@ -430,7 +456,84 @@ public class ThimarDownloadService extends Service {
         prefs.edit().remove("path").remove("state").apply();
     }
 
+    /**
+     * لا نُسقط التنزيل عند انقطاع الشبكة: نحفظ التقدم وننتظر عودة الاتصال.
+     * تُستأنف التحميلة عبر HTTP Range تلقائيًا، مع إعادة محاولة دورية احتياطية.
+     */
+    private void waitForNetwork() {
+        if (cancelled) return;
+        waitingForNetwork = true;
+        paused = false;
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString("state", "waiting")
+                .apply();
+        showWaiting();
+        registerNetworkCallback();
+        scheduleRetry();
+    }
+
+    private void scheduleRetry() {
+        if (cancelled) return;
+        long delay = Math.min(60000L, 10000L * Math.max(1, retryCount + 1));
+        new android.os.Handler(getMainLooper()).postDelayed(() -> {
+            if (cancelled || !waitingForNetwork) return;
+            retryCount++;
+            startWorker(currentMetadata());
+        }, delay);
+    }
+
+    private void registerNetworkCallback() {
+        if (networkCallback != null) return;
+        try {
+            ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (manager == null) return;
+            networkCallback = new ConnectivityManager.NetworkCallback() {
+                @Override
+                public void onAvailable(Network network) {
+                    if (cancelled || !waitingForNetwork) return;
+                    retryCount = 0;
+                    startWorker(currentMetadata());
+                }
+            };
+            manager.registerDefaultNetworkCallback(networkCallback);
+        } catch (Exception error) {
+            Log.w(TAG, "network callback unavailable", error);
+            networkCallback = null;
+        }
+    }
+
+    private void unregisterNetworkCallback() {
+        ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (manager != null && networkCallback != null) {
+            try { manager.unregisterNetworkCallback(networkCallback); } catch (Exception ignored) { /* ignore */ }
+        }
+        networkCallback = null;
+    }
+
+    private void showWaiting() {
+        NotificationCompat.Builder builder = baseBuilder()
+                .setContentTitle("تحديث ثمار — بانتظار الإنترنت")
+                .setContentText("التقدم محفوظ وسيُستكمل تلقائيًا عند عودة الاتصال.")
+                .setSmallIcon(R.drawable.ic_stat_thimar)
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setContentIntent(appPendingIntent())
+                .addAction(R.drawable.ic_adhan_close, "إلغاء", cancelPendingIntent());
+        long total = getSharedPreferences(PREFS, MODE_PRIVATE).getLong("expectedSize", 0);
+        long done = getSharedPreferences(PREFS, MODE_PRIVATE).getLong("done", 0);
+        if (total > 0) {
+            int percent = (int) Math.min(100, Math.max(0, done * 100 / total));
+            builder.setProgress(100, percent, false);
+            builder.setSubText(percent + "%");
+        } else {
+            builder.setProgress(0, 0, true);
+        }
+        ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE))
+                .notify(NOTIFICATION_ID, builder.build());
+    }
+
     private void fail(String message) {
+        unregisterNetworkCallback();
         NotificationCompat.Builder builder = baseBuilder()
                 .setContentTitle("تعذّر تحديث ثمار")
                 .setContentText(message)
@@ -440,6 +543,7 @@ public class ThimarDownloadService extends Service {
                 .setAutoCancel(true)
                 .setContentIntent(appPendingIntent())
                 .addAction(R.drawable.ic_stat_thimar, "إعادة المحاولة", startPendingIntent());
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("state", "failed").apply();
         ((NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE))
                 .notify(NOTIFICATION_ID, builder.build());
         stopForeground(true);
@@ -485,6 +589,15 @@ public class ThimarDownloadService extends Service {
         int percent = total > 0 ? (int) Math.min(100, done * 100 / total) : 0;
         String detail = humanSize(done) + " / " + humanSize(total);
         if (speed > 0) detail += " • " + humanSize(speed) + "/ث";
+        long etaSeconds = speed > 0 && total > done ? (total - done) / speed : -1;
+        if (etaSeconds > 0) detail += " • متبقٍ " + humanDuration(etaSeconds);
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putString("state", "downloading")
+                .putLong("done", done)
+                .putLong("total", total)
+                .putLong("speed", speed)
+                .putLong("updatedAt", System.currentTimeMillis())
+                .apply();
         NotificationCompat.Builder builder = baseBuilder()
                 .setContentTitle("تحديث ثمار — " + percent + "%")
                 .setContentText(detail)
@@ -504,7 +617,20 @@ public class ThimarDownloadService extends Service {
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setCategory(NotificationCompat.CATEGORY_PROGRESS)
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC);
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                .setLargeIcon(appLogo());
+    }
+
+    /** شعار التطبيق في الإشعار (أيقونة كبيرة) مع أيقونة الحالة الصغيرة. */
+    private Bitmap appLogo() {
+        if (cachedLogo == null) {
+            try {
+                cachedLogo = BitmapFactory.decodeResource(getResources(), R.mipmap.ic_launcher);
+            } catch (Exception error) {
+                Log.w(TAG, "logo decode failed", error);
+            }
+        }
+        return cachedLogo;
     }
 
     private PendingIntent appPendingIntent() {
@@ -574,6 +700,15 @@ public class ThimarDownloadService extends Service {
         try { if (file != null && file.exists()) file.delete(); } catch (Exception ignored) { /* ignore */ }
     }
 
+    private static String humanDuration(long seconds) {
+        if (seconds < 0) return "";
+        long minutes = seconds / 60;
+        long rest = seconds % 60;
+        if (minutes >= 60) return (minutes / 60) + " س " + (minutes % 60) + " د";
+        if (minutes > 0) return minutes + " د " + rest + " ث";
+        return Math.max(1, rest) + " ث";
+    }
+
     private static String humanSize(long bytes) {
         if (bytes < 1024) return bytes + " B";
         double value = bytes;
@@ -600,6 +735,7 @@ public class ThimarDownloadService extends Service {
     @Override
     public void onDestroy() {
         cancelled = true;
+        unregisterNetworkCallback();
         disconnect();
         super.onDestroy();
     }

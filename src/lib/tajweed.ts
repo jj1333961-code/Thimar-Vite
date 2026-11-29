@@ -54,22 +54,9 @@ export function loadTajweed(): Promise<TajweedData> {
         const res = await fetch(`${base}assets/large/tajweed.json`, { cache: "force-cache" });
         if (res.ok) return (await res.json()) as TajweedData;
       } catch { /* تجاهل */ }
-      // 2) ملفات مجزّأة (نسخ نشر قديمة). نجلب حتى توقف JSON (وليس HTML).
-      const parts: TajweedData[] = [];
-      for (let i = 0; i <= 50; i += 1) {
-        const res = await fetch(`${base}quran/data${i}.json`);
-        if (!res.ok) break;
-        try {
-          parts.push((await res.json()) as TajweedData);
-        } catch {
-          break;
-        }
-      }
-      if (!parts.length) throw new Error("tajweed unavailable");
-      return {
-        chapters: parts.flatMap((p) => p.chapters).sort((x, y) => x.surah_number - y.surah_number),
-        verses: Object.assign({}, ...parts.map((p) => p.verses)),
-      };
+      // لا نعود إلى نسخة قديمة (آيات مترتبة من data0.json): أُزيلت تمامًا
+      // لمنع عرض النسخة غير المرغوبة عند أول فتح.
+      throw new Error("tajweed unavailable");
     })().catch((error) => {
       tajweedPromise = null;
       throw error;

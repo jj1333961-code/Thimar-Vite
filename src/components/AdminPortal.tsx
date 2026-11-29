@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { findCountry, flagOf } from "../data/countries";
 import {
   accountTypeLabel,
@@ -64,6 +64,12 @@ export default function AdminPortal({
     setAccounts(loadAccounts());
     setComplaints(loadComplaints());
   }
+
+  useEffect(() => {
+    const handler = () => refresh();
+    window.addEventListener("thimar:cloud", handler);
+    return () => window.removeEventListener("thimar:cloud", handler);
+  }, []);
 
   function approve(id: string) {
     setAccountStatus(id, "active");

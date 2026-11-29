@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { addComplaint, accountTypeLabel, type Account } from "../lib/auth";
+import { accountTypeLabel, sendComplaintToAdmin, type Account } from "../lib/auth";
 import { Field } from "./ui";
 
 const subjects = ["شكوى", "اقتراح", "مشكلة تقنية", "ملاحظة على المحتوى"];
@@ -17,9 +17,11 @@ export default function ComplaintForm({
   const [contact, setContact] = useState(account?.email ?? "");
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (sending) return;
     if (!account && name.trim().length < 3) {
       setError("اكتب اسمك حتى نتمكن من الرد عليك.");
       return;
@@ -28,7 +30,9 @@ export default function ComplaintForm({
       setError("اكتب تفاصيل أكثر (١٠ أحرف على الأقل).");
       return;
     }
-    addComplaint({
+    setError("");
+    setSending(true);
+    const result = await sendComplaintToAdmin({
       name: account?.fullName ?? name,
       contact: contact || account?.email || account?.phone || "",
       role: account ? accountTypeLabel(account.type) : "زائر",
@@ -36,17 +40,21 @@ export default function ComplaintForm({
       body,
       accountId: account?.id ?? null,
     });
+    setSending(false);
+    if (!result.ok) {
+      setError("تعذّر إرسال الرسالة للمسؤول. تحقّق من الاتصال ثم أعد المحاولة.");
+      return;
+    }
     setSent(true);
     setBody("");
-    setError("");
     onSent?.();
   }
 
   if (sent) {
     return (
       <div className="alert alert-soft">
-        وصلت رسالتك إلى المسؤول، شكرًا لك. يمكنك متابعة الرد من لوحة المسؤول
-        لاحقًا.
+        وصلت رسالتك إلى المسؤول وظهرت في إشعاراته، شكرًا لك. يمكنك متابعة الرد
+        من لوحة المسؤول لاحقًا.
         <button
           type="button"
           className="link-mini"
@@ -119,8 +127,8 @@ export default function ComplaintForm({
         />
       </Field>
 
-      <button type="submit" className="btn btn-primary">
-        إرسال إلى المسؤول
+      <button type="submit" className="btn btn-primary" disabled={sending}>
+        {sending ? "جارٍ الإرسال…" : "إرسال إلى المسؤول"}
       </button>
     </form>
   );

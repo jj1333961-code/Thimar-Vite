@@ -2,6 +2,157 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionName": "1.11.12",
+      "versionCode": 34,
+      "releaseDate": "2026-11-29",
+      "shortDescription": {
+        "ar": "تحديث 1.11.12 — تنزيل داخل التطبيق بنسبة ووقت متبقٍ واستكمال تلقائي، وتحديث تراكمي لكل ما فاتك، وشكاوى تصل للمسؤول.",
+        "en": "Update 1.11.12 — in-app download with percentage, ETA and auto-resume, cumulative changelog, and complaints delivered to the admin."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "تنزيل التحديث داخل التطبيق مع إشعار في شريط الإشعارات يعرض شعار ثمار والنسبة المئوية والوقت المتبقي.",
+            "استكمال التنزيل تلقائيًا عند عودة الإنترنت أو بعد إغلاق التطبيق، من حيث توقف دون البدء من الصفر.",
+            "عرض تحديث تراكمي: كل ميزات وتحسينات وإصلاحات الإصدارات التي فاتتك من إصدارك المثبّت حتى الأحدث في قائمة واحدة.",
+            "الشكاوى والاقتراحات تصل إلى المسؤول مباشرة وتظهر في إشعاراته، ويستطيع الرد عليها فيصل الرد لصاحبها."
+          ],
+          "improvements": [
+            "إصلاح إرسال الرسائل بين المستخدمين وإعادة محاولة رفع أي رسالة لم تُرسل عند عودة الاتصال.",
+            "البحث عن أي مستخدم لبدء محادثة حتى لو لم يكن محفوظًا على هذا الجهاز.",
+            "تحديد إصدارك المثبّت وعرض الانتقال من إصدارك إلى الأحدث قبل بدء التنزيل."
+          ],
+          "bugFixes": [
+            "إصلاح عدم وصول الشكاوى والاقتراحات إلى المسؤول في الإصدارات السابقة.",
+            "إصلاح رسالة «المستخدم غير موجود» عند بدء محادثة مع حساب غير محلي."
+          ],
+          "securityUpdates": [
+            "التحقق من حجم ملف التحديث وبصمة SHA-256 قبل فتح مُثبّت النظام، والاستئناف عبر HTTPS Range فقط.",
+            "لا تثبيت صامت ولا تجاوز لحماية أندرويد؛ التثبيت يتم بموافقتك."
+          ]
+        },
+        "en": {
+          "features": [
+            "In-app update download with a notification showing the Thimar logo, percentage and remaining time.",
+            "Downloads resume automatically when the connection returns or after the app is closed, never from zero.",
+            "Cumulative update view: every feature, improvement and fix from all versions between your installed build and the latest, in one list.",
+            "Complaints and suggestions reach the admin directly, appear in notifications, and replies reach the sender."
+          ],
+          "improvements": [
+            "Fixed message delivery between users with automatic retry of unsent messages when the connection returns.",
+            "Find any user to start a chat even when they are not saved on this device.",
+            "Your installed version is detected and the transition to the latest version is shown before downloading."
+          ],
+          "bugFixes": [
+            "Fixed complaints and suggestions never reaching the admin in previous versions.",
+            "Fixed the “user not found” error when starting a chat with a non-local account."
+          ],
+          "securityUpdates": [
+            "APK size and SHA-256 are verified before opening the system installer, with HTTPS Range resume only.",
+            "No silent install and no bypass of Android protections; installation requires your consent."
+          ]
+        }
+      }
+    },
+    {
+      "versionName": "1.11.11",
+      "versionCode": 33,
+      "releaseDate": "2026-11-28",
+      "shortDescription": {
+        "ar": "تحديث 1.11.11 — شاشة أذان تلقائية بتصميم جديد، ومصحف كامل دون إنترنت، وسرعة أعلى.",
+        "en": "Update 1.11.11 — automatic redesigned adhan screen, fully offline Mushaf and faster navigation."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "شاشة الأذان تُعرض تلقائيًا فوق التطبيق عند دخول وقت الصلاة، مع مجسم وعبارة تحفيزية مختلفة لكل صلاة.",
+            "خيار «شاشة المصحف» في إعدادات المظهر: تبقى مفتوحة دائمًا أو تُغلق تلقائيًا لجميع صفحات القرآن.",
+            "جميع صفحات القرآن الكريم (٦٠٤ صفحات) محمّلة داخل التطبيق وتعمل دون إنترنت من أول فتح."
+          ],
+          "improvements": [
+            "إزالة خانة التحكم بمستوى الصوت وزر إيقاف الأذان من الشاشة؛ الإيقاف بعلامة × أو زر الصوت في الهاتف.",
+            "تحسين سرعة فتح المصحف والتنقل بين الصفحات عبر قراءة البيانات المحلية مباشرة.",
+            "تحديث بيانات التحديث لتفتح صفحة الإصدار الرسمية في متصفح النظام."
+          ],
+          "bugFixes": [
+            "إزالة النسخة القديمة من المصحف نهائيًا ومنع ظهور الآيات المترتبة عند أول دخول.",
+            "إصلاح رسالة «مصدر بيانات التحديث غير موثوق» عند بدء التحديث."
+          ],
+          "securityUpdates": [
+            "لم تُضف أذونات تثبيت الحزم أو العرض فوق التطبيقات أو الشاشة الكاملة القسرية.",
+            "يظل مسار التحديث عبر صفحة الإصدار الرسمية في المتصفح، مع التحقق من بصمة الملف."
+          ]
+        },
+        "en": {
+          "features": [
+            "The adhan screen opens automatically over the app at prayer time, with distinct artwork and a varied motivational line for each prayer.",
+            "A “Mushaf screen” option in Appearance settings: keep it always on or let it close, for all Quran pages.",
+            "All 604 Quran pages are bundled inside the app and work offline from the first launch."
+          ],
+          "improvements": [
+            "Removed the volume slider and separate stop button; stop with × or the phone volume key.",
+            "Faster Mushaf opening and page navigation through direct local data reads.",
+            "Update metadata now opens the official release page in the system browser."
+          ],
+          "bugFixes": [
+            "Removed the old Mushaf fallback entirely, preventing the stacked-verse legacy view on first open.",
+            "Fixed the “untrusted update data source” message when starting an update."
+          ],
+          "securityUpdates": [
+            "No install-packages, display-over-apps or forced full-screen permissions were added.",
+            "Updates still go through the official release page in the browser with file hash verification."
+          ]
+        }
+      }
+    },
+    {
+      "versionName": "1.11.10",
+      "versionCode": 32,
+      "releaseDate": "2026-11-28",
+      "shortDescription": {
+        "ar": "تحديث 1.11.10 — تطبيق بلا أذونات تثبيت أو عرض فوق التطبيقات، مع حماية أشد للموقع.",
+        "en": "Update 1.11.10 — no install or display-over-apps permissions, with stronger site protection."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "التحديث يُفتح في متصفح النظام من صفحة الإصدار الرسمية، ولا ينزّل التطبيق أي حزمة داخليًا."
+          ],
+          "improvements": [
+            "لوحة «حماية الجهاز والحساب» في الإعدادات تعرض حالة التشفير وسياسة المحتوى وأذونات الجهاز ومسار التحديث.",
+            "الموقع يرسل سياسة محتوى صارمة وHSTS ومنع التأطير وحجب الأذونات غير المستخدمة."
+          ],
+          "bugFixes": [
+            "إزالة إذن تثبيت الحزم ومزوّد مشاركة الملفات من بيان الحزمة، وإزالة إذن الشاشة الكاملة القسرية."
+          ],
+          "securityUpdates": [
+            "حُذف REQUEST_INSTALL_PACKAGES وSYSTEM_ALERT_WINDOW وUSE_FULL_SCREEN_INTENT من بيان الحزمة المدموج.",
+            "قاعدة أمان شبكة تمنع الاتصال غير المشفّر وترفض الشهادات المضافة من المستخدم.",
+            "رفض شهادات TLS غير الموثوقة في شاشة العرض الاحتياطية وإيقاف حفظ بيانات النماذج.",
+            "مسار الذكاء الاصطناعي في الموقع صار يتطلب جلسة ثمار صالحة مع حدّ استخدام لكل حساب."
+          ]
+        },
+        "en": {
+          "features": [
+            "Updates open in the system browser from the official release page; the app downloads no package internally."
+          ],
+          "improvements": [
+            "The device and account protection panel shows encryption status, content policy, device permissions and update path.",
+            "The site sends a strict content policy, HSTS, frame denial and blocks unused permissions."
+          ],
+          "bugFixes": [
+            "Removed the install-packages permission and the file-sharing provider from the package manifest, and dropped forced full-screen."
+          ],
+          "securityUpdates": [
+            "Removed REQUEST_INSTALL_PACKAGES, SYSTEM_ALERT_WINDOW and USE_FULL_SCREEN_INTENT from the merged manifest.",
+            "A network security config blocks cleartext traffic and rejects user-added certificates.",
+            "TLS certificates are rejected in the fallback screen and form data saving is disabled.",
+            "The site AI path now requires a valid Thimar session with a per-account limit."
+          ]
+        }
+      }
+    },
+    {
       "versionName": "1.11.9",
       "versionCode": 31,
       "releaseDate": "2026-11-27",

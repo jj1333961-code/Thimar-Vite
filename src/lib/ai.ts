@@ -7,23 +7,9 @@ export type AiMessage = {
   content: string;
 };
 
-export type AiConfig = {
-  apiKey: string;
-  baseUrl: string;
-  model: string;
-};
-
 export type AiAvailability = {
-  mode: "proxy" | "client" | "off";
+  mode: "proxy" | "off";
   model?: string;
-};
-
-const CONFIG_KEY = "thimar.ai.config.v1";
-
-const defaultConfig: AiConfig = {
-  apiKey: "",
-  baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai",
-  model: "glm-4.7",
 };
 
 export class AiError extends Error {
@@ -34,37 +20,17 @@ export class AiError extends Error {
   }
 }
 
-export function loadAiConfig(): AiConfig {
-  try {
-    const raw = localStorage.getItem(CONFIG_KEY);
-    if (!raw) return { ...defaultConfig };
-    const parsed = JSON.parse(raw) as Partial<AiConfig>;
-    return {
-      apiKey: typeof parsed.apiKey === "string" ? parsed.apiKey : "",
-      baseUrl: typeof parsed.baseUrl === "string" && parsed.baseUrl.trim()
-        ? parsed.baseUrl.trim().replace(/\/+$/, "")
-        : defaultConfig.baseUrl,
-      model: typeof parsed.model === "string" && parsed.model.trim()
-        ? parsed.model.trim()
-        : defaultConfig.model,
-    };
-  } catch {
-    return { ...defaultConfig };
-  }
+/* حذف أي مفتاح قديم كان محفوظًا في المتصفح من إصدارات سابقة. */
+try {
+  localStorage.removeItem("thimar.ai.config.v1");
+} catch {
+  // لا يوجد localStorage (بيئة بناء/خادم).
 }
 
-export function saveAiConfig(config: AiConfig): void {
-  localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
-}
-
-export function clearAiConfig(): void {
-  localStorage.removeItem(CONFIG_KEY);
-}
-
-export function hasClientAiKey(): boolean {
-  return loadAiConfig().apiKey.trim().length > 0;
-}
-
+/**
+ * لا يوجد مفتاح AI في الواجهة إطلاقًا: كل الطلبات تمر عبر /api/ai/chat
+ * حيث المفتاح سرّ خادم لا يصل إلى المتصفح أو التطبيق.
+ */
 export async function checkAiAvailability(): Promise<AiAvailability> {
   try {
     const response = await fetch("/api/ai/health", {
@@ -75,10 +41,8 @@ export async function checkAiAvailability(): Promise<AiAvailability> {
       if (data.configured) return { mode: "proxy", model: data.model };
     }
   } catch {
-    // لا يوجد خادم وسيط — نتحقق من إعداد المتصفح.
+    // الخادم غير متاح.
   }
-  const config = loadAiConfig();
-  if (config.apiKey.trim()) return { mode: "client", model: config.model };
   return { mode: "off" };
 }
 
@@ -90,7 +54,7 @@ type ChatOptions = {
 async function callProxy(
   messages: AiMessage[],
   options: ChatOptions,
-): Promise<string | null> {
+): Promise<string> {
   let response: Response;
   /* رمز جلسة ثمار مطلوب: المسار يرفض أي طلب بلا هوية صالحة. */
   let token: string | null = null;
@@ -114,15 +78,16 @@ async function callProxy(
       }),
     });
   } catch {
-    return null;
+    throw new AiError("AI_NETWORK", "تعذّر الاتصال بخدمة الذكاء الاصطناعي.");
   }
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) {
-    // Vite في الإنتاج يعيد index.html بدل المسار.
-    return null;
+    throw new AiError("AI_NOT_CONFIGURED", "الذكاء الاصطناعي غير مهيأ على الخادم.");
   }
   const data = (await response.json()) as { content?: string; error?: string; detail?: string };
-  if (response.status === 404 || response.status === 501) return null;
+  if (response.status === 404 || response.status === 501) {
+    throw new AiError("AI_NOT_CONFIGURED", "الذكاء الاصطناعي غير مهيأ على الخادم.");
+  }
   if (!response.ok) {
     throw new AiError(
       data.error ?? "AI_PROXY_ERROR",
@@ -139,52 +104,7 @@ export async function aiChat(
   messages: AiMessage[],
   options: ChatOptions = {},
 ): Promise<string> {
-  const proxyAnswer = await callProxy(messages, options);
-  if (proxyAnswer) return proxyAnswer;
-
-  const config = loadAiConfig();
-  if (!config.apiKey.trim()) {
-    throw new AiError(
-      "AI_NOT_CONFIGURED",
-      "الذكاء الاصطناعي غير مفعّل. أضف مفتاحًا من الإعدادات أو هيّئ AI_API_KEY في الخادم.",
-    );
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(`${config.baseUrl.replace(/\/+$/, "")}/chat/completions`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${config.apiKey.trim()}`,
-      },
-      body: JSON.stringify({
-        model: config.model,
-        messages,
-        temperature: options.temperature ?? 0.4,
-        max_tokens: options.maxTokens ?? 500,
-      }),
-    });
-  } catch {
-    throw new AiError(
-      "AI_NETWORK",
-      "تعذّر الوصول إلى مزوّد الذكاء الاصطناعي من المتصفح. تحقق من الشبكة أو استخدم مفتاح الخادم.",
-    );
-  }
-
-  if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    throw new AiError(
-      "AI_UPSTREAM",
-      `رفض المزوّد الطلب (${response.status}). ${detail.slice(0, 160)}`,
-    );
-  }
-  const data = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>;
-  };
-  const content = data.choices?.[0]?.message?.content?.trim();
-  if (!content) throw new AiError("EMPTY_AI_RESPONSE", "لم يصل رد من المزوّد.");
-  return content;
+  return callProxy(messages, options);
 }
 
 /* ---------------- رفيق ثمار ---------------- */

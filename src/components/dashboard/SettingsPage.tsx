@@ -41,13 +41,9 @@ import {
 import {
   aiChat,
   checkAiAvailability,
-  clearAiConfig,
   draftComplaintReply,
   fallbackComplaintReply,
-  loadAiConfig,
-  saveAiConfig,
   type AiAvailability,
-  type AiConfig,
 } from "../../lib/ai";
 import { Icon, EmptyState, SectionCard } from "./ui";
 import SecurityPanel from "./SecurityPanel";
@@ -147,8 +143,6 @@ export default function SettingsPage({
     typeof Notification === "undefined" ? "unsupported" : Notification.permission,
   );
   const [ai, setAi] = useState<AiAvailability>({ mode: "off" });
-  const [aiConfig, setAiConfig] = useState<AiConfig>(loadAiConfig());
-  const [aiSaved, setAiSaved] = useState(false);
   const [aiTest, setAiTest] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [replyTarget, setReplyTarget] = useState<Complaint | null>(null);
@@ -376,6 +370,13 @@ export default function SettingsPage({
     refreshAdmin();
   }, [account.type]);
 
+  /* الشكاوى تصل من الخادم مع كل مزامنة؛ نحدّث القائمة تلقائيًا. */
+  useEffect(() => {
+    const handler = () => refreshAdmin();
+    window.addEventListener("thimar:cloud", handler);
+    return () => window.removeEventListener("thimar:cloud", handler);
+  }, []);
+
   useEffect(() => {
     checkAiAvailability().then(setAi);
   }, []);
@@ -483,29 +484,6 @@ export default function SettingsPage({
     setReplyTarget(null);
     setReplyDraft("");
     refreshAdmin();
-  };
-
-  const saveAi = async () => {
-    saveAiConfig({
-      ...aiConfig,
-      apiKey: aiConfig.apiKey.trim(),
-      baseUrl: aiConfig.baseUrl.trim().replace(/\/+$/, ""),
-      model: aiConfig.model.trim(),
-    });
-    setAiSaved(true);
-    setAiTest("");
-    setAi(await checkAiAvailability());
-    window.dispatchEvent(new CustomEvent("thimar:ai-settings"));
-    window.setTimeout(() => setAiSaved(false), 2500);
-  };
-
-  const removeAiKey = () => {
-    clearAiConfig();
-    const clean = loadAiConfig();
-    setAiConfig(clean);
-    setAiTest("تم مسح المفتاح من هذا المتصفح.");
-    checkAiAvailability().then(setAi);
-    window.dispatchEvent(new CustomEvent("thimar:ai-settings"));
   };
 
   const testAi = async () => {
@@ -922,6 +900,14 @@ export default function SettingsPage({
               <option value="yes">نعم — داخل المصحف وتحفة الأطفال</option>
             </select>
             <small className="muted">يمنع إطفاء الشاشة تلقائيًا أثناء القراءة، ويُعطَّل فور الخروج من الصفحة.</small>
+          </label>
+          <label>
+            <span>شاشه المصحف</span>
+            <select value={settings.mushafScreenAlwaysOn ? "yes" : "no"} onChange={(event) => update("mushafScreenAlwaysOn", event.target.value === "yes")}>
+              <option value="no">تغلق — تتبع إغلاق النظام</option>
+              <option value="yes">مفتوحة دائما</option>
+            </select>
+            <small className="muted">يحدد ما إذا بقيت صفحات القرآن الكريم مفتوحة (الشاشة مضاءة) أم أُغلقت تلقائيًا — لجميع صفحات القرآن الكريم.</small>
           </label>
           <label>
             <span>حجم خط التطبيق</span>
@@ -1402,42 +1388,9 @@ export default function SettingsPage({
           <span className="dot" />
           <span>
             {ai.mode === "proxy"
-              ? `الخادم المحلي مهيأ${ai.model ? ` (${ai.model})` : ""} — المفتاح محمي على الخادم.`
-              : ai.mode === "client"
-                ? `متصل عبر مفتاح المتصفح${ai.model ? ` (${ai.model})` : ""} — يُستخدم عندما لا يكون مفتاح الخادم مهيأ.`
-                : "غير مفعّل — أضف مفتاحًا من الحقول أعلاه أو مفتاح الخادم في متغيرات البيئة. يعمل رفيق ثمار بالوضع المحلي، والتسميع النصي يعمل دائمًا."}
+              ? `الخادم مهيأ${ai.model ? ` (${ai.model})` : ""} — المفتاح سرّ خادم ولا يُخزَّن في المتصفح.`
+              : "غير مفعّل — يجب ضبط AI_API_KEY في أسرار الخادم. يعمل رفيق ثمار بالوضع المحلي، والتسميع النصي يعمل دائمًا."}
           </span>
-        </div>
-
-        <div className="ai-config-grid">
-          <label className="full">
-            <span>مفتاح API (اختياري — يُحفظ في هذا المتصفح فقط)</span>
-            <input
-              type="password"
-              value={aiConfig.apiKey}
-              onChange={(event) => setAiConfig({ ...aiConfig, apiKey: event.target.value })}
-              placeholder="ألصق مفتاح المزوّد هنا..."
-              autoComplete="off"
-            />
-          </label>
-          <label>
-            <span>Base URL</span>
-            <input
-              dir="ltr"
-              value={aiConfig.baseUrl}
-              onChange={(event) => setAiConfig({ ...aiConfig, baseUrl: event.target.value })}
-              placeholder="https://generativelanguage.googleapis.com/v1beta/openai"
-            />
-          </label>
-          <label>
-            <span>Model</span>
-            <input
-              dir="ltr"
-              value={aiConfig.model}
-              onChange={(event) => setAiConfig({ ...aiConfig, model: event.target.value })}
-              placeholder="gemini-2.0-flash"
-            />
-          </label>
         </div>
 
 
@@ -1474,17 +1427,10 @@ export default function SettingsPage({
         </div>
 
         <div className="form-actions">
-          <button type="button" className="primary-button" onClick={saveAi}>
-            حفظ مفتاح الذكاء الاصطناعي
-          </button>
           <button type="button" className="ghost-button" onClick={testAi} disabled={aiBusy}>
-            {aiBusy ? "جارٍ الاختبار…" : "اختبار الاتصال"}
-          </button>
-          <button type="button" className="danger-button" onClick={removeAiKey}>
-            مسح المفتاح
+            {aiBusy ? "جارٍ الاختبار…" : "اختبار اتصال الخادم"}
           </button>
         </div>
-        {aiSaved ? <p className="muted">تم حفظ الإعدادات في هذا المتصفح.</p> : null}
         {aiTest ? <p className="muted">{aiTest}</p> : null}
       </SectionCard>
       )}
