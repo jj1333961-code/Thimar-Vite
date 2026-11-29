@@ -104,14 +104,16 @@ jobs:
           APK=app/build/outputs/apk/release/app-release.apk
           test -f "$APK"
           ls -l "$APK"
-          "$BT/aapt2" dump badging "$APK" | head -5 | tee badging.txt
+          "$BT/aapt2" dump badging "$APK" > badging.txt
+          head -5 badging.txt
           grep -q "package: name='app.thimar.quran'" badging.txt || {
             echo "::error::Package id mismatch"; exit 1; }
           grep -q "versionCode='34'" badging.txt || {
             echo "::error::Unexpected versionCode"; exit 1; }
           grep -q "versionName='1.11.12'" badging.txt || {
             echo "::error::Unexpected versionName"; exit 1; }
-          "$BT/apksigner" verify --print-certs "$APK" | tee certs.txt
+          "$BT/apksigner" verify --print-certs "$APK" > certs.txt
+          grep -i "certificate SHA-256 digest" certs.txt
           grep -qi "$EXPECTED_CERT_SHA256" certs.txt || {
             echo "::error::APK is not signed with the production certificate"; exit 1; }
           sha256sum "$APK" | tee -a "$GITHUB_STEP_SUMMARY"
