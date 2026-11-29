@@ -1,10 +1,10 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.11",
-  "versionCode": 33,
-  "resourceVersionName": "1.11.11",
-  "resourceVersionCode": 33,
+  "versionName": "1.11.12",
+  "versionCode": 34,
+  "resourceVersionName": "1.11.12",
+  "resourceVersionCode": 34,
   "minSupportedVersionCode": 1,
   "available": true,
   "apkRequired": true,
@@ -66,59 +66,65 @@
     {
       "versionName": "1.11.11",
       "versionCode": 33
+    },
+    {
+      "versionName": "1.11.12",
+      "versionCode": 34
     }
   ],
-  "releaseDate": "2026-11-28",
-  "publishedAt": "2026-11-28",
+  "releaseDate": "2026-11-29",
+  "publishedAt": "2026-11-29",
   "releaseNotes": {
     "ar": {
       "features": [
-        "شاشة الأذان تُعرض تلقائيًا فوق التطبيق عند دخول وقت الصلاة، مع مجسم وعبارة تحفيزية مختلفة لكل صلاة.",
-        "خيار «شاشة المصحف» في إعدادات المظهر: تبقى مفتوحة دائمًا أو تُغلق تلقائيًا لجميع صفحات القرآن.",
-        "جميع صفحات القرآن الكريم (٦٠٤ صفحات) محمّلة داخل التطبيق وتعمل دون إنترنت من أول فتح."
+        "تنزيل التحديث داخل التطبيق مع إشعار في شريط الإشعارات يعرض شعار ثمار والنسبة المئوية والوقت المتبقي.",
+        "استكمال التنزيل تلقائيًا عند عودة الإنترنت أو بعد إغلاق التطبيق، من حيث توقف دون البدء من الصفر.",
+        "عرض تحديث تراكمي: كل ميزات وتحسينات وإصلاحات الإصدارات التي فاتتك من إصدارك المثبّت حتى الأحدث في قائمة واحدة.",
+        "الشكاوى والاقتراحات تصل إلى المسؤول مباشرة وتظهر في إشعاراته، ويستطيع الرد عليها فيصل الرد لصاحبها."
       ],
       "improvements": [
-        "إزالة خانة التحكم بمستوى الصوت وزر إيقاف الأذان من الشاشة؛ الإيقاف بعلامة × أو زر الصوت في الهاتف.",
-        "تحسين سرعة فتح المصحف والتنقل بين الصفحات عبر قراءة البيانات المحلية مباشرة.",
-        "تحديث بيانات التحديث لتفتح صفحة الإصدار الرسمية في متصفح النظام."
+        "إصلاح إرسال الرسائل بين المستخدمين وإعادة محاولة رفع أي رسالة لم تُرسل عند عودة الاتصال.",
+        "البحث عن أي مستخدم لبدء محادثة حتى لو لم يكن محفوظًا على هذا الجهاز.",
+        "تحديد إصدارك المثبّت وعرض الانتقال من إصدارك إلى الأحدث قبل بدء التنزيل."
       ],
       "bugFixes": [
-        "إزالة النسخة القديمة من المصحف نهائيًا ومنع ظهور الآيات المترتبة عند أول دخول.",
-        "إصلاح رسالة «مصدر بيانات التحديث غير موثوق» عند بدء التحديث."
+        "إصلاح عدم وصول الشكاوى والاقتراحات إلى المسؤول في الإصدارات السابقة.",
+        "إصلاح رسالة «المستخدم غير موجود» عند بدء محادثة مع حساب غير محلي."
       ],
       "securityUpdates": [
-        "لم تُضف أذونات تثبيت الحزم أو العرض فوق التطبيقات أو الشاشة الكاملة القسرية.",
-        "يظل مسار التحديث عبر صفحة الإصدار الرسمية في المتصفح، مع التحقق من بصمة الملف."
+        "التحقق من حجم ملف التحديث وبصمة SHA-256 قبل فتح مُثبّت النظام، والاستئناف عبر HTTPS Range فقط.",
+        "لا تثبيت صامت ولا تجاوز لحماية أندرويد؛ التثبيت يتم بموافقتك."
       ]
     },
     "en": {
       "features": [
-        "The adhan screen opens automatically over the app at prayer time, with distinct artwork and a varied motivational line for each prayer.",
-        "A “Mushaf screen” option in Appearance settings: keep it always on or let it close, for all Quran pages.",
-        "All 604 Quran pages are bundled inside the app and work offline from the first launch."
+        "In-app update download with a notification showing the Thimar logo, percentage and remaining time.",
+        "Downloads resume automatically when the connection returns or after the app is closed, never from zero.",
+        "Cumulative update view: every feature, improvement and fix from all versions between your installed build and the latest, in one list.",
+        "Complaints and suggestions reach the admin directly, appear in notifications, and replies reach the sender."
       ],
       "improvements": [
-        "Removed the volume slider and separate stop button; stop with × or the phone volume key.",
-        "Faster Mushaf opening and page navigation through direct local data reads.",
-        "Update metadata now opens the official release page in the system browser."
+        "Fixed message delivery between users with automatic retry of unsent messages when the connection returns.",
+        "Find any user to start a chat even when they are not saved on this device.",
+        "Your installed version is detected and the transition to the latest version is shown before downloading."
       ],
       "bugFixes": [
-        "Removed the old Mushaf fallback entirely, preventing the stacked-verse legacy view on first open.",
-        "Fixed the “untrusted update data source” message when starting an update."
+        "Fixed complaints and suggestions never reaching the admin in previous versions.",
+        "Fixed the “user not found” error when starting a chat with a non-local account."
       ],
       "securityUpdates": [
-        "No install-packages, display-over-apps or forced full-screen permissions were added.",
-        "Updates still go through the official release page in the browser with file hash verification."
+        "APK size and SHA-256 are verified before opening the system installer, with HTTPS Range resume only.",
+        "No silent install and no bypass of Android protections; installation requires your consent."
       ]
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.11 — شاشة أذان تلقائية بتصميم جديد، ومصحف كامل دون إنترنت، وسرعة أعلى.",
-    "en": "Update 1.11.11 — automatic redesigned adhan screen, fully offline Mushaf and faster navigation."
+    "ar": "تحديث 1.11.12 — تنزيل داخل التطبيق بنسبة ووقت متبقٍ واستكمال تلقائي، وتحديث تراكمي لكل ما فاتك، وشكاوى تصل للمسؤول.",
+    "en": "Update 1.11.12 — in-app download with percentage, ETA and auto-resume, cumulative changelog, and complaints delivered to the admin."
   },
   "resourceSize": 4480018,
   "fileName": "app-release.apk",
-  "fileSize": 67182450,
-  "sha256": "3fb80d5f2f9d5a34c35f641993d514e2ea00d4595d4abd84e6dfba1c1aaaeb02",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.11/app-release.apk"
+  "fileSize": 67220170,
+  "sha256": "a40c15c37b48f24eb3e12f4eb3947fc74665a5d3de5f6dec0896f257afeb5665",
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.12/app-release.apk"
 }

@@ -1,11 +1,11 @@
 {
   "platform": "web",
-  "versionName": "1.11.11",
-  "versionCode": 33,
-  "resourceVersion": "1.11.11",
-  "resourceVersionCode": 33,
-  "nativeVersionCode": 33,
-  "nativeVersionName": "1.11.11",
+  "versionName": "1.11.12",
+  "versionCode": 34,
+  "resourceVersion": "1.11.12",
+  "resourceVersionCode": 34,
+  "nativeVersionCode": 34,
+  "nativeVersionName": "1.11.12",
   "baseUrl": "/",
   "generatedAt": "2026-11-28T16:43:25.506Z",
   "files": [
