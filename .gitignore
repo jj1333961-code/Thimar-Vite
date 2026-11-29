@@ -59,3 +59,21 @@ Thumbs.db
 # أدوات التحقق المحلية (سجلات ولقطات ومفاتيح رفع)
 .verify/
 deploy-dist/
+
+# نسخة احتياطية من مفتاح التوقيع: لا تُرفع أبدًا
+backups/signing-*/
+
+# ===== منع أي مادة توقيع من دخول المستودع (سياسة صارمة) =====
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.bks
+SIGNING.txt
+**/SIGNING.txt
+SIGNING-CREDENTIALS.txt
+**/SIGNING-CREDENTIALS.txt
+*.pass
+.storepass
+.keypass
+backups/
