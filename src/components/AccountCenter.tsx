@@ -9,38 +9,49 @@ import {
   acceptRelationship,
   activeSavedAccount,
   activitySummary,
-  addRole,
+  adminRoleRequests,
   bootstrap,
   beginOAuth,
   claimLegacyAccount,
   completeOAuthCallback,
   createInvite,
+  decideRoleRequest,
   exchangeLegacySession,
   issueQr,
   linkByUsername,
   migrationReport,
+  myRoleRequests,
+  notificationRead,
+  notificationsList,
   pendingRelationships,
-  requestPasswordReset,
-  revokeRelationship,
-  setRelationshipPermissions,
-  studentRelationships,
-  transferStudent,
+  provisionProfileLogin,
   provisionStudentLogin,
   registerDevice,
+  requestPasswordReset,
+  requestRoleUpgrade,
   revokeDevice,
   revokeQr,
+  revokeRelationship,
   saveStudent,
   savedAccounts,
+  setRelationshipPermissions,
   signOutAccount,
   signOutAll,
+  studentActivity,
+  studentRelationships,
   switchToAccount,
+  transferStudent,
   updatePassword,
   type ActivitySummary,
+  type AdminRoleRequest,
   type Bootstrap,
   type MigrationReport,
   type PendingInvite,
   type Relationship,
+  type RoleRequest,
   type SavedAccount,
+  type StudentActivity,
+  type V2Notification,
   type V2Role,
   type V2Student,
 } from "../lib/accountsV2";
@@ -55,6 +66,16 @@ const emptyStudent = {
   currentJuz: "",
   memorizedAmount: "",
   paragraph: "",
+  photoUrl: "",
+};
+
+const emptyUpgrade = {
+  role: "teacher" as "teacher" | "guardian",
+  fullName: "",
+  username: "",
+  phone: "",
+  birthDate: "",
+  note: "",
 };
 
 export default function AccountCenter({ account }: { account: Account }) {
@@ -83,6 +104,15 @@ export default function AccountCenter({ account }: { account: Account }) {
   const [transferTarget, setTransferTarget] = useState<V2Student | null>(null);
   const [transferEmail, setTransferEmail] = useState("");
   const [invites, setInvites] = useState<PendingInvite[]>([]);
+  /* طلبات الترقية والاعتماد والإشعارات */
+  const [upgrade, setUpgrade] = useState(emptyUpgrade);
+  const [myRequests, setMyRequests] = useState<RoleRequest[]>([]);
+  const [adminRequests, setAdminRequests] = useState<AdminRoleRequest[]>([]);
+  const [adminFilter, setAdminFilter] = useState<"pending" | "approved" | "rejected">("pending");
+  const [decideNote, setDecideNote] = useState<Record<string, string>>({});
+  const [notifs, setNotifs] = useState<V2Notification[]>([]);
+  const [accountLogin, setAccountLogin] = useState({ username: "", password: "" });
+  const [studentView, setStudentView] = useState<{ student: V2Student; activity: StudentActivity } | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -94,6 +124,15 @@ export default function AccountCenter({ account }: { account: Account }) {
         setInvites(await pendingRelationships().catch(() => []));
         setActivity(await activitySummary().catch(() => null));
         setReport(await migrationReport().catch(() => null));
+        setMyRequests(await myRoleRequests().catch(() => []));
+        setNotifs(await notificationsList().catch(() => []));
+        setAccountLogin((prev) => ({
+          ...prev,
+          username: prev.username || boot.profile.username || "",
+        }));
+        if (boot.roles.some((role) => role.role === "admin" && role.status === "active")) {
+          setAdminRequests(await adminRoleRequests("pending").catch(() => []));
+        }
       }
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "تعذّر تحميل الحساب.");
@@ -111,13 +150,32 @@ export default function AccountCenter({ account }: { account: Account }) {
     try {
       await task();
       setAccounts(savedAccounts());
-      setData(await bootstrap().catch(() => null));
+      const boot = await bootstrap().catch(() => null);
+      setData(boot);
       setInvites(await pendingRelationships().catch(() => []));
       setActivity(await activitySummary().catch(() => null));
+      setMyRequests(await myRoleRequests().catch(() => []));
+      setNotifs(await notificationsList().catch(() => []));
+      if (boot?.roles.some((role) => role.role === "admin" && role.status === "active")) {
+        setAdminRequests(await adminRoleRequests(adminFilter).catch(() => []));
+      }
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
       setBusy("");
+    }
+  }
+
+  async function loadAdminRequests(status: "pending" | "approved" | "rejected") {
+    setAdminFilter(status);
+    setAdminRequests(await adminRoleRequests(status).catch(() => []));
+  }
+
+  async function showStudentActivity(student: V2Student) {
+    try {
+      setStudentView({ student, activity: await studentActivity(student.id) });
+    } catch (cause) {
+      setError(errorMessage(cause));
     }
   }
 
@@ -139,6 +197,8 @@ export default function AccountCenter({ account }: { account: Account }) {
   const roles = (data?.roles ?? []).filter((role) => role.status === "active").map((role) => role.role as V2Role);
   const students = data?.students ?? [];
   const current = activeSavedAccount();
+  const isAdmin = roles.includes("admin");
+  const pendingRequest = myRequests.find((item) => item.status === "pending");
 
   if (!data) {
     return (
@@ -208,29 +268,256 @@ export default function AccountCenter({ account }: { account: Account }) {
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 10 }}>
           {roles.length ? roles.map((role) => <Badge key={role} tone="info">{ROLE_LABELS[role]}</Badge>) : <span className="muted">لا توجد صفات بعد</span>}
         </div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {(["teacher", "guardian", "student"] as const).map((role) => (
-            <button
-              key={role}
-              type="button"
-              className="ghost-button"
-              disabled={Boolean(busy) || roles.includes(role)}
-              onClick={() =>
-                void run(role, async () => {
-                  const username =
-                    role === "student"
-                      ? `s-${Math.random().toString(36).slice(2, 8)}`
-                      : undefined;
-                  await addRole(role, { username, fullName: data.profile.displayName });
-                  setNotice(`تم تفعيل صفة ${ROLE_LABELS[role]} فورًا.`);
-                })
-              }
-            >
-              <Icon name="plus" size={14} /> إضافة صفة {ROLE_LABELS[role]}
-            </button>
-          ))}
-        </div>
+        <p className="muted" style={{ margin: 0 }}>
+          الدخول متاح دائمًا بجوجل أو فيسبوك أو البريد. تُرقّى إلى معلم أو ولي أمر من البطاقة
+          التالية بعد موافقة المسؤول، وتحتفظ بكل ملفاتك وبياناتك دون حذف.
+        </p>
       </SectionCard>
+
+      {!isAdmin && !roles.includes("teacher") && !roles.includes("guardian") ? (
+        <SectionCard
+          title="الترقية إلى معلم أو ولي أمر"
+          subtitle="يرسل طلبك إلى المسؤول ويصلك الرد في الإشعارات"
+        >
+          {pendingRequest ? (
+            <div className="alert" role="status">
+              طلبك للترقية إلى {ROLE_LABELS[pendingRequest.role]} بانتظار موافقة المسؤول
+              {pendingRequest.username ? ` — اسم المستخدم المقترح: @${pendingRequest.username}` : ""}.
+            </div>
+          ) : (
+            <>
+              <div className="settings-grid">
+                <label>
+                  <span>الصفة المطلوبة</span>
+                  <select
+                    value={upgrade.role}
+                    onChange={(event) =>
+                      setUpgrade({ ...upgrade, role: event.target.value as "teacher" | "guardian" })
+                    }
+                  >
+                    <option value="teacher">معلم — متابعة الطلاب والتسميع</option>
+                    <option value="guardian">ولي أمر — متابعة الأبناء</option>
+                  </select>
+                </label>
+                <label>
+                  <span>الاسم الكامل</span>
+                  <input
+                    value={upgrade.fullName}
+                    onChange={(event) => setUpgrade({ ...upgrade, fullName: event.target.value })}
+                  />
+                </label>
+                <label>
+                  <span>اسم المستخدم (لاتيني)</span>
+                  <input
+                    dir="ltr"
+                    value={upgrade.username}
+                    onChange={(event) =>
+                      setUpgrade({ ...upgrade, username: event.target.value.toLowerCase() })
+                    }
+                    placeholder="teacher_name"
+                  />
+                </label>
+                <label>
+                  <span>رقم الهاتف</span>
+                  <input
+                    value={upgrade.phone}
+                    onChange={(event) => setUpgrade({ ...upgrade, phone: event.target.value })}
+                    inputMode="tel"
+                  />
+                </label>
+                <label>
+                  <span>تاريخ الميلاد</span>
+                  <input
+                    type="date"
+                    value={upgrade.birthDate}
+                    onChange={(event) => setUpgrade({ ...upgrade, birthDate: event.target.value })}
+                  />
+                </label>
+                <label>
+                  <span>ملاحظة للمسؤول (اختياري)</span>
+                  <input
+                    value={upgrade.note}
+                    onChange={(event) => setUpgrade({ ...upgrade, note: event.target.value })}
+                  />
+                </label>
+              </div>
+              <p className="muted" style={{ fontSize: 12 }}>
+                تُرسل بياناتك كاملة إلى المسؤول: الاسم، البريد، الصورة، الهاتف، تاريخ الميلاد،
+                واسم المستخدم. لا يمكن طلب الصفة بعد تفعيلها، ولا تُحذف أي بيانات أثناء الترقية.
+              </p>
+              <button
+                type="button"
+                className="primary-button"
+                disabled={
+                  Boolean(busy) ||
+                  upgrade.fullName.trim().length < 3 ||
+                  !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(upgrade.username)
+                }
+                onClick={() =>
+                  void run("upgrade", async () => {
+                    await requestRoleUpgrade({
+                      role: upgrade.role,
+                      fullName: upgrade.fullName.trim(),
+                      username: upgrade.username,
+                      phone: upgrade.phone || undefined,
+                      birthDate: upgrade.birthDate || undefined,
+                      note: upgrade.note || undefined,
+                    });
+                    setUpgrade(emptyUpgrade);
+                    setNotice("أُرسل طلب الترقية إلى المسؤول. ستجد الرد في الإشعارات.");
+                  })
+                }
+              >
+                <Icon name="send" size={14} /> إرسال طلب الترقية
+              </button>
+            </>
+          )}
+
+          {myRequests.length > 0 ? (
+            <div style={{ marginTop: 12 }}>
+              <h4 style={{ marginBottom: 6 }}>طلباتي</h4>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {myRequests.map((request) => (
+                  <div
+                    key={request.id}
+                    style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", fontSize: 13 }}
+                  >
+                    <span>
+                      {ROLE_LABELS[request.role]} · @{request.username}
+                    </span>
+                    <Badge tone={request.status === "approved" ? "success" : request.status === "rejected" ? "danger" : "warning"}>
+                      {requestStatusLabel(request.status)}
+                    </Badge>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </SectionCard>
+      ) : null}
+
+      {notifs.length > 0 ? (
+        <SectionCard title="الإشعارات" subtitle="نتيجة طلبات الترقية وتنبيهات الحساب">
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {notifs.slice(0, 8).map((item) => (
+              <div
+                key={item.id}
+                style={{
+                  border: "1px solid var(--border)",
+                  borderRadius: 10,
+                  padding: 10,
+                  background: item.read ? "transparent" : "var(--surface-2, rgba(0,0,0,0.03))",
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                  <strong style={{ fontSize: 13 }}>{item.title}</strong>
+                  <span className="muted" style={{ fontSize: 11 }}>{formatDate(item.createdAt)}</span>
+                </div>
+                {item.body ? <p style={{ margin: "4px 0", fontSize: 13 }}>{item.body}</p> : null}
+                {!item.read ? (
+                  <button
+                    type="button"
+                    className="ghost-button"
+                    disabled={Boolean(busy)}
+                    onClick={() =>
+                      void run("notif", async () => {
+                        await notificationRead(item.id);
+                      })
+                    }
+                  >
+                    تعليم كمقروء
+                  </button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+      ) : null}
+
+      {isAdmin ? (
+        <SectionCard title="طلبات الترقية (مسؤول)" subtitle="راجع بيانات المستخدم كاملة ثم اعتمد أو ارفض">
+          <div style={{ display: "flex", gap: 6, marginBottom: 10, flexWrap: "wrap" }}>
+            {(["pending", "approved", "rejected"] as const).map((status) => (
+              <button
+                key={status}
+                type="button"
+                className={adminFilter === status ? "primary-button" : "ghost-button"}
+                onClick={() => void loadAdminRequests(status)}
+              >
+                {requestStatusLabel(status)}
+              </button>
+            ))}
+          </div>
+          {adminRequests.length === 0 ? (
+            <EmptyState title="لا طلبات" body="لا توجد طلبات في هذه الحالة." />
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+              {adminRequests.map((request) => (
+                <div key={request.id} style={{ border: "1px solid var(--border)", borderRadius: 12, padding: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                    <strong>{request.fullName} — {ROLE_LABELS[request.role]}</strong>
+                    <Badge tone={request.status === "approved" ? "success" : request.status === "rejected" ? "danger" : "warning"}>
+                      {requestStatusLabel(request.status)}
+                    </Badge>
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 8, marginTop: 8 }}>
+                    <Info label="اسم المستخدم" value={`@${request.username}`} />
+                    <Info label="البريد" value={request.profile.email || "—"} />
+                    <Info label="الهاتف" value={request.phone || request.profile.phone || "—"} />
+                    <Info label="تاريخ الميلاد" value={request.birthDate || request.profile.birthDate || "—"} />
+                    <Info label="الاسم الحالي" value={request.profile.displayName || "—"} />
+                    <Info label="حالة الحساب" value={STATUS_LABELS[(request.profile.status as keyof typeof STATUS_LABELS) ?? "active"] ?? request.profile.status} />
+                    <Info label="أنشئ في" value={formatDate(request.profile.createdAt)} />
+                    <Info label="آخر ظهور" value={formatDate(request.profile.lastSeenAt)} />
+                  </div>
+                  {request.note ? <p className="muted" style={{ marginTop: 6 }}>ملاحظة الطالب: {request.note}</p> : null}
+                  {request.status === "pending" ? (
+                    <>
+                      <label style={{ display: "block", marginTop: 8 }}>
+                        <span>ملاحظة القرار (تظهر للمستخدم عند الرفض)</span>
+                        <input
+                          value={decideNote[request.id] ?? ""}
+                          onChange={(event) =>
+                            setDecideNote({ ...decideNote, [request.id]: event.target.value })
+                          }
+                        />
+                      </label>
+                      <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                        <button
+                          type="button"
+                          className="primary-button"
+                          disabled={Boolean(busy)}
+                          onClick={() =>
+                            void run("approve", async () => {
+                              await decideRoleRequest(request.id, true, decideNote[request.id]);
+                              setNotice(`تم اعتماد ${request.fullName} ${ROLE_LABELS[request.role]}.`);
+                            })
+                          }
+                        >
+                          موافقة
+                        </button>
+                        <button
+                          type="button"
+                          className="ghost-button"
+                          disabled={Boolean(busy)}
+                          onClick={() =>
+                            void run("reject", async () => {
+                              await decideRoleRequest(request.id, false, decideNote[request.id]);
+                              setNotice("تم رفض الطلب وإبلاغ صاحبه.");
+                            })
+                          }
+                        >
+                          رفض
+                        </button>
+                      </div>
+                    </>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          )}
+        </SectionCard>
+      ) : null}
 
       <SectionCard title="الحسابات المحفوظة" subtitle="جلسات مستقلة لكل حساب على هذا الجهاز">
         {accounts.length === 0 ? (
@@ -382,6 +669,9 @@ export default function AccountCenter({ account }: { account: Account }) {
                     <button type="button" className="ghost-button" onClick={() => setLoginTarget(student)}>
                       دخول الطالب
                     </button>
+                    <button type="button" className="ghost-button" onClick={() => void showStudentActivity(student)}>
+                      نشاط الطالب
+                    </button>
                     <button
                       type="button"
                       className="ghost-button"
@@ -402,6 +692,39 @@ export default function AccountCenter({ account }: { account: Account }) {
 
         <details style={{ marginTop: 12 }}>
           <summary style={{ cursor: "pointer", fontWeight: 700 }}>إضافة طالب</summary>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 }}>
+            {newStudent.photoUrl ? (
+              <img
+                src={newStudent.photoUrl}
+                alt="صورة الطالب"
+                style={{ width: 54, height: 54, borderRadius: "50%", objectFit: "cover" }}
+              />
+            ) : (
+              <span
+                style={{
+                  width: 54, height: 54, borderRadius: "50%", display: "grid",
+                  placeItems: "center", border: "1px dashed var(--border)", fontSize: 11,
+                }}
+                className="muted"
+              >
+                صورة
+              </span>
+            )}
+            <label style={{ margin: 0 }}>
+              <span>صورة الطالب (تُصغّر وتُحفظ مع بطاقته وQR)</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  void resizeImage(file).then((value) =>
+                    setNewStudent({ ...newStudent, photoUrl: value }),
+                  );
+                }}
+              />
+            </label>
+          </div>
           <div className="settings-grid" style={{ marginTop: 10 }}>
             <label>
               <span>الاسم الكامل</span>
@@ -449,6 +772,7 @@ export default function AccountCenter({ account }: { account: Account }) {
                 await saveStudent({
                   fullName: newStudent.fullName,
                   username: newStudent.username,
+                  photoUrl: newStudent.photoUrl || undefined,
                   level: newStudent.level || undefined,
                   birthDate: newStudent.birthDate || undefined,
                   contact: newStudent.contact || undefined,
@@ -580,6 +904,85 @@ export default function AccountCenter({ account }: { account: Account }) {
           <p className="muted">جارٍ التحميل…</p>
         )}
       </SectionCard>
+
+      <SectionCard
+        title="دخول باسم المستخدم"
+        subtitle="بعد الترقية: يعمل هذا الدخول إلى جانب جوجل وفيسبوك والبريد"
+      >
+        <p className="muted" style={{ marginTop: 0 }}>
+          اسم المستخدم الحالي: <strong dir="ltr">{data.profile.username ? `@${data.profile.username}` : "لم يُعيَّن بعد"}</strong>
+          {" "}— عيّن اسمًا وكلمة مرور للدخول بهما من صفحة الدخول، دون التأثير على بقية وسائل الدخول.
+        </p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <input
+            dir="ltr"
+            placeholder="اسم المستخدم (لاتيني)"
+            value={accountLogin.username}
+            onChange={(event) =>
+              setAccountLogin({ ...accountLogin, username: event.target.value.toLowerCase() })
+            }
+            style={{ flex: "1 1 180px" }}
+          />
+          <input
+            type="password"
+            placeholder="كلمة المرور (8 أحرف على الأقل)"
+            autoComplete="new-password"
+            value={accountLogin.password}
+            onChange={(event) => setAccountLogin({ ...accountLogin, password: event.target.value })}
+            style={{ flex: "1 1 180px" }}
+          />
+          <button
+            type="button"
+            className="primary-button"
+            disabled={
+              Boolean(busy) ||
+              accountLogin.password.length < 8 ||
+              !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(accountLogin.username)
+            }
+            onClick={() =>
+              void run("profile-provision", async () => {
+                await provisionProfileLogin(accountLogin);
+                setAccountLogin({ ...accountLogin, password: "" });
+                setNotice("تم تفعيل الدخول باسم المستخدم. جرّبه من صفحة الدخول دون التأثير على جوجل.");
+              })
+            }
+          >
+            حفظ اسم المستخدم
+          </button>
+        </div>
+      </SectionCard>
+
+      {studentView ? (
+        <div className="modal-backdrop" onClick={() => setStudentView(null)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()}>
+            <h3>نشاط {studentView.student.fullName}</h3>
+            {studentView.activity.hasLogin ? (
+              <>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10 }}>
+                  <Info label="الحالة" value={STATUS_LABELS[studentView.activity.status]} />
+                  <Info label="آخر تسجيل دخول" value={formatDate(studentView.activity.lastLoginAt)} />
+                  <Info label="آخر ظهور" value={formatDate(studentView.activity.lastSeenAt)} />
+                  <Info label="عدد مرات الدخول" value={String(studentView.activity.loginCount ?? 0)} />
+                  <Info label="آخر نشاط تعليمي" value={formatDate(studentView.activity.lastProgressAt)} />
+                </div>
+                <p className="muted" style={{ marginTop: 8 }}>
+                  دخول الطالب على التطبيق مؤكد من سجل الجلسات، والحالة محسوبة بفترة عدم النشاط.
+                </p>
+              </>
+            ) : (
+              <p className="alert alert-soft">
+                لم يدخل {studentView.student.fullName} على التطبيق بعد. فعّل له اسم مستخدم وكلمة مرور
+                من زر «دخول الطالب» ليدخل مثل بقية المستخدمين.
+              </p>
+            )}
+            <div className="form-actions">
+              <button type="button" className="ghost-button" onClick={() => setStudentView(null)}>
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <SectionCard title="الأمان" subtitle="ربط وسائل الدخول وتغيير كلمة المرور">
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
@@ -937,6 +1340,41 @@ function providerLabel(provider: SavedAccount["provider"]): string {
   return "بريد إلكتروني";
 }
 
+function requestStatusLabel(status: RoleRequest["status"]): string {
+  if (status === "pending") return "بانتظار الموافقة";
+  if (status === "approved") return "تمت الموافقة";
+  if (status === "rejected") return "مرفوض";
+  return "ملغى";
+}
+
+/** يصغّر الصورة إلى 320px ويحفظها JPEG خفيفة في بطاقة الطالب. */
+function resizeImage(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("IMAGE_READ_FAILED"));
+    reader.onload = () => {
+      const image = new Image();
+      image.onerror = () => reject(new Error("IMAGE_READ_FAILED"));
+      image.onload = () => {
+        const size = 320;
+        const scale = Math.min(1, size / Math.max(image.width, image.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.width * scale));
+        canvas.height = Math.max(1, Math.round(image.height * scale));
+        const context = canvas.getContext("2d");
+        if (!context) {
+          reject(new Error("IMAGE_READ_FAILED"));
+          return;
+        }
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.82));
+      };
+      image.src = String(reader.result || "");
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 function activityLabel(kind: string): string {
   const labels: Record<string, string> = {
     login: "تسجيل دخول",
@@ -954,6 +1392,10 @@ function activityLabel(kind: string): string {
     invitation_created: "إنشاء دعوة",
     invitation_accepted: "قبول دعوة",
     legacy_linked: "ربط حساب قديم",
+    role_requested: "طلب ترقية",
+    role_approved: "اعتماد ترقية",
+    role_rejected: "رفض ترقية",
+    username_login: "دخول باسم المستخدم",
   };
   return labels[kind] ?? kind;
 }
@@ -983,6 +1425,13 @@ function errorMessage(cause: unknown): string {
     ACCOUNT_NOT_FOUND: "لا يوجد حساب مطابق.",
     SESSION_MISSING: "جلسة هذا الحساب منتهية؛ أعد تسجيل الدخول.",
     PROVISION_FAILED: "تعذّر تفعيل دخول الطالب.",
+    INVALID_ROLE: "الصفة المطلوبة غير صحيحة.",
+    NAME_REQUIRED: "اكتب الاسم الكامل (3 أحرف على الأقل).",
+    ROLE_ALREADY_ACTIVE: "هذه الصفة مفعّلة لديك بالفعل.",
+    REQUEST_NOT_FOUND: "طلب الترقية غير موجود.",
+    REQUEST_ALREADY_DECIDED: "تم اتخاذ القرار في هذا الطلب مسبقًا.",
+    AUTH_UPDATE_FAILED: "تعذّر حفظ كلمة المرور. أعد المحاولة.",
+    WEAK_PASSWORD: "كلمة المرور 8 أحرف على الأقل.",
   };
   return map[raw] ?? raw;
 }

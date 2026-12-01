@@ -64,6 +64,9 @@ export type V2Profile = {
   email?: string | null;
   avatarUrl?: string | null;
   locale?: string;
+  phone?: string | null;
+  username?: string | null;
+  birthDate?: string | null;
   legacyAccountId?: string | null;
   status: AccountStatus;
   lastSeenAt?: string | null;
@@ -486,6 +489,171 @@ export async function provisionStudentLogin(input: {
   }
 }
 
+/* ------------------------------------------------- ربط اسم المستخدم والدخول -- */
+
+/**
+ * يعيّن اسم مستخدم وكلمة مرور للحساب الحالي بعد الترقية.
+ * كلمة المرور تُرسل مرة واحدة إلى GoTrue ولا تُخزَّن في جداول التطبيق.
+ */
+export async function provisionProfileLogin(input: {
+  username: string;
+  password: string;
+}): Promise<void> {
+  const session = await currentSession();
+  if (!session) throw new Error("UNAUTHENTICATED");
+  const response = await fetch(authEndpoint("profile-provision"), {
+    method: "POST",
+    headers: authHeaders({ Authorization: `Bearer ${session.access_token}` }),
+    body: JSON.stringify(input),
+  });
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(String(body?.error || "PROVISION_FAILED"));
+  }
+}
+
+export async function signInProfileUsername(username: string, password: string): Promise<Bootstrap> {
+  const response = await fetch(authEndpoint("profile-login"), {
+    method: "POST",
+    headers: authHeaders({ Authorization: `Bearer ${SUPABASE_ANON_KEY}` }),
+    body: JSON.stringify({ username: username.trim().toLowerCase(), password }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || !body?.session) {
+    throw new Error(String(body?.error || "INVALID_CREDENTIALS"));
+  }
+  const { data, error } = await authClient().auth.setSession({
+    access_token: body.session.access_token,
+    refresh_token: body.session.refresh_token,
+  });
+  if (error || !data.session) throw new Error(error?.message || "SESSION_FAILED");
+  return adoptSession(data.session, "email");
+}
+
+/**
+ * دخول موحّد باسم المستخدم: حسابات الملفات المُرَقّاة أولًا، ثم حسابات الطلاب
+ * المستقلة. لا يُخزَّن أي سر في جداول التطبيق.
+ */
+export async function signInWithUsername(username: string, password: string): Promise<Bootstrap> {
+  try {
+    return await signInProfileUsername(username, password);
+  } catch (cause) {
+    const raw = cause instanceof Error ? cause.message : String(cause);
+    if (!/INVALID_CREDENTIALS|MISSING_CREDENTIALS|TOO_MANY/i.test(raw)) throw cause;
+    return signInStudent(username, password);
+  }
+}
+
+/** هل اسم المستخدم متاح (يُفحص على الخادم فقط)؟ */
+export function usernameAvailable(username: string): Promise<boolean> {
+  return rpc<boolean>("thimar_v2_username_available", { p_username: username });
+}
+
+/* ------------------------------------------------------ upgrade requests --- */
+
+export type RoleRequest = {
+  id: string;
+  role: "teacher" | "guardian";
+  fullName: string;
+  username: string;
+  phone?: string | null;
+  birthDate?: string | null;
+  note?: string | null;
+  status: "pending" | "approved" | "rejected" | "cancelled";
+  decisionNote?: string | null;
+  createdAt: string;
+  decidedAt?: string | null;
+};
+
+export type AdminRoleRequest = RoleRequest & {
+  profile: {
+    id: string;
+    displayName: string;
+    email?: string | null;
+    avatarUrl?: string | null;
+    phone?: string | null;
+    birthDate?: string | null;
+    status: string;
+    username?: string | null;
+    createdAt?: string;
+    lastSeenAt?: string | null;
+  };
+};
+
+export function requestRoleUpgrade(input: {
+  role: "teacher" | "guardian";
+  fullName: string;
+  username: string;
+  phone?: string;
+  birthDate?: string;
+  note?: string;
+}): Promise<RoleRequest> {
+  return rpc<RoleRequest>("thimar_v2_role_request", {
+    p_role: input.role,
+    p_full_name: input.fullName,
+    p_username: input.username.toLowerCase(),
+    p_phone: input.phone ?? null,
+    p_birth_date: input.birthDate || null,
+    p_note: input.note ?? null,
+  });
+}
+
+export function myRoleRequests(): Promise<RoleRequest[]> {
+  return rpc<RoleRequest[]>("thimar_v2_my_role_requests");
+}
+
+export function adminRoleRequests(status = "pending"): Promise<AdminRoleRequest[]> {
+  return rpc<AdminRoleRequest[]>("thimar_v2_role_requests_admin", { p_status: status });
+}
+
+export function decideRoleRequest(
+  id: string,
+  approve: boolean,
+  note?: string,
+): Promise<{ ok: boolean; status: string }> {
+  return rpc("thimar_v2_role_request_decide", {
+    p_id: id,
+    p_approve: approve,
+    p_note: note ?? null,
+  });
+}
+
+/* --------------------------------------------------------- notifications --- */
+
+export type V2Notification = {
+  id: string;
+  kind: string;
+  title: string;
+  body?: string | null;
+  payload?: Record<string, unknown>;
+  read: boolean;
+  createdAt: string;
+};
+
+export function notificationsList(limit = 50): Promise<V2Notification[]> {
+  return rpc<V2Notification[]>("thimar_v2_notifications_list", { p_limit: limit });
+}
+
+export function notificationRead(id: string): Promise<{ ok: boolean }> {
+  return rpc("thimar_v2_notification_read", { p_id: id });
+}
+
+/* ------------------------------------------------------ student activity --- */
+
+export type StudentActivity = {
+  hasLogin: boolean;
+  status: AccountStatus;
+  lastLoginAt?: string | null;
+  lastSeenAt?: string | null;
+  lastActiveAt?: string | null;
+  loginCount?: number;
+  lastProgressAt?: string | null;
+};
+
+export function studentActivity(studentId: string): Promise<StudentActivity> {
+  return rpc<StudentActivity>("thimar_v2_student_activity", { p_student: studentId });
+}
+
 /* -------------------------------------------------------- account switch --- */
 
 export async function switchToAccount(profileId: string): Promise<Bootstrap> {
@@ -586,6 +754,10 @@ export function updateProfile(patch: {
     p_avatar_url: patch.avatarUrl ?? null,
     p_locale: patch.locale ?? null,
   });
+}
+
+export function setDisplayName(displayName: string): Promise<Bootstrap> {
+  return updateProfile({ displayName });
 }
 
 /* -------------------------------------------------------------- students --- */

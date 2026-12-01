@@ -13,7 +13,7 @@ import { celebrate, celebrateOnce } from "./lib/celebrate";
 import { pullCloud, startCloudSync } from "./lib/cloud";
 import { requestAppPermissions } from "./lib/notify";
 import UpdatePrompt from "./components/UpdatePrompt";
-import { completeOAuthCallback, exchangeLegacySession } from "./lib/accountsV2";
+import { completeOAuthCallback, exchangeLegacySession, setDisplayName } from "./lib/accountsV2";
 
 type View = "login" | "register" | "app" | "pending" | "feedback" | "loading";
 
@@ -41,6 +41,10 @@ export default function App() {
   );
   const [pendingAccount, setPendingAccount] = useState<Account | null>(null);
   const [oauthError, setOauthError] = useState("");
+  /* اسم ناقص من مزوّد الهوية: نطلبه مرة واحدة ليظهر في أعلى التطبيق. */
+  const [namePrompt, setNamePrompt] = useState(false);
+  const [nameValue, setNameValue] = useState("");
+  const [nameBusy, setNameBusy] = useState(false);
 
   useEffect(() => {
     // مزامنة السحابة في الخلفية دون تعطيل الدخول المحلي أو انتظار الشبكة.
@@ -67,6 +71,11 @@ export default function App() {
           /* لا رمز عودة: نُبقي الحساب المحفوظ أو شاشة الدخول كما هي. */
           setView((current) => (current === "loading" ? "login" : current));
           return;
+        }
+        const placeholder = missingDisplayName(boot.profile.displayName, boot.profile.email);
+        if (placeholder && !cancelled) {
+          setNameValue("");
+          setNamePrompt(true);
         }
         try {
           const bridged = await exchangeLegacySession();
@@ -119,6 +128,23 @@ export default function App() {
   useEffect(() => {
     preloadMushaf();
   }, []);
+
+  /** يحفظ الاسم الكامل ويعيد فتح جلسة التطبيق بالاسم الجديد. */
+  async function saveName() {
+    const value = nameValue.trim();
+    if (value.length < 3) return;
+    setNameBusy(true);
+    try {
+      await setDisplayName(value);
+      const bridged = await exchangeLegacySession();
+      if (bridged) setAccount(bridged.account);
+      setNamePrompt(false);
+    } catch {
+      /* الاسم يُبقى في الحقل ليحاول المستخدم مرة أخرى. */
+    } finally {
+      setNameBusy(false);
+    }
+  }
 
   function handleLogout() {
     signOut();
@@ -192,8 +218,54 @@ export default function App() {
     <>
       <InternetStatusIndicator />
       {content}
+      {namePrompt ? (
+        <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="الاسم الكامل">
+          <div className="modal" style={{ maxWidth: 420 }}>
+            <h3>اكتب اسمك الكامل</h3>
+            <p className="muted">
+              يظهر هذا الاسم في أعلى التطبيق وفي بطاقة الطالب. لن يُطلب منك مرة أخرى.
+            </p>
+            <label>
+              <span>الاسم الكامل</span>
+              <input
+                autoFocus
+                value={nameValue}
+                onChange={(event) => setNameValue(event.target.value)}
+                placeholder="مثال: عبد الله محمد"
+                autoComplete="name"
+              />
+            </label>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="primary-button"
+                disabled={nameBusy || nameValue.trim().length < 3}
+                onClick={() => void saveName()}
+              >
+                حفظ الاسم
+              </button>
+              <button
+                type="button"
+                className="ghost-button"
+                disabled={nameBusy}
+                onClick={() => setNamePrompt(false)}
+              >
+                لاحقًا
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <Celebration />
       <UpdatePrompt />
     </>
   );
+}
+
+/** هل الاسم المعروض مجرد اسم افتراضي من البريد/المزوّد؟ */
+function missingDisplayName(name?: string | null, email?: string | null): boolean {
+  const value = (name ?? "").trim();
+  if (!value || value === "مستخدم ثمار") return true;
+  const local = (email ?? "").split("@")[0]?.trim();
+  return Boolean(local) && value.toLowerCase() === local.toLowerCase();
 }

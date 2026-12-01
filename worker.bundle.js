@@ -1310,6 +1310,75 @@ async function handleAuth(request, env, url) {
     }).catch(() => null);
     return json2(200, { ok: true, username });
   }
+  if (op === "profile-login") {
+    const body = await readJson(request);
+    const username = String(body?.username || "").trim().toLowerCase();
+    const password = String(body?.password || "");
+    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username) || !password) {
+      return json2(400, { error: "MISSING_CREDENTIALS" });
+    }
+    const limit = await rpc(env, "thimar_rate_hit", { p_key: `profile-login:${username}`, p_limit: 10 });
+    if (limit.data === false) return json2(429, { error: "TOO_MANY_ATTEMPTS" });
+    const found = await rest(
+      env,
+      `thimar_profiles?username=eq.${encodeURIComponent(username)}&select=id,email,status&limit=1`
+    );
+    const rows = await found.json().catch(() => []);
+    const profile = Array.isArray(rows) ? rows[0] : null;
+    if (!profile?.email) {
+      await rpc(env, "thimar_rate_fail", { p_key: `profile-login:${username}` });
+      return json2(401, { error: "INVALID_CREDENTIALS" });
+    }
+    if (profile.status === "suspended") return json2(403, { error: "ACCOUNT_NOT_ACTIVE" });
+    const tokenRes = await fetch(`${SUPABASE_URL2}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: env.VITE_SUPABASE_ANON_KEY || ANON_KEY },
+      body: JSON.stringify({ email: profile.email, password })
+    });
+    const session = await tokenRes.json().catch(() => null);
+    if (!tokenRes.ok || !session?.access_token) {
+      await rpc(env, "thimar_rate_fail", { p_key: `profile-login:${username}` });
+      return json2(401, { error: "INVALID_CREDENTIALS" });
+    }
+    await rest(env, `thimar_profiles?id=eq.${profile.id}`, {
+      method: "PATCH",
+      headers: { Prefer: "return=minimal" },
+      body: JSON.stringify({ last_seen_at: (/* @__PURE__ */ new Date()).toISOString() })
+    }).catch(() => null);
+    return json2(200, {
+      ok: true,
+      session: {
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+        expires_in: session.expires_in,
+        expires_at: session.expires_at,
+        token_type: session.token_type || "bearer",
+        user: session.user
+      }
+    });
+  }
+  if (op === "profile-provision") {
+    const verified = await verifiedUser(request, env);
+    if (!verified) return json2(401, { error: "UNAUTHENTICATED" });
+    const body = await readJson(request);
+    const username = String(body?.username || "").trim().toLowerCase();
+    const password = String(body?.password || "");
+    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) return json2(400, { error: "INVALID_USERNAME" });
+    if (password.length < 8) return json2(400, { error: "WEAK_PASSWORD" });
+    const available = await rpc(env, "thimar_v2_username_available", { p_username: username }, verified.token);
+    if (available.data !== true) return json2(409, { error: "USERNAME_TAKEN" });
+    const headers = await serviceHeaders(env);
+    if (!headers) return json2(500, { error: "NO_SERVICE_KEY" });
+    const update = await fetch(`${SUPABASE_URL2}/auth/v1/admin/users/${verified.user.id}`, {
+      method: "PUT",
+      headers,
+      body: JSON.stringify({ password })
+    });
+    if (!update.ok) return json2(500, { error: "AUTH_UPDATE_FAILED" });
+    const saved = await rpc(env, "thimar_v2_profile_username_set", { p_username: username }, verified.token);
+    if (saved.error) return json2(409, { error: saved.error });
+    return json2(200, { ok: true, username });
+  }
   return json2(404, { error: "NOT_FOUND" });
 }
 

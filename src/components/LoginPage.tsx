@@ -3,8 +3,9 @@ import { findAccountByUsername, login, startGuestSession, type Account } from ".
 import {
   beginOAuth,
   exchangeLegacySession,
-  signInStudent,
   signInWithEmail,
+  signInWithUsername,
+  signUpWithEmail,
 } from "../lib/accountsV2";
 import { requestPasswordReset, resetPasswordWithDevice } from "../lib/cloud";
 import { loadSettings, resolveLanguage } from "../lib/appStore";
@@ -26,9 +27,7 @@ export default function LoginPage({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
-  const [error, setError] = useState(
-    initialError ? "تعذّر إكمال تسجيل الدخول عبر المزوّد. أعد المحاولة." : "",
-  );
+  const [error, setError] = useState(initialError ? oauthErrorText(initialError) : "");
   const [busy, setBusy] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetUsername, setResetUsername] = useState("");
@@ -38,9 +37,10 @@ export default function LoginPage({
   const [resetMessage, setResetMessage] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
   const [v2Open, setV2Open] = useState(false);
-  const [v2Mode, setV2Mode] = useState<"email" | "student">("email");
+  const [v2Mode, setV2Mode] = useState<"email" | "signup" | "username">("email");
   const [v2Email, setV2Email] = useState("");
   const [v2Password, setV2Password] = useState("");
+  const [v2FullName, setV2FullName] = useState("");
   const [v2Student, setV2Student] = useState("");
   const [v2Message, setV2Message] = useState("");
   const [v2Busy, setV2Busy] = useState(false);
@@ -103,7 +103,11 @@ export default function LoginPage({
     setV2Busy(true);
     setV2Message("");
     try {
-      await action();
+      const outcome = await action();
+      if (outcome === "CONFIRM_EMAIL") {
+        setV2Message("تم إنشاء الحساب. أكّد الرابط الذي وصل بريدك ثم سجّل الدخول.");
+        return;
+      }
       const bridged = await exchangeLegacySession();
       if (!bridged) throw new Error("SESSION_FAILED");
       onLoggedIn(bridged.account);
@@ -353,20 +357,27 @@ type="submit"
         <div className="modal-backdrop" onClick={() => setV2Open(false)}>
           <div className="modal" onClick={(event) => event.stopPropagation()}>
             <h3>الدخول إلى ثمار</h3>
-            <div style={{ display: "flex", gap: 6, marginBottom: 12 }}>
+            <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
               <button
                 type="button"
                 className={v2Mode === "email" ? "primary-button" : "ghost-button"}
                 onClick={() => { setV2Mode("email"); setV2Message(""); }}
               >
-                بريد إلكتروني
+                دخول بالبريد
               </button>
               <button
                 type="button"
-                className={v2Mode === "student" ? "primary-button" : "ghost-button"}
-                onClick={() => { setV2Mode("student"); setV2Message(""); }}
+                className={v2Mode === "signup" ? "primary-button" : "ghost-button"}
+                onClick={() => { setV2Mode("signup"); setV2Message(""); }}
               >
-                طالب باسم المستخدم
+                حساب جديد
+              </button>
+              <button
+                type="button"
+                className={v2Mode === "username" ? "primary-button" : "ghost-button"}
+                onClick={() => { setV2Mode("username"); setV2Message(""); }}
+              >
+                اسم المستخدم
               </button>
             </div>
 
@@ -392,6 +403,44 @@ type="submit"
                 </label>
                 <button type="submit" className="primary-button" disabled={v2Busy}>دخول</button>
               </form>
+            ) : v2Mode === "signup" ? (
+              <form
+                className="stack"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (v2FullName.trim().length < 3) {
+                    setV2Message("اكتب اسمك الكامل ليظهر في أعلى التطبيق.");
+                    return;
+                  }
+                  if (!v2Email.trim() || v2Password.length < 8) {
+                    setV2Message("أدخل البريد وكلمة مرور 8 أحرف على الأقل.");
+                    return;
+                  }
+                  void finishV2(async () => {
+                    const result = await signUpWithEmail(v2Email, v2Password, v2FullName);
+                    return result.needsConfirmation ? "CONFIRM_EMAIL" : undefined;
+                  });
+                }}
+              >
+                <label>
+                  <span>الاسم الكامل</span>
+                  <input
+                    autoComplete="name"
+                    value={v2FullName}
+                    onChange={(event) => setV2FullName(event.target.value)}
+                    placeholder="مثال: عبد الله محمد"
+                  />
+                </label>
+                <label>
+                  <span>البريد الإلكتروني</span>
+                  <input type="email" autoComplete="email" value={v2Email} onChange={(event) => setV2Email(event.target.value)} />
+                </label>
+                <label>
+                  <span>كلمة المرور</span>
+                  <input type="password" autoComplete="new-password" value={v2Password} onChange={(event) => setV2Password(event.target.value)} />
+                </label>
+                <button type="submit" className="primary-button" disabled={v2Busy}>إنشاء الحساب والدخول</button>
+              </form>
             ) : (
               <form
                 className="stack"
@@ -401,7 +450,7 @@ type="submit"
                     setV2Message("أدخل اسم المستخدم وكلمة المرور.");
                     return;
                   }
-                  void finishV2(() => signInStudent(v2Student, v2Password));
+                  void finishV2(() => signInWithUsername(v2Student, v2Password));
                 }}
               >
                 <label>
@@ -412,14 +461,15 @@ type="submit"
                   <span>كلمة المرور</span>
                   <input type="password" autoComplete="current-password" value={v2Password} onChange={(event) => setV2Password(event.target.value)} />
                 </label>
-                <button type="submit" className="primary-button" disabled={v2Busy}>دخول الطالب</button>
+                <button type="submit" className="primary-button" disabled={v2Busy}>دخول</button>
               </form>
             )}
 
             {v2Message ? <p className="muted">{v2Message}</p> : null}
 
             <p className="muted" style={{ marginTop: 10 }}>
-              الدخول مباشر ولا يحتاج إنشاء حساب. يمكنك أيضًا استخدام الدائرة الرابعة للدخول كزائر.
+              الدخول مباشر بجوجل أو فيسبوك أو البريد. لا تحتاج اختيار صفة عند التسجيل؛ تُرقّى
+              حسابك إلى معلم أو ولي أمر من الإعدادات بعد موافقة المسؤول. الدائرة الرابعة للدخول كزائر.
             </p>
           </div>
         </div>
@@ -486,12 +536,29 @@ type="submit"
   );
 }
 
+function oauthErrorText(raw: string): string {
+  const value = String(raw || "");
+  if (/access_denied|denied/i.test(value)) {
+    return "تم إلغاء تسجيل الدخول من مزوّد الهوية. أعد المحاولة واختر حسابك.";
+  }
+  if (/provider is not enabled/i.test(value)) {
+    return "هذه الوسيلة غير مفعّلة في إعدادات المشروع بعد.";
+  }
+  if (/invalid request|redirect/i.test(value)) {
+    return "رابط العودة غير مسجّل لدى المزوّد. أعد المحاولة أو استخدم البريد الإلكتروني.";
+  }
+  return "تعذّر إكمال تسجيل الدخول عبر المزوّد. أعد المحاولة أو استخدم البريد الإلكتروني.";
+}
+
 function v2Error(cause: unknown): string {
   const raw = cause instanceof Error ? cause.message : String(cause);
   if (raw === "CONFIRM_EMAIL") return "تم إنشاء الحساب. افتح بريدك وأكد الرابط ثم سجّل الدخول.";
   if (raw === "RESET_SENT") return "إن كان البريد مسجلًا فسيصلك رابط استعادة كلمة المرور.";
   const map: Record<string, string> = {
     INVALID_CREDENTIALS: "اسم المستخدم أو كلمة المرور غير صحيحة.",
+    USERNAME_TAKEN: "اسم المستخدم مستخدم بالفعل — اختر اسمًا آخر.",
+    WEAK_PASSWORD: "كلمة المرور قصيرة؛ استخدم 8 أحرف على الأقل.",
+    AUTH_UPDATE_FAILED: "تعذّر حفظ كلمة المرور. أعد المحاولة.",
     TOO_MANY_ATTEMPTS: "محاولات كثيرة. انتظر ربع ساعة ثم أعد المحاولة.",
     UNAUTHENTICATED: "تحتاج تسجيل الدخول أولًا.",
     SESSION_FAILED: "تعذّر إتمام الجلسة. أعد المحاولة.",
