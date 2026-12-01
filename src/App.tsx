@@ -10,7 +10,7 @@ import { completeSupabaseSignIn, restoreRememberedAccount, signOut, type Account
 import { cloud } from "./lib/cloud";
 import { loadSessionToken, startSessionKeepAlive } from "./lib/sessionStore";
 import { preloadMushaf } from "./lib/mushafPreload";
-import { celebrate, celebrateOnce } from "./lib/celebrate";
+import { celebrateOnce } from "./lib/celebrate";
 import { pullCloud, startCloudSync } from "./lib/cloud";
 import { requestAppPermissions } from "./lib/notify";
 import UpdatePrompt from "./components/UpdatePrompt";
