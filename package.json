@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "gateway": "python3 scripts/gateway.py",
     "gateway:smoke": "python3 scripts/gateway_smoke.py",
+    "browserless:smoke": "node scripts/browserless-smoke.mjs",
     "test:remember-device": "node --test scripts/test-remember-device.mjs",
     "typecheck": "tsc --noEmit",
     "test:offline-cache": "node --test tests/offline-cache.test.mjs",
@@ -38,6 +39,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "4.3.4",
+    "playwright-core": "1.65.1",
     "typescript": "^5.6.3",
     "vite": "6.4.6"
   },

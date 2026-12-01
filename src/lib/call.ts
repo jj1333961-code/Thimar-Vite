@@ -53,7 +53,8 @@ async function fetchTurnCredentials(endpoint: string, token: string): Promise<Tu
       method: "GET",
       headers: {
         apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${token}`,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        "X-Session-Token": token,
       },
       cache: "no-store",
       signal: controller.signal,
@@ -305,9 +306,10 @@ export async function callServer(action: string, payload: Record<string, unknown
     const headers: Record<string, string> = {
       "Content-Type": "application/json",
       apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
     };
-    /* الهوية تُرسل كرمز جلسة موقّع فقط؛ لا نجعل مفتاح anon بديلًا عنها. */
-    if (token) headers.Authorization = `Bearer ${token}`;
+    /* رمز الجلسة يُرسل في X-Session-Token (متوافق مع Supabase Gateway). */
+    if (token) headers["X-Session-Token"] = token;
     const response = await fetch(`${SUPABASE_URL}/functions/v1/thimar-calls`, {
       method: "POST",
       headers,

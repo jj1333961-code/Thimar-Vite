@@ -14,7 +14,7 @@
 // الأسرار تبقى في أسرار الدالة على Supabase ولا تُرفع إلى المستودع.
 
 import { bearerToken, verifySessionToken } from "../_shared/session.ts";
-import { clampTtl, mintTurnCredentials } from "../_shared/turn.ts";
+import { clampTtl } from "../_shared/turn.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://thimar.freebuff.page",
@@ -22,13 +22,17 @@ const ALLOWED_ORIGINS = new Set([
   "http://localhost:5173",
 ]);
 
+/*
+ * المزوّد الوحيد للمكالمات هو Metered (Open Relay). أُزيل ExpressTURN من هذا
+ * الملف: اعتماده الثابت انتهى/رُفض (401) فبقي مسارًا فاشلًا يستهلك محاولات ICE.
+ */
 const DEFAULT_TURN_URLS = [
-  "turn:relay1.expressturn.com:3478?transport=udp",
-  "turn:relay1.expressturn.com:3478?transport=tcp",
-  "turns:relay1.expressturn.com:443?transport=tcp",
+  "turn:global.relay.metered.ca:80",
+  "turn:global.relay.metered.ca:443",
+  "turns:global.relay.metered.ca:443",
 ];
 
-const DEFAULT_STUN_URLS = ["stun:stun.expressturn.com:3478"];
+const DEFAULT_STUN_URLS = ["stun:stun.relay.metered.ca:80"];
 
 type EnvReader = (name: string) => string;
 
@@ -76,7 +80,7 @@ export async function handleTurnRequest(request: Request, env: EnvReader): Promi
       status: 204,
       headers: {
         ...headers,
-        "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+        "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-session-token",
         "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
         "Access-Control-Max-Age": "86400",
       },
@@ -104,31 +108,77 @@ export async function handleTurnRequest(request: Request, env: EnvReader): Promi
     });
   }
 
-  // بلا مفتاح مشترك لا يوجد مسار آمن: لا نُعيد بيانات اعتماد دائمة أبدًا.
-  const turnSecret = (env("EXPRESSTURN_SECRET") ?? "").trim();
-  if (!turnSecret) return json(503, { error: "TURN_NOT_CONFIGURED" }, headers);
+  const ttl = clampTtl(env("TURN_TTL_SECONDS") ?? env("METERED_TTL_SECONDS"));
+  const stunUrls = list(env("METERED_STUN_URLS") ?? "", DEFAULT_STUN_URLS);
+  const meteredUrls = list(env("METERED_OPENRELAY_URLS") ?? "", DEFAULT_TURN_URLS);
 
-  const ttl = clampTtl(env("EXPRESSTURN_TTL_SECONDS"));
-  const { username, credential, expiresAt } = await mintTurnCredentials({
-    secret: turnSecret,
-    userId: claims.sub,
-    ttlSeconds: ttl,
-  });
+  /*
+   * نُعيد STUN واعتماد Metered واحدًا. الاعتماد هو الوحيد الذي يمرّ عبر المُرحّل،
+   * فلا تُضاف بيانات مزوّد ثانٍ تفشل دائمًا فتُبطئ جمع المرشحات.
+   */
+  const iceServers: Array<{ urls: string | string[]; username?: string; credential?: string }> =
+    stunUrls.map((urls) => ({ urls }));
+  const modes: string[] = ["stun"];
+  const expiresAt = Math.floor(Date.now() / 1000) + ttl;
 
-  const turnUrls = list(env("EXPRESSTURN_URLS") ?? "", DEFAULT_TURN_URLS);
-  const stunUrls = list(env("EXPRESSTURN_STUN_URLS") ?? "", DEFAULT_STUN_URLS);
+  /*
+   * Metered: الأفضل توليد اعتماد قصير العمر عبر REST API بدل الاعتماد الثابت
+   * (الثابت ينتهي/يُسحب بلا إنذار، وهو ما أوقف relay سابقًا). يُستخدم المسار
+   * فقط عند ضبط METERED_OPENRELAY_API_KEY + اسم التطبيق؛ وإلا نرجع للثابت.
+   */
+  const meteredApiKey = (env("METERED_OPENRELAY_API_KEY") ?? "").trim();
+  const meteredAppName = (env("METERED_OPENRELAY_APP_NAME") ?? env("METERED_OPENRELAY_DOMAIN") ?? "").trim();
+  const meteredApiUrl = (env("METERED_TURN_CREDENTIALS_URL") ?? "").trim();
+  let meteredMinted = false;
+  if (meteredApiUrl || (meteredApiKey && meteredAppName)) {
+    try {
+      const url = meteredApiUrl ||
+        `https://${meteredAppName}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(meteredApiKey)}`;
+      const response = await fetch(url, { headers: { accept: "application/json" } });
+      if (response.ok) {
+        const payload: unknown = await response.json();
+        const list = Array.isArray(payload)
+          ? payload
+          : Array.isArray((payload as { iceServers?: unknown }).iceServers)
+            ? (payload as { iceServers: unknown[] }).iceServers
+            : [];
+        for (const entry of list as Array<{ urls?: string | string[]; username?: string; credential?: string }>) {
+          if (!entry?.urls || !entry.username || !entry.credential) continue;
+          const urls = (Array.isArray(entry.urls) ? entry.urls : [entry.urls]).filter((item) => /^turns?:/i.test(item));
+          if (!urls.length) continue;
+          iceServers.push({ urls, username: entry.username, credential: entry.credential });
+          meteredMinted = true;
+        }
+        if (meteredMinted) modes.push("metered-api");
+      }
+    } catch {
+      /* شبكة/مزوّد غير متاح: نكمل بالاعتماد الثابت إن وُجد. */
+    }
+  }
+
+  if (!meteredMinted) {
+    const meteredUser = (env("METERED_OPENRELAY_USERNAME") ?? "").trim();
+    const meteredCredential = (env("METERED_OPENRELAY_CREDENTIAL") ?? "").trim();
+    if (meteredUser && meteredCredential) {
+      iceServers.push({ urls: meteredUrls, username: meteredUser, credential: meteredCredential });
+      modes.push("metered-static");
+    }
+  }
+
+  if (iceServers.length === stunUrls.length) {
+    return json(503, { error: "TURN_NOT_CONFIGURED" }, headers);
+  }
+
 
   return json(
     200,
     {
-      iceServers: [
-        ...stunUrls.map((urls) => ({ urls })),
-        { urls: turnUrls, username, credential },
-      ],
+      iceServers,
       iceTransportPolicy: "all",
       ttl,
+      turnMode: modes.join("+"),
       expiresAt: new Date(expiresAt * 1000).toISOString(),
-      providers: ["stun", "expressturn"],
+      providers: modes,
       generatedAt: new Date().toISOString(),
     },
     headers,

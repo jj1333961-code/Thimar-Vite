@@ -5,6 +5,7 @@ import { TranslationLayer } from "./lib/autoTranslate";
 import { enableBackgroundNotifications } from "./lib/notify";
 import { pullCloud } from "./lib/cloud";
 import { installErrorMonitoring, setErrorContext } from "./lib/monitoring";
+import { applyLanguage, applyTheme, loadSettings } from "./lib/appStore";
 import "./styles.css";
 import "./styles-v2.css";
 import "./styles-v3.css";
@@ -12,6 +13,21 @@ import "./thimar-redesign.css";
 
 /* مراقبة أخطاء الإنتاج: مستمعات عامة + سياق الحساب عند الدخول. */
 installErrorMonitoring();
+
+/* تطبيق المظهر واللغة فور الإقلاع ومتابعة تغييرات النظام في الوضع التلقائي. */
+applyTheme(loadSettings());
+applyLanguage(loadSettings());
+if (typeof window !== "undefined" && window.matchMedia) {
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => {
+    if (loadSettings().theme === "auto") applyTheme(loadSettings());
+  });
+}
+window.addEventListener("languagechange", () => {
+  if (loadSettings().language === "auto") {
+    applyLanguage(loadSettings());
+    window.dispatchEvent(new CustomEvent("thimar:settings"));
+  }
+});
 window.addEventListener("thimar:signed-in", ((event: Event) => {
   const detail = (event as CustomEvent<{ accountId?: string; role?: string }>).detail;
   if (detail) setErrorContext({ accountId: detail.accountId, role: detail.role });

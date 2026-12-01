@@ -5,7 +5,7 @@ import {
   getCoordinates,
   type PrayerData,
 } from "../../lib/islamic";
-import type { Settings } from "../../lib/appStore";
+import { resolveLanguage, type Settings } from "../../lib/appStore";
 import { sharePrayerCard } from "../../lib/prayerCard";
 
 const PRAYER_LABELS: Array<{ key: keyof PrayerData["timings"]; name: string }> = [
@@ -17,12 +17,12 @@ const PRAYER_LABELS: Array<{ key: keyof PrayerData["timings"]; name: string }> =
   { key: "Isha", name: "العشاء" },
 ];
 
-function countdownLabel(minutesLeft: number): string {
-  if (minutesLeft <= 0) return "حان وقت الصلاة";
+function countdownLabel(minutesLeft: number, lang: "ar" | "en"): string {
+  if (minutesLeft <= 0) return lang === "ar" ? "حان وقت الصلاة" : "Prayer time";
   const hours = Math.floor(minutesLeft / 60);
   const minutes = minutesLeft % 60;
-  if (hours > 0) return `${hours} س ${minutes} د`;
-  return `${minutes} دقيقة`;
+  if (hours > 0) return lang === "ar" ? `${hours} س ${minutes} د` : `${hours}h ${minutes}m`;
+  return lang === "ar" ? `${minutes} دقيقة` : `${minutes} min`;
 }
 
 export default function PrayerHero({
@@ -233,6 +233,7 @@ export default function PrayerHero({
   }, []);
 
   const remaining = data ? Math.max(0, Math.round((data.nextAt.getTime() - now) / 60000)) : 0;
+  const lang = resolveLanguage(settings.language);
 
   return (
     <section className={`prayer-hero${data && remaining <= 0 ? " is-due" : ""}`} id="prayer-hero">
@@ -255,7 +256,7 @@ export default function PrayerHero({
             <div className="prayer-next-big">
               <span>الصلاة القادمة</span>
               <strong>{data.nextName}</strong>
-              <div className="prayer-countdown">{countdownLabel(remaining)}</div>
+              <div className="prayer-countdown">{countdownLabel(remaining, lang)}</div>
             </div>
             <div className="prayer-times-row">
               {PRAYER_LABELS.map((item) => (

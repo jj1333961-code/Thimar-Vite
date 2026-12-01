@@ -24,6 +24,48 @@ const REFRESH_GRACE_SECONDS = 30 * 24 * 60 * 60;
  */
 const ROTATED_REFRESH_GRACE_SECONDS = 60 * 60;
 
+/*
+ * حدّ محاولات الدخول: كانت الدالة تتحقق من كلمة المرور بلا أي حدّ، فيمكن
+ * تجاوز حدّ قاعدة البيانات (10 محاولات/15 دقيقة) بنداء الدالة مباشرة بمفتاح
+ * anon العام. العدّاد يُخزَّن في الجدول نفسه (thimar_auth_rate_limits) لأن
+ * نسخ الدالة تعمل في عدة حالات تشغيل ولا يشترك بينها أي ذاكرة، فيبقى الحدّ
+ * واحدًا للطريقين: الدالة و`thimar_api_login`.
+ */
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const LOGIN_MAX_FAILURES = 10;
+
+async function loginIsLimited(
+  supabase: ReturnType<typeof createClient>,
+  key: string,
+): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.rpc("thimar_rate_hit", {
+      p_key: key,
+      p_limit: LOGIN_MAX_FAILURES,
+    });
+    if (error) return false;
+    return data === false;
+  } catch {
+    return false;
+  }
+}
+
+async function noteLoginFailure(supabase: ReturnType<typeof createClient>, key: string): Promise<void> {
+  try {
+    await supabase.rpc("thimar_rate_fail", { p_key: key });
+  } catch {
+    /* أفضل جهد: تعذّر العدّ لا يمنع الردّ الصحيح */
+  }
+}
+
+async function clearLoginFailures(supabase: ReturnType<typeof createClient>, key: string): Promise<void> {
+  try {
+    await supabase.from("thimar_auth_rate_limits").delete().eq("key", key);
+  } catch {
+    /* ignore */
+  }
+}
+
 const SESSION_ALLOWED_ORIGINS = new Set([
   "https://thimar.freebuff.page",
   "http://localhost:3000",
@@ -361,12 +403,21 @@ Deno.serve(async (request) => {
       return new Response(JSON.stringify({ error: "MISSING_CREDENTIALS" }), { status: 400, headers });
     }
 
+    const loginKey = `login:${username.toLowerCase()}`;
+    if (await loginIsLimited(supabase, loginKey)) {
+      return new Response(
+        JSON.stringify({ error: "TOO_MANY_ATTEMPTS", retryAfter: Math.floor(LOGIN_WINDOW_MS / 1000) }),
+        { status: 429, headers: { ...headers, "Retry-After": String(Math.floor(LOGIN_WINDOW_MS / 1000)) } },
+      );
+    }
+
     const { data: row, error } = await supabase
       .from("thimar_accounts")
       .select("id,username,password_hash,password_salt,password_algo,status,banned")
       .eq("username", username)
       .maybeSingle();
     if (error || !row) {
+      await noteLoginFailure(supabase, loginKey);
       return new Response(JSON.stringify({ error: "INVALID_CREDENTIALS" }), { status: 401, headers });
     }
     if (row.banned || row.status !== "active") {
@@ -377,8 +428,10 @@ Deno.serve(async (request) => {
     const hash = String(row.password_hash ?? "");
     const algo = String(row.password_algo ?? "sha256");
     if (!hash || !(await verifyPassword(password, hash, salt, algo))) {
+      await noteLoginFailure(supabase, loginKey);
       return new Response(JSON.stringify({ error: "INVALID_CREDENTIALS" }), { status: 401, headers });
     }
+    await clearLoginFailures(supabase, loginKey);
 
     const jti = crypto.randomUUID();
     const issued = await issueToken(signingSecret, row.id, jti, TTL_SECONDS);

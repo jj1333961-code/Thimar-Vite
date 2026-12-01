@@ -1,4 +1,4 @@
-// اختبارات وحدة لدالة thimar-turn بعد نقلها إلى بيانات اعتماد قصيرة العمر.
+// اختبارات وحدة لدالة thimar-turn: Metered وحده مزوّد TURN للمكالمات.
 // تُشغَّل بـ: node --test tests/turn-credentials.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -7,7 +7,8 @@ import { handleTurnRequest } from "../supabase/functions/thimar-turn/index.ts";
 import { clampTtl, mintTurnCredentials, sanitizeTurnUser } from "../supabase/functions/_shared/turn.ts";
 
 const SESSION_SECRET = "test-session-secret-not-real";
-const TURN_SECRET = "test-turn-shared-secret-not-real";
+const METERED_USER = "metered-static-user";
+const METERED_CREDENTIAL = "metered-static-credential";
 const ORIGIN = "https://thimar.freebuff.page";
 
 const encoder = new TextEncoder();
@@ -31,8 +32,9 @@ async function sessionToken({ sub = "user-a", scope = "session", expOffset = 600
 function makeEnv(overrides = {}) {
   const values = {
     SESSION_SIGNING_SECRET: SESSION_SECRET,
-    EXPRESSTURN_SECRET: TURN_SECRET,
-    EXPRESSTURN_TTL_SECONDS: "3600",
+    METERED_OPENRELAY_USERNAME: METERED_USER,
+    METERED_OPENRELAY_CREDENTIAL: METERED_CREDENTIAL,
+    TURN_TTL_SECONDS: "3600",
     ...overrides,
   };
   return (name) => values[name] ?? "";
@@ -44,12 +46,10 @@ function turnRequest({ token, origin = ORIGIN, search = "" } = {}) {
   return new Request(`https://example.supabase.co/functions/v1/thimar-turn${search}`, { method: "GET", headers });
 }
 
-async function expectHmac(secret, username, credential) {
-  const { credential: expected } = await mintTurnCredentials({ secret, userId: "probe", ttlSeconds: 300 });
-  assert.equal(typeof expected, "string");
-  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), { name: "HMAC", hash: "SHA-1" }, false, ["sign"]);
-  const digest = await crypto.subtle.sign("HMAC", key, encoder.encode(username));
-  assert.equal(credential, Buffer.from(new Uint8Array(digest)).toString("base64"));
+function turnEntry(servers) {
+  return servers.find((server) =>
+    (Array.isArray(server.urls) ? server.urls : [server.urls]).some((url) => url.startsWith("turn:") || url.startsWith("turns:")),
+  );
 }
 
 test("بلا رمز جلسة: 401 ولا تُعاد أي بيانات اعتماد", async () => {
@@ -78,45 +78,48 @@ test("رمز بنطاق غير session (مثل scope=admin) مرفوض", async (
   assert.equal((await handleTurnRequest(turnRequest({ token }), makeEnv())).status, 401);
 });
 
-test("جلسة صالحة: بيانات اعتماد قصيرة العمر مرتبطة بهوية المستخدم", async () => {
+test("جلسة صالحة: STUN + اعتماد Metered الثابت فقط", async () => {
   const token = await sessionToken({ sub: "user-42" });
   const res = await handleTurnRequest(turnRequest({ token }), makeEnv());
   assert.equal(res.status, 200);
   const body = await res.json();
 
-  assert.equal(body.providers.includes("expressturn"), true);
-  const relay = body.iceServers.find((server) =>
-    (Array.isArray(server.urls) ? server.urls : [server.urls]).some((url) => url.startsWith("turn:") || url.startsWith("turns:")),
-  );
-  assert.ok(relay, "يجب أن تُعاد بيانات مُرحّل TURN");
-  assert.ok(relay.username.startsWith(""), "username موجود");
-
-  const [expiryRaw, user] = relay.username.split(":");
-  const expiry = Number(expiryRaw);
-  assert.equal(user, "user-42");
-  assert.ok(Number.isFinite(expiry));
-  const now = Math.floor(Date.now() / 1000);
-  assert.ok(expiry > now, "تاريخ الانتهاء في المستقبل");
-  assert.ok(expiry - now <= 3600 + 5, "TTL لا يتجاوز المسموح");
+  assert.deepEqual(body.providers, ["stun", "metered-static"]);
+  assert.equal(body.turnMode, "stun+metered-static");
   assert.equal(body.ttl, 3600);
-  await expectHmac(TURN_SECRET, relay.username, relay.credential);
+
+  const relay = turnEntry(body.iceServers);
+  assert.ok(relay, "يجب أن تُعاد بيانات مُرحّل TURN");
+  assert.equal(relay.username, METERED_USER);
+  assert.equal(relay.credential, METERED_CREDENTIAL);
+
+  const stun = body.iceServers.find((server) => String(server.urls).startsWith("stun:"));
+  assert.equal(stun.urls, "stun:stun.relay.metered.ca:80");
+
+  const urls = Array.isArray(relay.urls) ? relay.urls : [relay.urls];
+  assert.equal(urls.every((url) => url.includes("metered.ca")), true, "لا مزوّد غير Metered");
+
+  const expiresIn = Date.parse(body.expiresAt) / 1000 - Date.now() / 1000;
+  assert.ok(expiresIn > 3500 && expiresIn <= 3600, "expiresAt يطابق TTL المضبوط");
 });
 
-test("لا يُسرَّب المفتاح المشترك ولا بيانات دائمة في الاستجابة", async () => {
-  const token = await sessionToken();
-  const res = await handleTurnRequest(turnRequest({ token }), makeEnv({ EXPRESSTURN_USERNAME: "static-user", EXPRESSTURN_CREDENTIAL: "static-pass" }));
-  const text = await res.text();
-  assert.equal(text.includes(TURN_SECRET), false);
-  assert.equal(text.includes("static-user"), false);
-  assert.equal(text.includes("static-pass"), false);
-  assert.equal(text.includes("static"), false);
-});
-
-test("بلا مفتاح مشترك: 503 صريح لا احتياطي دائم", async () => {
+test("لا يُسرَّب مفتاح Metered API في الاستجابة", async () => {
   const token = await sessionToken();
   const res = await handleTurnRequest(
     turnRequest({ token }),
-    makeEnv({ EXPRESSTURN_SECRET: "", EXPRESSTURN_USERNAME: "static-user", EXPRESSTURN_CREDENTIAL: "static-pass" }),
+    makeEnv({ METERED_OPENRELAY_API_KEY: "metered-api-key-not-real", METERED_OPENRELAY_APP_NAME: "thimar" }),
+  );
+  const text = await res.text();
+  assert.equal(text.includes("metered-api-key-not-real"), false);
+  // لا شبكة في الاختبار: يفشل جلب الاعتماد الجديد ويرجع للثابت المضبوط.
+  assert.equal(text.includes(METERED_CREDENTIAL), true);
+});
+
+test("بلا أي اعتماد Metered: 503 صريح", async () => {
+  const token = await sessionToken();
+  const res = await handleTurnRequest(
+    turnRequest({ token }),
+    makeEnv({ METERED_OPENRELAY_USERNAME: "", METERED_OPENRELAY_CREDENTIAL: "" }),
   );
   assert.equal(res.status, 503);
   assert.equal((await res.json()).error, "TURN_NOT_CONFIGURED");

@@ -106,3 +106,38 @@ if (team.type === "choice") {
 ```
 
 المفتاح من <https://console.nace.ai>، ودليل Drex: <https://console.nace.ai/docs/drex/quickstart>.
+
+## أتمتة QA عبر متصفحات Browserless
+
+`scripts/browserless-smoke.mjs` يشغّل تدفّق Playwright على متصفح مُدار لدى
+Browserless بدلًا من تشغيل Chromium محليًا، عبر CDP:
+
+```
+Playwright (playwright-core) → wss://production-sfo.browserless.io?token=… → متصفح Browserless
+```
+
+- `BROWSERLESS_TOKEN` في `.env` (أو في بيئة التشغيل) — التوكن من
+  <https://browserless.io/account/>. يُقرأ على جهاز التشغيل فقط، ولا يُطبع في السجلات
+  (يُستبدل بـ `***` في أي رسالة خطأ)، ولا يدخل حزمة التطبيق.
+- `BROWSERLESS_ENDPOINT` — اختياري لاختيار منطقة أخرى، مثل
+  `wss://production-lon.browserless.io`.
+- الفحص الافتراضي يفتح صفحة عامة (`https://example.com/`)، ويمكن تمرير صفحة أخرى:
+
+```bash
+npm run browserless:smoke
+npm run browserless:smoke -- --url https://thimar.freebuff.page/
+```
+
+لإعادة استخدام الاتصال داخل تدفّقات أخرى:
+
+```js
+import { connectBrowserless } from "./scripts/browserless-smoke.mjs";
+
+const { browser, endpoint } = await connectBrowserless();
+const page = await (await browser.newContext()).newPage();
+await page.goto("https://thimar.freebuff.page/");
+await browser.close();
+```
+
+بدون `BROWSERLESS_TOKEN` يفشل الأمر برسالة واضحة بدل الاتصال بمتصفح محلي،
+وباقي اختبارات المشروع وبناء التطبيق لا تتأثر بهذا الإعداد.

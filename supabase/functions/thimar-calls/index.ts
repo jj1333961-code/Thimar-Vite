@@ -122,7 +122,7 @@ Deno.serve(async (request) => {
     "Content-Type": "application/json",
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version",
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-supabase-api-version, x-session-token",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
@@ -143,9 +143,12 @@ Deno.serve(async (request) => {
       /* بلا سر مستقل لا يمكن التحقق من أي هوية: فشل مُغلق، لا رجوع لمفتاح الخدمة. */
       return new Response(JSON.stringify({ error: "SERVER_MISCONFIGURED" }), { status: 503, headers });
     }
+    const fromSessionHeader = (request.headers.get("X-Session-Token") ?? "").trim();
     const authHeader = request.headers.get("Authorization") ?? "";
     const bearerMatch = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
-    const bearer = bearerMatch ? bearerMatch[1].trim() : "";
+    const bearerCandidate = bearerMatch ? bearerMatch[1].trim() : "";
+    /* نفضّل X-Session-Token (رمز جلسة مخصص) ونتجنّب اعتبار مفتاح anon JWT. */
+    const bearer = fromSessionHeader || (bearerCandidate.split(".").length === 3 ? bearerCandidate : "");
     if (!bearer) return new Response(JSON.stringify({ error: "SESSION_REQUIRED" }), { status: 401, headers });
 
     const claims = await verifySessionToken(bearer, signingSecret);

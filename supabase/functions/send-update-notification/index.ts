@@ -69,15 +69,64 @@ function json(status: number, payload: unknown, headers: Record<string, string>)
   return new Response(JSON.stringify(payload), { status, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
 
+/** دور JWT إن كان الرمز JWT صالح الشكل (للسماح بمفتاح service_role الإداري). */
+function jwtRole(token: string): string {
+  try {
+    const part = token.split(".")[1];
+    if (!part) return "";
+    const padded = part.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((part.length + 3) % 4);
+    const payload = JSON.parse(atob(padded));
+    return typeof payload?.role === "string" ? payload.role : "";
+  } catch {
+    return "";
+  }
+}
+
 function authorized(request: Request): boolean {
   const expected = (Deno.env.get("THIMAR_PUSH_SECRET") ?? "").trim();
   if (!expected) return false;
+  /* السر يُرسل في X-Push-Secret كي تمرّ البوابة عبر Authorization (مفتاح anon).
+   * ندعم Authorization Bearer كمسار توافق للطلبات القديمة. */
+  const direct = (request.headers.get("X-Push-Secret") ?? "").trim();
   const header = request.headers.get("Authorization") ?? "";
-  const token = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  const authToken = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
+  /* مفتاح service_role إداري (يُستخدم من الخادم/الاختبار) يمرّ من البوابة. */
+  if (jwtRole(authToken) === "service_role") return true;
+  const token = direct || authToken;
   if (!token || token.length !== expected.length) return false;
   let diff = 0;
   for (let i = 0; i < token.length; i += 1) diff |= token.charCodeAt(i) ^ expected.charCodeAt(i);
   return diff === 0;
+}
+
+/**
+ * رمز حملة التحديث المخصّص لـCI: قيمة عشوائية لا تُخزَّن إلا كـSHA-256 في
+ * `thimar_push_config.update_token_hash`، وتصل من GitHub في ترويسة Authorization
+ * (Bearer). لا يحتاج إلى معرفة أو تدوير السر المشترك، فلا يتأثر إرسال المكالمات
+ * ولا مسار الموقع.
+ */
+async function updateTokenAuthorized(request: Request, supabase: any): Promise<boolean> {
+  const header = request.headers.get("Authorization") ?? "";
+  const provided = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim().toLowerCase() : "";
+  if (!/^[a-f0-9]{64}$/.test(provided)) return false;
+  try {
+    const { data } = await supabase
+      .from("thimar_push_config")
+      .select("update_token_hash")
+      .eq("id", true)
+      .maybeSingle();
+    const expected = String(data?.update_token_hash ?? "").trim().toLowerCase();
+    if (!/^[a-f0-9]{64}$/.test(expected)) return false;
+    const digest = [...new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(provided)))]
+      .map((byte) => byte.toString(16).padStart(2, "0"))
+      .join("");
+    if (digest.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < digest.length; i += 1) diff |= digest.charCodeAt(i) ^ expected.charCodeAt(i);
+    return diff === 0;
+  } catch {
+    return false;
+  }
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -119,7 +168,14 @@ Deno.serve(async (request) => {
   const headers = corsHeaders(request);
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" }, headers);
-  if (!authorized(request)) return json(401, { error: "UNAUTHORIZED" }, headers);
+  /* فشل مُغلق مع تمييز واضح: السر غير مضبوط ≠ سر غير مطابق. لا تُطبع القيمة. */
+  if (!(Deno.env.get("THIMAR_PUSH_SECRET") ?? "").trim()) {
+    return json(501, { error: "THIMAR_PUSH_SECRET_MISSING" }, headers);
+  }
+  const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+  if (!authorized(request) && !(await updateTokenAuthorized(request, supabase))) {
+    return json(401, { error: "UNAUTHORIZED" }, headers);
+  }
 
   const rawAccount = Deno.env.get("FCM_SERVICE_ACCOUNT") ?? "";
   if (!rawAccount) return json(501, { error: "FCM_SERVICE_ACCOUNT_MISSING" }, headers);
@@ -134,7 +190,6 @@ Deno.serve(async (request) => {
     return json(409, { error: "INVALID_OR_UNPUBLISHED_RELEASE" }, headers);
   }
 
-  const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
   const versionCode = Number(metadata.versionCode);
   const campaignId = `release-${versionCode}`;
 

@@ -1,27 +1,31 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import AppShell from "./dashboard/AppShell";
-import HomePage from "./dashboard/HomePage";
-import MessagesPage from "./dashboard/MessagesPage";
-import NotificationsPage from "./dashboard/NotificationsPage";
-import HomeworkPage from "./dashboard/HomeworkPage";
-import ReportsPage from "./dashboard/ReportsPage";
-import ChildrenPage from "./dashboard/ChildrenPage";
-import GamesPage from "./dashboard/GamesPage";
-import OnlineChallenge from "./dashboard/OnlineChallenge";
-import SettingsPage from "./dashboard/SettingsPage";
-import RecitationCoach from "./dashboard/RecitationCoach";
-import FatwaPage from "./dashboard/FatwaPage";
-import AdhkarPage from "./dashboard/AdhkarPage";
-import TasbihPage from "./dashboard/TasbihPage";
-import Exam from "./Exam";
-import { HadithPage, QiblaPage, QuranPage, TafsirPage, TuhfaPage } from "./dashboard/StudyPages";
-import QuranReadingEntry from "./dashboard/QuranReadingEntry";
-import AdhanNotifier from "./dashboard/AdhanNotifier";
-import IncomingCallHost from "./dashboard/IncomingCallHost";
-import DailyReminder from "./dashboard/DailyReminder";
-import AdhanLogPage from "./dashboard/AdhanLogPage";
-import MemorizationPathPage from "./dashboard/MemorizationPathPage";
-import { applyTheme, childrenOfGuardian, loadChats, loadSettings, migrateLegacyGameProgress, recordLoginDay, unreadCount, type Settings } from "../lib/appStore";
+const HomePage = lazy(() => import("./dashboard/HomePage"));
+const MessagesPage = lazy(() => import("./dashboard/MessagesPage"));
+const NotificationsPage = lazy(() => import("./dashboard/NotificationsPage"));
+const HomeworkPage = lazy(() => import("./dashboard/HomeworkPage"));
+const ReportsPage = lazy(() => import("./dashboard/ReportsPage"));
+const ChildrenPage = lazy(() => import("./dashboard/ChildrenPage"));
+const GamesPage = lazy(() => import("./dashboard/GamesPage"));
+const OnlineChallenge = lazy(() => import("./dashboard/OnlineChallenge"));
+const SettingsPage = lazy(() => import("./dashboard/SettingsPage"));
+const RecitationCoach = lazy(() => import("./dashboard/RecitationCoach"));
+const FatwaPage = lazy(() => import("./dashboard/FatwaPage"));
+const AdhkarPage = lazy(() => import("./dashboard/AdhkarPage"));
+const TasbihPage = lazy(() => import("./dashboard/TasbihPage"));
+const Exam = lazy(() => import("./Exam"));
+const HadithPage = lazy(() => import("./dashboard/StudyPages").then((m) => ({ default: m.HadithPage })));
+const QiblaPage = lazy(() => import("./dashboard/StudyPages").then((m) => ({ default: m.QiblaPage })));
+const QuranPage = lazy(() => import("./dashboard/StudyPages").then((m) => ({ default: m.QuranPage })));
+const TafsirPage = lazy(() => import("./dashboard/StudyPages").then((m) => ({ default: m.TafsirPage })));
+const TuhfaPage = lazy(() => import("./dashboard/StudyPages").then((m) => ({ default: m.TuhfaPage })));
+const QuranReadingEntry = lazy(() => import("./dashboard/QuranReadingEntry"));
+const AdhanNotifier = lazy(() => import("./dashboard/AdhanNotifier"));
+const IncomingCallHost = lazy(() => import("./dashboard/IncomingCallHost"));
+const DailyReminder = lazy(() => import("./dashboard/DailyReminder"));
+const AdhanLogPage = lazy(() => import("./dashboard/AdhanLogPage"));
+const MemorizationPathPage = lazy(() => import("./dashboard/MemorizationPathPage"));
+import { applyLanguage, applyTheme, childrenOfGuardian, loadChats, loadSettings, migrateLegacyGameProgress, recordLoginDay, resolveLanguage, unreadCount, type LanguagePref } from "../lib/appStore";
 import { t } from "../lib/i18n";
 import { applyVibrationSetting, installVibrationGate, playNotificationSound, primeNotificationSound } from "../lib/sound";
 import { showSystemNotification } from "../lib/notify";
@@ -34,7 +38,7 @@ import { registerNativePush, setNativeMessagePreview } from "../lib/nativePush";
 
 export default function Dashboard({ account, onLogout }: { account: ReturnType<typeof loadAccounts>[number]; onLogout: () => void }) {
   const [active, setActive] = useState("home");
-  const [settings, setSettings] = useState<Settings>(loadSettings());
+  const [languagePref, setLanguagePref] = useState<LanguagePref>(() => loadSettings().language);
   const [examOpen, setExamOpen] = useState(false);
   /** محادثة يطلبها إشعار (من الضغط على إشعار الرسائل). */
   const [openConversation, setOpenConversation] = useState<string | null>(null);
@@ -63,30 +67,44 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
   }, []);
 
   useEffect(() => {
-    applyTheme(settings);
-    document.documentElement.lang = settings.language;
-    document.documentElement.dir = settings.language === "ar" ? "rtl" : "ltr";
-    setNativeMessagePreview(settings.messagePreview);
-  }, [settings]);
+    const s = loadSettings();
+    applyTheme(s);
+    applyLanguage(s);
+    setNativeMessagePreview(s.messagePreview);
+  }, []);
+  useEffect(() => {
+    setNativeMessagePreview(loadSettings().messagePreview);
+  }, [languagePref]);
 
   /* متابعة تغيير theme النظام في الوضع التلقائي. */
   useEffect(() => {
-    if (settings.theme !== "auto") return;
     const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = () => applyTheme(settings);
+    const handler = () => { if (loadSettings().theme === "auto") applyTheme(loadSettings()); };
     if (mq.addEventListener) mq.addEventListener("change", handler);
     else mq.addListener(handler);
     return () => {
       if (mq.removeEventListener) mq.removeEventListener("change", handler);
       else mq.removeListener(handler);
     };
-  }, [settings]);
+  }, []);
+
+  /* متابعة تغيير لغة النظام في الوضع التلقائي. */
+  useEffect(() => {
+    const handler = () => {
+      if (loadSettings().language !== "auto") return;
+      setLanguagePref(loadSettings().language);
+      applyLanguage(loadSettings());
+      window.dispatchEvent(new CustomEvent("thimar:settings"));
+    };
+    window.addEventListener("languagechange", handler);
+    return () => window.removeEventListener("languagechange", handler);
+  }, []);
 
   // مفتاح واحد لكل اهتزازات التطبيق (أخطاء/إشعارات/تسبيح…).
   useEffect(() => {
     installVibrationGate();
-    applyVibrationSetting(settings.vibration);
-  }, [settings.vibration]);
+    applyVibrationSetting(loadSettings().vibration);
+  }, [languagePref]);
 
   useEffect(() => {
     ensureChatSeeds(account);
@@ -96,7 +114,7 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     logLogin(account);
   }, [account.id]);
   useEffect(() => {
-    const handler = () => setSettings(loadSettings());
+    const handler = () => setLanguagePref(loadSettings().language);
     window.addEventListener("thimar:settings", handler);
     return () => window.removeEventListener("thimar:settings", handler);
   }, []);
@@ -133,8 +151,8 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
 
 
 
-  const L = settings.language;
-  const nav = (() => {
+  const L = resolveLanguage(languagePref);
+  const nav = useMemo(() => {
     if (account.type === "admin") {
       return [
         { id: "home", label: t(L, "nav.home"), icon: "home" as const },
@@ -178,7 +196,7 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       { id: "settings", label: t(L, "nav.settings"), icon: "settings" as const },
 
     ];
-  })();
+  }, [account.type, L]);
 
   const [unreadBadge, setUnreadBadge] = useState(0);
   const [messageBadge, setMessageBadge] = useState(0);
@@ -330,13 +348,12 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     );
   }
 
-  const renderPage = () => {
+  const renderPage = useMemo(() => {
     switch (active) {
       case "home":
         return (
           <HomePage
             account={account}
-            settings={settings}
             onNavigate={navigate}
             onOpenExam={() => setExamOpen(true)}
           />
@@ -358,7 +375,7 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       case "challenge":
         return <OnlineChallenge account={{ id: account.id, fullName: account.fullName }} />;
       case "quran":
-        return <QuranPage settings={settings} onBack={() => navigate("home")} onOpenSettings={() => navigate("settings")} />;
+        return <QuranPage onBack={() => navigate("home")} onOpenSettings={() => navigate("settings")} />;
       case "quran-circle":
         return <QuranReadingEntry onBack={() => navigate("home")} />;
       case "tuhfa":
@@ -390,7 +407,7 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       default:
         return null;
     }
-  };
+  }, [active, account.id, languagePref, openConversation]);
 
   return (
     <AppShell
@@ -406,10 +423,14 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       onLogout={onLogout}
       onOpenSettings={() => navigate("settings")}
     >
-      {renderPage()}
-      <IncomingCallHost account={account} />
-      <AdhanNotifier />
-      <DailyReminder />
+      <Suspense fallback={<div className="page"><p className="muted">جارٍ التحميل…</p></div>}>
+        {renderPage}
+      </Suspense>
+      <Suspense fallback={null}>
+        <IncomingCallHost account={account} />
+        <AdhanNotifier />
+        <DailyReminder />
+      </Suspense>
     </AppShell>
   );
 }

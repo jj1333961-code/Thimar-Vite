@@ -71,7 +71,7 @@ function CircularHub({
   );
 }
 
-export function QuranPage({ onBack, onOpenSettings }: { settings: Settings; onBack: () => void; onOpenSettings: () => void }) {
+export function QuranPage({ onBack, onOpenSettings }: { settings?: Settings; onBack: () => void; onOpenSettings: () => void }) {
   const [mode, setMode] = useState<"tasmee" | "reading" | null>(null);
   const [tasmeeInitialPhase, setTasmeeInitialPhase] = useState<"config" | "result">("config");
   const [mushafOpen, setMushafOpen] = useState(false);

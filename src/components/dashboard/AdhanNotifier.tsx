@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { fetchPrayerTimes, getCoordinates } from "../../lib/islamic";
 import { getAdhan } from "../../data/adhan";
-import { loadSettings } from "../../lib/appStore";
+import { loadSettings, resolveLanguage } from "../../lib/appStore";
 import { recordAdhan } from "../../lib/adhanLog";
 import { showSystemNotification } from "../../lib/notify";
 import { PRAYER_ART, prayerImageUrl, type PrayerKey } from "../../data/prayerImages";
@@ -138,7 +138,7 @@ export default function AdhanNotifier() {
               volume: settings.adhanVolume ?? 0.9,
               volumeKeyMute: settings.adhanVolumeKeyMute !== false,
               city: data.city || "موقعك",
-              lang: settings.language === "en" ? "en" : "ar",
+              lang: resolveLanguage(settings.language) === "en" ? "en" : "ar",
               theme: settings.theme,
               imageUrls: Object.fromEntries(PRAYERS.map((key) => [key, prayerImageUrl(key)])),
             };

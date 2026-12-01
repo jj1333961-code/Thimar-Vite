@@ -1,4 +1,4 @@
-import React from "react";
+import React, { memo } from "react";
 import { Icon, IconName } from "./ui";
 
 export type NavItem = {
@@ -8,7 +8,7 @@ export type NavItem = {
   badge?: number;
 };
 
-export default function AppShell({
+function AppShell({
   accountName,
   roleLabel,
   nav,
@@ -56,3 +56,5 @@ export default function AppShell({
     </div>
   );
 }
+
+export default memo(AppShell);

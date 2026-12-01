@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { loadSettings } from "./appStore";
+import { loadSettings, resolveLanguage } from "./appStore";
 import type { Lang } from "./i18n";
 
 /**
@@ -46,6 +46,19 @@ const DICT: Record<string, string> = {
   "روابط سريعة": "Quick links",
   "القراءة الذكية": "Smart recitation",
   "مواقيت الصلاة والأذان": "Prayer times & adhan",
+  "الصلاة القادمة": "Next prayer",
+  "الفجر": "Fajr",
+  "الشروق": "Sunrise",
+  "الظهر": "Dhuhr",
+  "العصر": "Asr",
+  "المغرب": "Maghrib",
+  "العشاء": "Isha",
+  "حان وقت الصلاة": "Prayer time",
+  "بطاقة الصلاة": "Prayer card",
+  "جارٍ تجهيز البطاقة…": "Preparing card…",
+  "تم تجهيز البطاقة": "Card ready",
+  "نُزّلت البطاقة في ملفات الجهاز": "Card saved to device files",
+  "تعذّر تجهيز بطاقة الصلاة": "Could not prepare the prayer card",
   "جارٍ تحديد الموقع…": "Locating…",
   "حسب موقعك الجغرافي": "Based on your location",
   "اختيار المدينة": "Choose city",
@@ -69,7 +82,17 @@ const DICT: Record<string, string> = {
 
   // الإعدادات
   "المظهر واللغة": "Appearance & language",
+  "المظهر": "Appearance",
   "اللغة": "Language",
+  "تلقائي (حسب الجهاز)": "Auto (system)",
+  "تلقائي (حسب النظام)": "Auto (system)",
+  "تلقائي": "Auto",
+  "الأذان": "Adhan",
+  "التحميل": "Downloads",
+  "الاعتماد والشكاوى": "Approvals & complaints",
+  "المستخدمين": "Users",
+  "الأمان والجلسات": "Security & sessions",
+  "تغير الرقم السري": "Change password",
   "العربية": "Arabic",
   "الإضاءة": "Theme",
   "فاتح": "Light",
@@ -79,6 +102,13 @@ const DICT: Record<string, string> = {
   "تقليل الحركة": "Reduce motion",
   "نعم": "Yes",
   "لا": "No",
+  "بقاء الشاشة مفتوحة": "Keep screen awake",
+  "لا — تتبع إغلاق النظام": "No — follow system timeout",
+  "نعم — داخل المصحف وتحفة الأطفال": "Yes — in Mushaf and Tuhfat Al-Atfal",
+  "يمنع إطفاء الشاشة تلقائيًا أثناء القراءة، ويُعطَّل فور الخروج من الصفحة.": "Prevents the screen from sleeping while reading; disabled when leaving the page.",
+  "التنقل الرئيسي": "Main navigation",
+  "الإفتاء": "Fatwa",
+  "تسبيح": "Tasbih",
   "المصحف والتلاوة": "Mushaf & recitation",
   "القارئ الافتراضي": "Default reciter",
   "عدد مرات التكرار": "Repeat count",
@@ -474,7 +504,7 @@ export function applyAutoTranslation(lang: Lang) {
 /** مكوّن صامت يربط ترجمة الواجهة بإعداد اللغة. */
 export function TranslationLayer() {
   useEffect(() => {
-    const apply = () => applyAutoTranslation(loadSettings().language);
+    const apply = () => applyAutoTranslation(resolveLanguage(loadSettings().language));
     apply();
     window.addEventListener("thimar:settings", apply);
     return () => {

@@ -65,15 +65,23 @@ export async function notifyIncomingCall(input: IncomingCallPushInput): Promise<
   };
 
   const fetchImpl = input.fetchImpl ?? fetch;
+  const anonKey = (Deno.env.get("SUPABASE_ANON_KEY") ?? "").trim();
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-Push-Secret": secret,
+  };
+  /* البوابة ترفض السر المخصص في Authorization؛ نضع مفتاح anon الصالح هناك
+   * ونُمرّر سر الإرسال في X-Push-Secret. */
+  if (anonKey) {
+    headers.apikey = anonKey;
+    headers.Authorization = `Bearer ${anonKey}`;
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), Math.max(500, input.timeoutMs ?? 3000));
   try {
     const response = await fetchImpl(`${supabaseUrl}/functions/v1/send-push`, {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${secret}`,
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify(payload),
       cache: "no-store",
       signal: controller.signal,

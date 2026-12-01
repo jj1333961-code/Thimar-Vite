@@ -39,10 +39,12 @@
       (function () {
         try {
           var raw = localStorage.getItem("thimar.settings.v1");
-          var theme = "light";
+          var theme = "auto";
+          var langPref = "auto";
           if (raw) {
             var s = JSON.parse(raw);
             if (s && typeof s.theme === "string") theme = s.theme;
+            if (s && typeof s.language === "string") langPref = s.language;
           }
           var resolved = theme;
           if (theme === "auto") {
@@ -50,11 +52,24 @@
           }
           if (resolved === "sepia") resolved = "light";
           document.documentElement.dataset.theme = resolved;
+          var lang = langPref;
+          if (lang !== "ar" && lang !== "en") {
+            var deviceLang = (navigator.language || navigator.userLanguage || "").toLowerCase();
+            lang = deviceLang.indexOf("ar") === 0 ? "ar" : "en";
+          }
+          document.documentElement.lang = lang;
+          document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+          document.documentElement.style.setProperty(
+            "--font-ui",
+            lang === "ar"
+              ? '"Tajawal", "Reem Kufi", system-ui, -apple-system, "Segoe UI", sans-serif'
+              : 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+          );
         } catch (e) {}
       })();
     </script>
   </head>
-  <body style="background-color: #FAF7F1">
+  <body style="background-color: var(--bg, #FAF7F1)">
     <div id="root"></div>
     <!--
       شبكة أمان محلية مستقلة عن React وFirebase وSupabase: إذا لم تُركَّب

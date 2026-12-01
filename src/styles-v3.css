@@ -13,7 +13,7 @@
   --border: #e3d9c6;
   --shadow: 0 12px 34px rgba(45, 30, 10, 0.07);
   --radius: 18px;
-  --nav-h: 50px;
+  --nav-h: clamp(50px, calc(50px * var(--app-font-scale, 1)), 64px);
   --topbar-h: 64px;
 }
 
@@ -21,8 +21,8 @@
   --bg: #1c1a17;
   --bg-2: #23211d;
   --card: #2a2722;
-  --text: #f0e9dd;
-  --muted: #b3aa9a;
+  --text: #d9d1c3;
+  --muted: #9e9586;
   --primary: #5fbfa8;
   --primary-2: #7fd4bd;
   --accent: #e0b44a;
@@ -31,6 +31,43 @@
   --warning: #e0a84a;
   --border: #3a352e;
   --shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
+  /* توافق المتغيرات القديمة (styles.css / styles-v2.css) مع الوضع الداكن. */
+  --ivory: var(--bg);
+  --cream: var(--bg-2);
+  --surface: var(--card);
+  --ink: var(--text);
+  --ink-soft: #c9c0b2;
+  --sage: #5fbfa8;
+  --sage-dark: #7fc4b2;
+  --sage-soft: #2b3b34;
+  --gold: #e0b44a;
+  --gold-soft: #3a3323;
+  --line: var(--border);
+  --line-soft: #322e28;
+  --danger-soft: #3b2522;
+  --shadow-soft: var(--shadow);
+}
+
+/* خلفية المصادقة في الوضع الداكن: لا طبقة بيضاء فوق البطاقة الداكنة. */
+[data-theme="dark"] .login-veil {
+  background: linear-gradient(
+    to left,
+    var(--card) 0%,
+    var(--card) 38%,
+    rgba(42, 39, 34, 0.92) 48%,
+    rgba(42, 39, 34, 0.42) 70%,
+    rgba(42, 39, 34, 0.04) 100%
+  );
+}
+[data-theme="dark"] .auth-card {
+  box-shadow: 0 44px 90px -52px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+}
+[data-theme="dark"] .login-cta-title,
+[data-theme="dark"] .wordmark {
+  color: var(--primary-2);
+}
+[data-theme="dark"] .brand-tag {
+  color: var(--accent);
 }
 
 [data-theme="sepia"] {
@@ -2653,7 +2690,7 @@ button, input, select, textarea {
   height: 38px;
   border-radius: 50%;
   border: 1px solid rgba(15, 95, 78, 0.18);
-  background: #fff;
+  background: var(--card);
   font-size: 22px;
   line-height: 1;
   cursor: pointer;
@@ -2668,7 +2705,7 @@ button, input, select, textarea {
   max-width: 900px;
   margin: 0 auto 18px;
   padding: 12px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid rgba(15, 95, 78, 0.1);
   border-radius: 14px;
   box-shadow: 0 6px 18px rgba(15, 95, 78, 0.07);
@@ -2721,7 +2758,7 @@ button, input, select, textarea {
   align-items: center;
   gap: 4px;
   padding: 14px 8px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid rgba(15, 95, 78, 0.12);
   border-radius: 14px;
   box-shadow: 0 6px 16px rgba(15, 95, 78, 0.06);
@@ -3042,7 +3079,7 @@ button, input, select, textarea {
   width: 100%;
   max-width: 100%;
   height: auto;
-  background: #ffffff;
+  background: var(--card);
   border-radius: 14px;
   padding: 10px 12px 6px;
   box-shadow: inset 0 0 0 1px #eadfc6, 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -4154,8 +4191,8 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .adhan-box-list {
   list-style: none; margin: 0; padding: 0;
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(190px, 1fr);
-  gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 8px; overflow-x: hidden; padding-bottom: 4px; scrollbar-width: thin;
 }
 .adhan-box-list li { min-width: 0; }
 .adhan-row {
@@ -4394,7 +4431,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .mushaf-sheet-grid select {
   flex: 1; padding: 8px; border-radius: 10px; border: 1px solid rgba(15, 95, 78, 0.25);
-  background: #fff; color: inherit; font-family: inherit;
+  background: var(--card); color: inherit; font-family: inherit;
 }
 .mushaf-now-playing {
   margin: 4px 0 0; text-align: center; font-size: 12.5px; color: #0f5f4e; font-weight: 700;
@@ -4404,7 +4441,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .mushaf-note-input {
   width: 100%; min-height: 130px; padding: 10px 12px; border-radius: 12px;
-  border: 1px solid rgba(15, 95, 78, 0.25); background: #fff; color: inherit;
+  border: 1px solid rgba(15, 95, 78, 0.25); background: var(--card); color: inherit;
   font-family: "Tajawal", sans-serif; font-size: 14px; line-height: 1.8; resize: vertical;
 }
 
@@ -4421,12 +4458,12 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .mushaf-subpage-head .muted { font-size: 11.5px; margin-inline-start: auto; }
 .mushaf-subpage-back {
   width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(15, 95, 78, 0.25);
-  background: #fff; color: #0f5f4e; font-size: 20px; line-height: 1; cursor: pointer;
+  background: var(--card); color: #0f5f4e; font-size: 20px; line-height: 1; cursor: pointer;
 }
 .mushaf-subpage-body { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 16px calc(22px + env(safe-area-inset-bottom)); }
 .tafsir-block {
   padding: 12px 14px; border-radius: 14px; margin-bottom: 12px;
-  background: #fff; border: 1px solid rgba(15, 95, 78, 0.14);
+  background: var(--card); border: 1px solid rgba(15, 95, 78, 0.14);
 }
 .tafsir-ayah {
   margin: 0 0 8px; font-family: "Amiri Quran", "Scheherazade New", "Amiri", serif;
@@ -4569,7 +4606,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .mushaf-page-status-error { pointer-events: auto; color: #8b1f1f; }
 .mushaf-page-status button {
   padding: 6px 16px; border-radius: 999px; cursor: pointer;
-  border: 1px solid rgba(11, 92, 72, 0.4); background: #fff; color: #0b5c48;
+  border: 1px solid rgba(11, 92, 72, 0.4); background: var(--card); color: #0b5c48;
   font-family: inherit; font-size: 13px; font-weight: 700;
 }
 
@@ -4936,7 +4973,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .ayah-panel-close {
   width: 32px; height: 32px; border-radius: 50%; cursor: pointer;
   display: grid; place-items: center; border: 1px solid rgba(15, 95, 78, 0.25);
-  background: #fff; color: #0b5c48;
+  background: var(--card); color: #0b5c48;
 }
 .ayah-panel-sub { margin: 0; font-size: 12.5px; color: #8a6a2f; font-weight: 700; }
 .ayah-reciter-list {
@@ -4945,7 +4982,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .ayah-reciter {
   padding: 8px 10px; border-radius: 12px; cursor: pointer; text-align: start;
-  border: 1px solid rgba(15, 95, 78, 0.18); background: #fff; color: #17140e;
+  border: 1px solid rgba(15, 95, 78, 0.18); background: var(--card); color: #17140e;
   font-family: inherit; font-size: 12.5px;
 }
 .ayah-reciter.active { background: #0f5f4e; color: #f6efdc; border-color: #0f5f4e; }
@@ -4953,7 +4990,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .ayah-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #6b6252; }
 .ayah-fields select {
   padding: 7px 8px; border-radius: 10px; border: 1px solid rgba(15, 95, 78, 0.22);
-  background: #fff; color: inherit; font-family: inherit; font-size: 12.5px;
+  background: var(--card); color: inherit; font-family: inherit; font-size: 12.5px;
 }
 .ayah-playing { margin: 0; font-size: 12.5px; font-weight: 700; color: #0b5c48; }
 .ayah-panel-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -4962,18 +4999,18 @@ html, body { max-width: 100%; overflow-x: hidden; }
   border: none; background: #0f5f4e; color: #f6efdc;
   font-family: inherit; font-size: 13.5px; font-weight: 700;
 }
-.ayah-btn.ghost { background: #fff; color: #0b5c48; border: 1px solid rgba(15, 95, 78, 0.28); }
+.ayah-btn.ghost { background: var(--card); color: #0b5c48; border: 1px solid rgba(15, 95, 78, 0.28); }
 .ayah-btn.danger { background: #8b1f1f; color: #fff; }
 .ayah-note-input {
   width: 100%; min-height: 110px; resize: vertical;
   padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(15, 95, 78, 0.22);
-  background: #fff; color: inherit; font-family: inherit; font-size: 13.5px; line-height: 1.9;
+  background: var(--card); color: inherit; font-family: inherit; font-size: 13.5px; line-height: 1.9;
 }
 .ayah-note-list { display: flex; flex-direction: column; gap: 8px; }
 .ayah-note-list h4 { margin: 4px 0; font-size: 13px; color: #0b5c48; }
 .ayah-note-item {
   display: flex; align-items: flex-start; gap: 8px;
-  background: #fff; border: 1px solid rgba(15, 95, 78, 0.14);
+  background: var(--card); border: 1px solid rgba(15, 95, 78, 0.14);
   border-radius: 12px; padding: 8px 10px;
 }
 .ayah-note-item p { margin: 0; flex: 1; font-size: 12.5px; line-height: 1.85; white-space: pre-wrap; }
@@ -4983,13 +5020,13 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .ayah-mark-list { display: flex; flex-direction: column; gap: 6px; }
 .ayah-mark-item {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  background: #fff; border: 1px solid rgba(15, 95, 78, 0.14);
+  background: var(--card); border: 1px solid rgba(15, 95, 78, 0.14);
   border-radius: 12px; padding: 6px 10px; font-size: 12.5px;
 }
 .ayah-mark-open { flex: 1; text-align: start; background: transparent; border: none; color: #0b5c48; font-family: inherit; font-size: 12.5px; cursor: pointer; }
 .ayah-hidden-box {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  background: #fff; border: 1px dashed rgba(15, 95, 78, 0.3);
+  background: var(--card); border: 1px dashed rgba(15, 95, 78, 0.3);
   border-radius: 12px; padding: 8px 10px; font-size: 12px;
 }
 .ayah-hidden-box p { margin: 0; }
@@ -5021,7 +5058,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   display: flex; flex-direction: column; gap: 12px;
 }
 .tafsir-card {
-  background: #fff; border: 1px solid rgba(15, 95, 78, 0.14);
+  background: var(--card); border: 1px solid rgba(15, 95, 78, 0.14);
   border-radius: 16px; padding: 12px 14px;
 }
 .tafsir-card header { font-size: 11.5px; font-weight: 700; color: #8a6a2f; margin-bottom: 6px; }
@@ -5062,7 +5099,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 /* زر إغلاق صفحة القرآن (صندوق أعلى الصفحة) */
 .quran-hub-close {
   width: 38px; height: 38px; border-radius: 10px; cursor: pointer;
-  border: 1px solid rgba(15, 95, 78, 0.28); background: #fff; color: #0b5c48;
+  border: 1px solid rgba(15, 95, 78, 0.28); background: var(--card); color: #0b5c48;
   font-size: 22px; line-height: 1; display: grid; place-items: center;
   box-shadow: 0 4px 12px rgba(20, 30, 24, 0.1);
 }
@@ -5395,7 +5432,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   width: 32px; height: 32px; border-radius: 50%; padding: 6px;
   display: grid; place-items: center; cursor: pointer;
   border: 1px solid rgba(15, 95, 78, 0.25);
-  background: #fff; color: #0b5c48;
+  background: var(--card); color: #0b5c48;
 }
 .mushaf-ayah-sheet-head button svg { width: 16px; height: 16px; }
 .mushaf-ayah-sheet-sub { margin: 0; font-size: 12.5px; font-weight: 700; color: #8a6a2f; }
@@ -5411,7 +5448,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .mushaf-ayah-sheet-list li {
   display: flex; align-items: center; justify-content: space-between; gap: 10px;
   padding: 8px 12px; border-radius: 12px;
-  background: #fff; border: 1px solid rgba(15, 95, 78, 0.12);
+  background: var(--card); border: 1px solid rgba(15, 95, 78, 0.12);
   font-size: 13px;
 }
 .mushaf-ayah-sheet-list span { color: #6b6252; }
@@ -5461,7 +5498,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .quran-hub-browser-tabs { display: flex; gap: 6px; }
 .quran-hub-browser-tabs button {
   border: 1px solid rgba(15, 95, 78, 0.22);
-  background: #fff;
+  background: var(--card);
   color: #0b5c48;
   border-radius: 999px;
   padding: 6px 14px;
@@ -5489,7 +5526,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   padding: 9px 10px;
   border-radius: 12px;
   border: 1px solid rgba(15, 95, 78, 0.14);
-  background: #fff;
+  background: var(--card);
   color: #17322a;
   font: inherit;
   font-size: calc(13px * var(--app-font-scale, 1));
@@ -5557,7 +5594,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .ayah-order-chip {
   border: 1px solid rgba(15, 95, 78, 0.24);
-  background: #fff;
+  background: var(--card);
   color: #17322a;
   border-radius: 999px;
   padding: 7px 12px;
@@ -5804,7 +5841,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   padding: 7px 10px;
   border-radius: 10px;
   border: 1px solid rgba(15, 95, 78, 0.22);
-  background: #fff;
+  background: var(--card);
   color: #123;
 }
 /* خانة تكرار الفقرة: إدخال مباشر لعدد المرات + تكرار مستمر + اختيارات سريعة. */
@@ -5818,7 +5855,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   padding: 7px 6px;
   border-radius: 10px;
   border: 1px solid rgba(15, 95, 78, 0.22);
-  background: #fff;
+  background: var(--card);
   color: #123;
 }
 .ayah-audio-repeat-input:disabled { opacity: 0.5; }
@@ -5840,7 +5877,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   padding: 5px 8px;
   border-radius: 9px;
   border: 1px solid rgba(15, 95, 78, 0.22);
-  background: #fff;
+  background: var(--card);
   color: #0b5c48;
   font-family: "Tajawal", system-ui, sans-serif;
   font-size: 12.5px;
@@ -5858,7 +5895,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   padding: 9px 8px;
   border-radius: 12px;
   border: 1px solid rgba(15, 95, 78, 0.22);
-  background: #fff;
+  background: var(--card);
   color: #0b5c48;
   font-family: "Tajawal", system-ui, sans-serif;
   font-size: 12.5px;
@@ -5886,7 +5923,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .ayah-tafsir-item {
   padding: 12px;
   border-radius: 14px;
-  background: #fff;
+  background: var(--card);
   border: 1px solid rgba(15, 95, 78, 0.14);
 }
 .ayah-tafsir-item h4 {
@@ -5913,7 +5950,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   padding: 10px 12px;
   border-radius: 12px;
   border: 1px solid rgba(15, 95, 78, 0.2);
-  background: #fff;
+  background: var(--card);
   color: #1b1710;
   font-family: "Tajawal", system-ui, sans-serif;
   font-size: 13.5px;
@@ -5927,7 +5964,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   max-height: 52dvh;
   object-fit: contain;
   border-radius: 14px;
-  background: #fff;
+  background: var(--card);
   box-shadow: 0 12px 30px rgba(30, 20, 6, 0.24);
 }
 .ayah-share-actions { display: flex; gap: 8px; }
@@ -5985,7 +6022,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   width: auto;
   height: auto;
   object-fit: contain;
-  background: #fff;
+  background: var(--card);
   box-shadow: 0 10px 26px rgba(24, 40, 30, 0.16);
   opacity: 0;
   transition: opacity 0.16s ease;
@@ -6814,7 +6851,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .qp-page tajweed.madda_permissible { color: #4050ff; }
 
 /* الوضع الداكن: صفحات المصحف */
-[data-theme="dark"] .qp-reader { background: #1a1d1a; color: #efe7d8; }
+[data-theme="dark"] .qp-reader { background: #1a1d1a; color: #d9d1c3; }
 [data-theme="dark"] .qp-reader-bar {
   color: #9fd4c4;
   background: #232723;
@@ -7078,7 +7115,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   padding: 7px 10px;
   border-radius: 10px;
   border: 1px solid rgba(15, 95, 78, 0.22);
-  background: #fff;
+  background: var(--card);
   color: #0b5c48;
   font-family: "Tajawal", system-ui, sans-serif;
   font-size: 12px;
@@ -7102,7 +7139,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   padding: 6px 9px;
   border-radius: 10px;
   border: 1px solid rgba(15, 95, 78, 0.22);
-  background: #fff;
+  background: var(--card);
   color: #123;
 }
 .mushaf-tasmee-summary { margin: 0; font-size: 12px; color: #52635c; }
@@ -7212,7 +7249,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   padding: 4px 9px;
   border-radius: 999px;
   border: 1px solid rgba(15, 95, 78, 0.25);
-  background: #fff;
+  background: var(--card);
   color: #0b5c48;
   font-family: "Tajawal", system-ui, sans-serif;
   font-size: 11.5px;
@@ -7589,3 +7626,17 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .ayah-audio-ayah-repeat { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(15, 95, 78, 0.16); }
 .ayah-audio-ayah-presets { margin-top: 6px; }
 .ayah-audio-ayah-presets button { min-width: 30px; }
+
+
+/* === Responsive typography (targeted, no blanket anywhere-split) === */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overflow-x: hidden; }
+*, *::before, *::after { box-sizing: border-box; }
+img, svg, video, canvas { max-width: 100%; height: auto; }
+/* Allow long unbreakable tokens to wrap without splitting Arabic words. */
+p, li, h1, h2, h3, h4, h5, h6, a, label, input, select, textarea, .page, .app-main {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+/* Flex/grid children must be allowed to shrink. */
+.app-main, .page, .settings-grid { min-width: 0; }

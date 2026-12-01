@@ -13,11 +13,14 @@ import {
   pushSubmissions,
 } from "./cloud";
 import { notifyAccounts } from "./push";
+import type { Lang } from "./i18n";
+
 export type Theme = "light" | "dark" | "sepia" | "auto";
+export type LanguagePref = "auto" | "ar" | "en";
 
 export type Settings = {
   theme: Theme;
-  language: "ar" | "en";
+  language: LanguagePref;
   appFontSize: number;
   quranFontSize?: number;
   reciter: string;
@@ -47,8 +50,8 @@ export type Settings = {
 const SETTINGS_KEY = "thimar.settings.v1";
 
 export const defaultSettings: Settings = {
-  theme: "light",
-  language: "ar",
+  theme: "auto",
+  language: "auto",
   appFontSize: 16,
   reciter: "ar.alafasy",
   repeat: 2,
@@ -88,6 +91,7 @@ export function loadSettings(): Settings {
 export function saveSettings(settings: Settings): void {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   applyTheme(settings);
+  applyLanguage(settings);
 }
 
 export function applyTheme(settings: Settings): void {
@@ -104,7 +108,36 @@ export function applyTheme(settings: Settings): void {
   root.style.setProperty("--app-font-size", `${settings.appFontSize}px`);
   /* أكبر قليلًا من السابق مع تكبير أوضح للنصوص الصغيرة. */
   root.style.setProperty("--app-font-scale", String((settings.appFontSize + 1) / 16));
-  root.style.setProperty("--quran-size", `${settings.appFontSize + 10}px`);
+  root.style.setProperty("--quran-size", `${settings.appFontSize + 12}px`);
+}
+
+/** يحل تفضيل اللغة (auto/ar/en) إلى لغة فعلية حسب لغة الجهاز. */
+export function resolveLanguage(pref: LanguagePref | string | undefined): Lang {
+  const value = String(pref ?? "auto").toLowerCase();
+  if (value === "ar" || value === "en") return value as Lang;
+  try {
+    const nav = typeof navigator !== "undefined" ? navigator.language || "" : "";
+    return nav.toLowerCase().startsWith("ar") ? "ar" : "en";
+  } catch {
+    return "ar";
+  }
+}
+
+/** يطبّق لغة الواجهة (lang/dir) والخط المناسب على document. */
+export function applyLanguage(settings: Settings): void {
+  try {
+    const resolved = resolveLanguage(settings.language);
+    const root = document.documentElement;
+    root.lang = resolved;
+    root.dir = resolved === "ar" ? "rtl" : "ltr";
+    const fontStack =
+      resolved === "ar"
+        ? '"Tajawal", "Reem Kufi", system-ui, -apple-system, "Segoe UI", sans-serif'
+        : 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+    root.style.setProperty("--font-ui", fontStack);
+  } catch {
+    /* ignore */
+  }
 }
 
 /* ---------------- المحادثات ---------------- */

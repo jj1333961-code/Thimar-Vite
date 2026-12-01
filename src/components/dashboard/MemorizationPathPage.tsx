@@ -1690,7 +1690,7 @@ export default function MemorizationPathPage({ account }: { account: Account }) 
                     : locked
                       ? "1px dashed #cbd5e1"
                       : "1px solid #0f766e33",
-                  background: isDone ? "#f0fdf4" : locked ? "#f8fafc" : "#fff",
+                  background: isDone ? "color-mix(in srgb, var(--success) 12%, var(--card))" : locked ? "var(--bg-2)" : "var(--card)",
                   boxShadow: locked ? "none" : "0 6px 16px rgba(15,95,78,0.08)",
                   cursor: locked ? "not-allowed" : "pointer",
                   opacity: locked ? 0.75 : 1,
@@ -1766,7 +1766,7 @@ export default function MemorizationPathPage({ account }: { account: Account }) 
                   padding: "10px 12px",
                   marginBottom: 8,
                   borderRadius: 16,
-                  background: done ? "rgba(34,197,94,0.08)" : "#fff",
+                  background: done ? "rgba(34,197,94,0.08)" : "var(--card)",
                   border: "1px solid var(--border)",
                   boxShadow: "0 4px 12px rgba(15,95,78,0.05)",
                 }}
@@ -1780,7 +1780,7 @@ export default function MemorizationPathPage({ account }: { account: Account }) 
                     flex: "none",
                     borderRadius: "50%",
                     border: done ? "3px solid #16a34a" : required ? "3px solid #b45309" : "3px solid #0f766e",
-                    background: done ? "#dcfce7" : required ? "#fef3c7" : "#ecfdf5",
+                    background: done ? "color-mix(in srgb, var(--success) 18%, var(--card))" : required ? "color-mix(in srgb, var(--warning) 18%, var(--card))" : "color-mix(in srgb, var(--success) 10%, var(--card))",
                     color: "#0f172a",
                     cursor: "pointer",
                     display: "flex",
@@ -2059,7 +2059,7 @@ export default function MemorizationPathPage({ account }: { account: Account }) 
                         key={v.id}
                         type="button"
                         onClick={() => setSelectedVideoId(v.id)}
-                        style={{ textAlign: "right", padding: 8, borderRadius: 14, border: active ? "2px solid #0f766e" : "1px solid #e5e7eb", background: active ? "#ecfdf5" : "#fff", cursor: "pointer" }}
+                        style={{ textAlign: "right", padding: 8, borderRadius: 14, border: active ? "2px solid var(--primary)" : "1px solid var(--border)", background: active ? "color-mix(in srgb, var(--success) 12%, var(--card))" : "var(--card)", cursor: "pointer" }}
                       >
                         {v.videoId ? (
                           <img src={`https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`} alt="" style={{ width: "100%", height: 84, objectFit: "cover", borderRadius: 8 }} />

@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { findAccountByUsername, login, type Account } from "../lib/auth";
 import { requestPasswordReset, resetPasswordWithDevice } from "../lib/cloud";
-import { loadSettings } from "../lib/appStore";
+import { loadSettings, resolveLanguage } from "../lib/appStore";
 import { t } from "../lib/i18n";
 import { BrandMark, EyeIcon, EyeOffIcon, LockIcon, UserIcon } from "./ui";
 
@@ -29,7 +29,7 @@ export default function LoginPage({
   const [resetConfirm, setResetConfirm] = useState("");
   const [resetMessage, setResetMessage] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
-  const lang = loadSettings().language;
+  const lang = resolveLanguage(loadSettings().language);
   const L = (key: string) => t(lang, key);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Account } from "../../lib/auth";
 import {
   loadHomework,
@@ -12,7 +12,9 @@ import {
   loginDaysOf,
   teacherLinkRequestsFor,
   respondTeacherLinkRequest,
+  resolveLanguage,
   type Settings,
+  loadSettings,
 } from "../../lib/appStore";
 import PrayerHero from "./PrayerHero";
 import { Icon, SectionCard, StatCard, type IconName } from "./ui";
@@ -32,15 +34,22 @@ const HUB_TILES: Array<{ id: HubId; label: string; hint: string; icon: IconName 
 
 export default function HomePage({
   account,
-  settings,
+  settings: settingsProp,
   onNavigate,
   onOpenExam,
 }: {
   account: Account;
-  settings: Settings;
+  settings?: Settings;
   onNavigate: (tab: string) => void;
   onOpenExam: () => void;
 }) {
+  const [settings, setSettings] = useState<Settings>(settingsProp ?? loadSettings());
+  useEffect(() => {
+    if (settingsProp) { setSettings(settingsProp); return; }
+    const sync = () => setSettings(loadSettings());
+    window.addEventListener("thimar:settings", sync);
+    return () => window.removeEventListener("thimar:settings", sync);
+  }, [settingsProp]);
   const hubRef = useRef<HTMLElement | null>(null);
 
   /* سحب الصندوق بالفأرة لعرض بقية الدوائر (اللمس يمرّر طبيعيًا). */
@@ -84,15 +93,16 @@ export default function HomePage({
   }, []);
 
   const today = new Date();
+  const uiLang = resolveLanguage(settings.language);
   let hijri = "";
   try {
-    hijri = new Intl.DateTimeFormat("ar-SA-u-ca-islamic", {
+    hijri = new Intl.DateTimeFormat(uiLang === "ar" ? "ar-SA-u-ca-islamic" : "en-US-u-ca-islamic", {
       day: "numeric",
       month: "long",
       year: "numeric",
     }).format(today);
   } catch {
-    hijri = today.toLocaleDateString("ar-SA");
+    hijri = today.toLocaleDateString(uiLang === "ar" ? "ar-SA" : "en-US");
   }
 
   const unread = unreadCount(account);

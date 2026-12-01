@@ -7,9 +7,10 @@ import { verifyPassword } from "../../lib/password";
 import {
   loadSettings,
   saveSettings,
+  applyLanguage,
   applyTheme,
+  resolveLanguage,
   type Settings,
-  type Theme,
   clearDemoData,
   requestGuardianLink,
   loadGuardianLinkRequests,
@@ -79,6 +80,7 @@ export default function SettingsPage({
   onOpenAdhanLog?: () => void;
 }) {
   const [settings, setSettings] = useState<Settings>(loadSettings());
+  const resolvedLang = resolveLanguage(settings.language);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [autoCheckUpdates, setAutoCheckUpdates] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -122,7 +124,7 @@ export default function SettingsPage({
   };
 
   const settingsGroupLabel = (id: string) =>
-    ({ appearance: "المظهر", sounds: "الأذان", downloads: "التحميل", updates: "التحديثات", approvals: "الاعتماد والشكاوى", users: "المستخدمين", password: "تغير الرقم السري", ai: "الذكاء الاصطناعي" } as Record<string, string>)[id] ?? "الإعدادات";
+    ({ appearance: "اللغة والخط", sounds: "الأذان", downloads: "التحميل", updates: "التحديثات", approvals: "الاعتماد والشكاوى", users: "المستخدمين", password: "تغير الرقم السري", ai: "الذكاء الاصطناعي" } as Record<string, string>)[id] ?? "الإعدادات";
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [viewUser, setViewUser] = useState<Account | null>(null);
   const [viewUserPassword, setViewUserPassword] = useState("");
@@ -399,6 +401,8 @@ export default function SettingsPage({
     const next = { ...settings, [key]: value };
     setSettings(next);
     saveSettings(next);
+    applyTheme(next);
+    applyLanguage(next);
     window.dispatchEvent(new CustomEvent("thimar:settings"));
   };
 
@@ -693,7 +697,7 @@ export default function SettingsPage({
     setUpdateVersion("");
     setUpdateReleaseNotes(null);
     setUpdateFileSize(null);
-    const isArabic = settings.language !== "en";
+    const isArabic = resolvedLang !== "en";
     try {
       const platform = detectPlatform();
       if (platform === "android") {
@@ -834,10 +838,10 @@ export default function SettingsPage({
       {!activeGroup && (
       <div className="settings-groups" style={{ display: "flex", flexDirection: "column", gap: 10, margin: "10px 0 14px" }}>
         {[
-          { id: "appearance", label: "المظهر" },
+          { id: "appearance", label: "اللغة والخط" },
           { id: "sounds", label: "الأذان" },
           { id: "downloads", label: "التحميل" },
-          ...(detectPlatform() !== "web" ? [{ id: "updates", label: settings.language === "en" ? "Updates" : "التحديثات" }] : []),
+          ...(detectPlatform() !== "web" ? [{ id: "updates", label: resolvedLang === "en" ? "Updates" : "التحديثات" }] : []),
           ...(account.type === "admin" ? [{ id: "approvals", label: "الاعتماد والشكاوى" }] : []),
           { id: "users", label: "المستخدمين" },
           { id: "security", label: "الأمان والجلسات" },
@@ -868,22 +872,14 @@ export default function SettingsPage({
       )}
 
       {activeGroup === "appearance" && (
-      <SectionCard title="المظهر واللغة">
+      <SectionCard title="اللغة والخط">
         <div className="settings-grid">
           <label>
             <span>اللغة</span>
-            <select value={settings.language} onChange={(event) => update("language", event.target.value as "ar" | "en")}>
+            <select value={settings.language} onChange={(event) => update("language", event.target.value as "auto" | "ar" | "en")}>
+              <option value="auto">تلقائي (حسب الجهاز)</option>
               <option value="ar">العربية</option>
               <option value="en">English</option>
-            </select>
-          </label>
-          <label>
-            <span>الإضاءة</span>
-            <select value={settings.theme} onChange={(event) => update("theme", event.target.value as Theme)}>
-              <option value="light">فاتح</option>
-              <option value="dark">داكن</option>
-              <option value="auto">تلقائي (حسب النظام)</option>
-              <option value="sepia">سيبيا</option>
             </select>
           </label>
           <label>
@@ -900,14 +896,6 @@ export default function SettingsPage({
               <option value="yes">نعم — داخل المصحف وتحفة الأطفال</option>
             </select>
             <small className="muted">يمنع إطفاء الشاشة تلقائيًا أثناء القراءة، ويُعطَّل فور الخروج من الصفحة.</small>
-          </label>
-          <label>
-            <span>شاشه المصحف</span>
-            <select value={settings.mushafScreenAlwaysOn ? "yes" : "no"} onChange={(event) => update("mushafScreenAlwaysOn", event.target.value === "yes")}>
-              <option value="no">تغلق — تتبع إغلاق النظام</option>
-              <option value="yes">مفتوحة دائما</option>
-            </select>
-            <small className="muted">يحدد ما إذا بقيت صفحات القرآن الكريم مفتوحة (الشاشة مضاءة) أم أُغلقت تلقائيًا — لجميع صفحات القرآن الكريم.</small>
           </label>
           <label>
             <span>حجم خط التطبيق</span>
@@ -1271,12 +1259,12 @@ export default function SettingsPage({
       )}
 
       {activeGroup === "updates" && (
-      <SectionCard title={settings.language === "en" ? "Updates" : "التحديثات"}>
+      <SectionCard title={resolvedLang === "en" ? "Updates" : "التحديثات"}>
         {detectPlatform() === "web" ? (
           <div className="settings-grid">
             <div className="settings-inline-action">
               <p className="muted">
-                {settings.language === "en"
+                {resolvedLang === "en"
                   ? "You are using the web version — it is always up to date automatically and never needs a download or an update."
                   : "أنت تستخدم نسخة الويب — محدَّثة تلقائيًا دائمًا، ولا تحتاج إلى تنزيل أو تثبيت أي تحديث."}
               </p>
@@ -1285,7 +1273,7 @@ export default function SettingsPage({
                 className="primary-button"
                 onClick={() => (window as any).__thimarStartUpdateDownload?.()}
               >
-                {settings.language === "en" ? "Download the full app" : "تحميل التطبيق كاملًا"}
+                {resolvedLang === "en" ? "Download the full app" : "تحميل التطبيق كاملًا"}
               </button>
             </div>
           </div>
@@ -1299,8 +1287,8 @@ export default function SettingsPage({
               onClick={() => void checkForUpdates()}
             >
               {updateChecking
-                ? (settings.language === "en" ? "Checking…" : "جارٍ التحقق…")
-                : (settings.language === "en" ? "Check for Updates" : "البحث عن تحديث جديد")}
+                ? (resolvedLang === "en" ? "Checking…" : "جارٍ التحقق…")
+                : (resolvedLang === "en" ? "Check for Updates" : "البحث عن تحديث جديد")}
             </button>
             {updateStatus === "available" ? (
               <div style={{ marginTop: 10 }}>
@@ -1313,42 +1301,42 @@ export default function SettingsPage({
                         ? (updateFileSize >= 1024 * 1024 * 1024
                             ? (updateFileSize / (1024 * 1024 * 1024)).toFixed(2) + " GB"
                             : (updateFileSize / (1024 * 1024)).toFixed(1) + " MB")
-                        : (settings.language === "en" ? "Size unavailable" : "الحجم غير متوفر")})
+                        : (resolvedLang === "en" ? "Size unavailable" : "الحجم غير متوفر")})
                     </span>
                   ) : null}
                 </p>
                 {updateReleaseNotes ? (() => {
-                  const rn = updateReleaseNotes[settings.language === "en" ? "en" : "ar"] || updateReleaseNotes.ar || updateReleaseNotes.en || {};
+                  const rn = updateReleaseNotes[resolvedLang === "en" ? "en" : "ar"] || updateReleaseNotes.ar || updateReleaseNotes.en || {};
                   return (
-                    <div style={{ marginTop: 8, textAlign: settings.language === "en" ? "left" : "right" }}>
+                    <div style={{ marginTop: 8, textAlign: resolvedLang === "en" ? "left" : "right" }}>
                       {rn.shortDescription ? <p className="muted">{rn.shortDescription}</p> : null}
-                      {rn.releaseDate ? <p className="muted">{settings.language === "en" ? "Release date:" : "تاريخ الإصدار:"} {rn.releaseDate}</p> : null}
+                      {rn.releaseDate ? <p className="muted">{resolvedLang === "en" ? "Release date:" : "تاريخ الإصدار:"} {rn.releaseDate}</p> : null}
                       {Array.isArray(rn.features) && rn.features.length ? (
                         <div>
-                          <strong>{settings.language === "en" ? "New features" : "الميزات الجديدة"}</strong>
+                          <strong>{resolvedLang === "en" ? "New features" : "الميزات الجديدة"}</strong>
                           <ul>{rn.features.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
                         </div>
                       ) : null}
                       {Array.isArray(rn.improvements) && rn.improvements.length ? (
                         <div>
-                          <strong>{settings.language === "en" ? "Improvements" : "تحسينات"}</strong>
+                          <strong>{resolvedLang === "en" ? "Improvements" : "تحسينات"}</strong>
                           <ul>{rn.improvements.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
                         </div>
                       ) : null}
                       {Array.isArray(rn.bugFixes) && rn.bugFixes.length ? (
                         <div>
-                          <strong>{settings.language === "en" ? "Bug fixes" : "إصلاحات"}</strong>
+                          <strong>{resolvedLang === "en" ? "Bug fixes" : "إصلاحات"}</strong>
                           <ul>{rn.bugFixes.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
                         </div>
                       ) : null}
                       {Array.isArray(rn.securityUpdates) && rn.securityUpdates.length ? (
                         <div>
-                          <strong>{settings.language === "en" ? "Security updates" : "تحديثات أمنية"}</strong>
+                          <strong>{resolvedLang === "en" ? "Security updates" : "تحديثات أمنية"}</strong>
                           <ul>{rn.securityUpdates.map((x: string, i: number) => <li key={i}>{x}</li>)}</ul>
                         </div>
                       ) : null}
                       {updateFileSize ? (
-                        <p className="muted">{settings.language === "en" ? "APK size:" : "حجم APK:"} {(updateFileSize / (1024 * 1024)).toFixed(1)} MB</p>
+                        <p className="muted">{resolvedLang === "en" ? "APK size:" : "حجم APK:"} {(updateFileSize / (1024 * 1024)).toFixed(1)} MB</p>
                       ) : null}
                     </div>
                   );
@@ -1358,7 +1346,7 @@ export default function SettingsPage({
                   className="primary-button"
                   onClick={() => (window as any).__thimarStartUpdateDownload?.()}
                 >
-                  {settings.language === "en"
+                  {resolvedLang === "en"
                     ? (detectPlatform() === "web" ? "Download the app" : "Update Now")
                     : (detectPlatform() === "web" ? "تحميل التطبيق" : "تحديث الآن")}
                 </button>

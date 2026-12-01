@@ -133,7 +133,21 @@ public final class NotificationHelper {
     }
     if (value.startsWith("thimar://")) {
       int index = value.indexOf("path=");
-      value = index >= 0 ? Uri.decode(value.substring(index + 5)) : "/";
+      if (index >= 0) {
+        value = Uri.decode(value.substring(index + 5));
+      } else {
+        /*
+         * روابط عميقة بصيغة المضيف+المسار، مثل
+         * thimar://settings/updates?update=1 التي يرسلها إشعار التحديث.
+         * كانت تُحوَّل سابقًا إلى "/" فيضيع update=1 ولا تُفتح صفحة التحديث.
+         */
+        String rest = value.substring("thimar://".length());
+        int queryAt = rest.indexOf('?');
+        String pathPart = queryAt >= 0 ? rest.substring(0, queryAt) : rest;
+        String queryPart = queryAt >= 0 ? rest.substring(queryAt) : "";
+        if (pathPart.startsWith("/")) pathPart = pathPart.substring(1);
+        value = "/" + pathPart + queryPart;
+      }
     }
     if (!value.startsWith("/")) value = "/" + value;
     return value;

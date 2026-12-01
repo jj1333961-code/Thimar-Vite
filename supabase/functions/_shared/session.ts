@@ -59,7 +59,14 @@ export async function verifySessionToken(
 
 /** يستخرج الرمز من ترويسة Authorization فقط (لا من جسم الطلب). */
 export function bearerToken(request: Request): string {
+  // الأصل: رمز الجلسة يُرسل في X-Session-Token (لتجنب رفض Supabase Gateway
+  // للـJWT المخصص في ترويسة Authorization). ندعم Authorization كمسار توافق.
+  const fromHeader = (request.headers.get("X-Session-Token") ?? "").trim();
+  if (fromHeader) return fromHeader;
   const header = request.headers.get("Authorization") ?? "";
   if (!header.toLowerCase().startsWith("bearer ")) return "";
-  return header.slice(7).trim();
+  const value = header.slice(7).trim();
+  // لا نعتبر مفتاح anon/service (JWT Supabase) رمز جلسة.
+  if (value.split(".").length !== 3) return "";
+  return value;
 }

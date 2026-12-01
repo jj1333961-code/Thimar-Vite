@@ -9,6 +9,14 @@ if [[ -z "${THIMAR_PUSH_SECRET:-}" ]]; then
   exit 1
 fi
 
+# مفتاح anon عام (ليس سرًا) ليمرّ الطلب من بوابة Supabase؛ السر المخصص يُرسل
+# في X-Push-Secret لأن البوابة ترفض غير-JWT في Authorization.
+ANON_KEY="${SUPABASE_ANON_KEY:-$(grep -o 'eyJ[A-Za-z0-9_.-]*' src/lib/api.ts | head -1)}"
+if [[ -z "${ANON_KEY}" ]]; then
+  echo "SUPABASE_ANON_KEY not found (set SUPABASE_ANON_KEY)" >&2
+  exit 1
+fi
+
 echo "Validating release metadata at ${METADATA_URL}..."
 curl -fsS "${METADATA_URL}" >/tmp/thimar-android.json
 
@@ -26,7 +34,9 @@ PY
 # قبول المزوّد (FCM) يُسجَّل كما هو؛ وهو ليس دليلًا على وصول الإشعار إلى الأجهزة.
 RESPONSE_FILE=/tmp/thimar-notify-response.json
 HTTP_CODE=$(curl -sS -o "$RESPONSE_FILE" -w "%{http_code}" -X POST "${FUNCTION_URL}" \
-  -H "Authorization: Bearer ${THIMAR_PUSH_SECRET}" \
+  -H "apikey: ${ANON_KEY}" \
+  -H "Authorization: Bearer ${ANON_KEY}" \
+  -H "X-Push-Secret: ${THIMAR_PUSH_SECRET}" \
   -H "Content-Type: application/json" \
   -d "{\"metadataUrl\":\"${METADATA_URL}\"}" || echo "000")
 
