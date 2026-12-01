@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { rpcFunction } from "../../lib/api";
 import type { Account } from "../../lib/auth";
 
@@ -6,7 +6,7 @@ type RoleRequest = { id: string; role: "teacher" | "guardian"; status: string; c
 type Student = { id: string; full_name?: string; username: string; student?: Record<string, unknown> };
 type PendingRequest = { id: string; accountId: string; role: "teacher" | "guardian"; username: string; fullName: string; email: string; phone: string; birthDate: string };
 
-const fieldStyle: React.CSSProperties = { width: "100%", padding: "11px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--card)", color: "var(--text)" };
+const fieldStyle: CSSProperties = { width: "100%", padding: "11px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--card)", color: "var(--text)" };
 
 export default function AccountWorkflowPanel({ account }: { account: Account }) {
   const [role, setRole] = useState<"teacher" | "guardian">("guardian");
