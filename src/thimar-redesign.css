@@ -344,3 +344,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media (min-width: 1600px) {
   .qp-page { max-width: min(46vw, calc((100dvh - 140px) * 0.72)); }
 }
+
+/* ===== إعدادات الأذان: منع خروج النصوص والخانات عن الشاشة (أولوية أخيرة) ===== */
+.settings-page .section-card,
+.settings-page .settings-grid,
+.settings-page .section-card.settings-sounds-card,
+.settings-page .settings-grid > label,
+.settings-page .section-card.settings-sounds-card > label { min-width: 0; max-width: 100%; }
+
+.settings-page select,
+.settings-page input,
+.settings-page textarea,
+.settings-page .settings-grid select,
+.settings-page .settings-grid input,
+.settings-page .section-card.settings-sounds-card select,
+.settings-page .section-card.settings-sounds-card input {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.settings-page .section-card.settings-sounds-card { overflow-x: clip; }
+.settings-page .section-card.settings-sounds-card > label > span,
+.settings-page .settings-grid > label > span { overflow-wrap: anywhere; line-height: 1.5; }
+
+@media (max-width: 520px) {
+  .settings-page .settings-grid,
+  .settings-page .section-card.settings-sounds-card { grid-template-columns: 1fr !important; }
+}

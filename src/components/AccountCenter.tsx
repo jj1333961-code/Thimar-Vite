@@ -51,6 +51,8 @@ import {
 const emptyStudent = {
   fullName: "",
   username: "",
+  password: "",
+  confirm: "",
   level: "",
   birthDate: "",
   contact: "",
@@ -106,6 +108,8 @@ export default function AccountCenter({ account }: { account: Account }) {
   const [notifs, setNotifs] = useState<V2Notification[]>([]);
   const [accountLogin, setAccountLogin] = useState({ username: "", password: "" });
   const [studentView, setStudentView] = useState<{ student: V2Student; activity: StudentActivity } | null>(null);
+  const [studentInvite, setStudentInvite] = useState<{ student: V2Student; code: string } | null>(null);
+  const [cvTarget, setCvTarget] = useState<V2Student | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -636,6 +640,22 @@ export default function AccountCenter({ account }: { account: Account }) {
                       type="button"
                       className="ghost-button"
                       disabled={Boolean(busy)}
+                      onClick={() =>
+                        void run("invite-student", async () => {
+                          const invite = await createInvite("student_link", { studentId: student.id });
+                          setStudentInvite({ student, code: invite.code });
+                        })
+                      }
+                    >
+                      دعوة الطالب
+                    </button>
+                    <button type="button" className="ghost-button" onClick={() => setCvTarget(student)}>
+                      السيرة
+                    </button>
+                    <button
+                      type="button"
+                      className="ghost-button"
+                      disabled={Boolean(busy)}
                       onClick={() => void run("revoke-qr", async () => {
                         await revokeQr(student.id);
                         setNotice("تم إلغاء رمز QR لهذا الطالب.");
@@ -695,6 +715,24 @@ export default function AccountCenter({ account }: { account: Account }) {
               <input value={newStudent.username} onChange={(event) => setNewStudent({ ...newStudent, username: event.target.value.toLowerCase() })} />
             </label>
             <label>
+              <span>كلمة مرور الطالب (اختياري — للدخول)</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={newStudent.password}
+                onChange={(event) => setNewStudent({ ...newStudent, password: event.target.value })}
+              />
+            </label>
+            <label>
+              <span>تأكيد كلمة المرور</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={newStudent.confirm}
+                onChange={(event) => setNewStudent({ ...newStudent, confirm: event.target.value })}
+              />
+            </label>
+            <label>
               <span>المستوى</span>
               <input value={newStudent.level} onChange={(event) => setNewStudent({ ...newStudent, level: event.target.value })} />
             </label>
@@ -729,7 +767,13 @@ export default function AccountCenter({ account }: { account: Account }) {
             disabled={Boolean(busy)}
             onClick={() =>
               void run("add-student", async () => {
-                await saveStudent({
+                if (newStudent.password && newStudent.password.length < 8) {
+                  throw new Error("WEAK_PASSWORD");
+                }
+                if (newStudent.password && newStudent.password !== newStudent.confirm) {
+                  throw new Error("PASSWORD_MISMATCH");
+                }
+                const created = await saveStudent({
                   fullName: newStudent.fullName,
                   username: newStudent.username,
                   photoUrl: newStudent.photoUrl || undefined,
@@ -741,8 +785,19 @@ export default function AccountCenter({ account }: { account: Account }) {
                   memorizedAmount: newStudent.memorizedAmount || undefined,
                   paragraph: newStudent.paragraph || undefined,
                 });
+                if (newStudent.password) {
+                  await provisionStudentLogin({
+                    studentId: created.student.id,
+                    username: created.student.username || newStudent.username,
+                    password: newStudent.password,
+                  });
+                }
                 setNewStudent(emptyStudent);
-                setNotice("تم إنشاء ملف الطالب وربطه بحسابك.");
+                setNotice(
+                  newStudent.password
+                    ? "تم إنشاء ملف الطالب وربطه بحسابك، ويمكنه الدخول باسم المستخدم وكلمة المرور."
+                    : "تم إنشاء ملف الطالب وربطه بحسابك.",
+                );
               })
             }
           >
@@ -1008,6 +1063,96 @@ export default function AccountCenter({ account }: { account: Account }) {
             <Info label="حسابات مرتبطة" value={String(report.linkedLegacy)} />
           </div>
         </SectionCard>
+      ) : null}
+
+      {studentInvite ? (
+        <div className="modal-backdrop" onClick={() => setStudentInvite(null)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()}>
+            <h3>دعوة {studentInvite.student.fullName}</h3>
+            <p className="muted">
+              أرسل هذا الرمز إلى الطالب (أو ولي أمره). يفتح التطبيق باسم مستخدمه ثم يقبل الدعوة
+              من الإعدادات ← الحساب ← الدعوات، فيرتبط حسابه بحسابك كطالب أو ابن.
+            </p>
+            <p style={{ fontSize: 26, letterSpacing: 4, textAlign: "center", fontWeight: 800 }}>
+              {studentInvite.code}
+            </p>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="primary-button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(studentInvite.code).then(
+                    () => setNotice("تم نسخ رمز الدعوة."),
+                    () => setNotice("انسخ الرمز يدويًا."),
+                  );
+                }}
+              >
+                نسخ الرمز
+              </button>
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => {
+                  const text = `دعوة من ثمار: رمز الربط ${studentInvite.code} — افتح التطبيق واقبل الدعوة من الإعدادات ← الحساب.`;
+                  const share = (navigator as Navigator & { share?: (data: { text: string }) => Promise<void> }).share;
+                  if (share) {
+                    void share.call(navigator, { text }).catch(() => setNotice("انسخ الرمز يدويًا."));
+                  } else {
+                    void navigator.clipboard?.writeText(text);
+                    setNotice("تم نسخ نص الدعوة.");
+                  }
+                }}
+              >
+                إرسال الدعوة
+              </button>
+              <button type="button" className="ghost-button" onClick={() => setStudentInvite(null)}>
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {cvTarget ? (
+        <div className="modal-backdrop" onClick={() => setCvTarget(null)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()} style={{ maxWidth: 520 }}>
+            <h3>سيرة {cvTarget.fullName}</h3>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))", gap: 10 }}>
+              <Info label="اسم المستخدم" value={cvTarget.username ? `@${cvTarget.username}` : "—"} />
+              <Info label="المستوى" value={cvTarget.level || "—"} />
+              <Info label="تاريخ الميلاد" value={cvTarget.birthDate || "—"} />
+              <Info label="وسيلة التواصل" value={cvTarget.contact || "—"} />
+              <Info label="السورة الحالية" value={cvTarget.currentSurah ? String(cvTarget.currentSurah) : "—"} />
+              <Info label="الجزء الحالي" value={cvTarget.currentJuz ? String(cvTarget.currentJuz) : "—"} />
+              <Info label="مقدار الحفظ" value={cvTarget.memorizedAmount || "—"} />
+              <Info label="الفقرة" value={cvTarget.paragraph || "—"} />
+              <Info label="بدء المتابعة" value={formatDate(cvTarget.startedAt)} />
+              <Info label="آخر تقدّم" value={formatDate(cvTarget.lastProgressAt)} />
+            </div>
+            {cvTarget.photoUrl ? (
+              <img
+                src={cvTarget.photoUrl}
+                alt={cvTarget.fullName}
+                style={{ width: 96, height: 96, borderRadius: "50%", objectFit: "cover", marginTop: 12 }}
+              />
+            ) : null}
+            <div className="form-actions">
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => {
+                  setQrTarget(cvTarget);
+                  setCvTarget(null);
+                }}
+              >
+                البطاقة وQR
+              </button>
+              <button type="button" className="ghost-button" onClick={() => setCvTarget(null)}>
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {qrTarget ? (

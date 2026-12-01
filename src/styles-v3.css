@@ -7640,3 +7640,31 @@ p, li, h1, h2, h3, h4, h5, h6, a, label, input, select, textarea, .page, .app-ma
 }
 /* Flex/grid children must be allowed to shrink. */
 .app-main, .page, .settings-grid { min-width: 0; }
+
+/* ===== إعدادات الأذان: لا تخرج أي خانة أو كلمة عن عرض الشاشة ===== */
+.settings-page,
+.settings-page .section-card,
+.settings-page .settings-grid,
+.settings-page .settings-grid > label { min-width: 0; max-width: 100%; }
+
+.settings-page select,
+.settings-page input,
+.settings-page textarea,
+.settings-grid select,
+.settings-grid input { max-width: 100%; min-width: 0; width: 100%; }
+
+.settings-page select { text-overflow: ellipsis; }
+.settings-page .settings-grid > label > span,
+.settings-page .section-card.settings-sounds-card > label > span {
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+
+.settings-page .section-card.settings-sounds-card { min-width: 0; overflow-x: clip; }
+
+@media (max-width: 520px) {
+  .settings-page .settings-grid { grid-template-columns: 1fr !important; }
+  .settings-page .section-card.settings-sounds-card { grid-template-columns: 1fr !important; }
+  .settings-page select,
+  .settings-page input { font-size: calc(14px * var(--app-font-scale, 1)); }
+}

@@ -4,6 +4,7 @@ import type { Account } from "../lib/auth";
 import {
   activeSavedAccount,
   exchangeLegacySession,
+  signUpWithCredentials,
   savedAccounts,
   signInWithUsername,
   signOutAccount,
@@ -33,6 +34,14 @@ export default function AccountsPanel({
   const [accounts, setAccounts] = useState<SavedAccount[]>(() => savedAccounts());
   const [current, setCurrent] = useState<SavedAccount | null>(() => activeSavedAccount());
   const [form, setForm] = useState({ username: "", password: "" });
+  const [signup, setSignup] = useState({
+    fullName: "",
+    birthDate: "",
+    phone: "",
+    username: "",
+    password: "",
+    confirm: "",
+  });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -64,6 +73,29 @@ export default function AccountsPanel({
     } finally {
       setBusy("");
     }
+  }
+
+  async function createAccount() {
+    await step("signup", async () => {
+      if (signup.fullName.trim().length < 3) throw new Error("FIELDS_NAME");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(signup.birthDate)) throw new Error("FIELDS_DATE");
+      if (signup.phone.replace(/\D/g, "").length < 7) throw new Error("FIELDS_PHONE");
+      if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(signup.username)) throw new Error("FIELDS_USERNAME");
+      if (signup.password.length < 8) throw new Error("FIELDS_PASSWORD");
+      if (signup.password !== signup.confirm) throw new Error("FIELDS_CONFIRM");
+      await signUpWithCredentials({
+        username: signup.username,
+        password: signup.password,
+        fullName: signup.fullName.trim(),
+        birthDate: signup.birthDate,
+        phone: signup.phone.trim(),
+      });
+      const bridged = await exchangeLegacySession();
+      if (!bridged) throw new Error("SESSION_FAILED");
+      setSignup({ fullName: "", birthDate: "", phone: "", username: "", password: "", confirm: "" });
+      enter(bridged.account);
+      return `تم إنشاء الحساب وحفظه على هذا الجهاز باسم ${signup.fullName.trim()}.`;
+    });
   }
 
   async function addWithCredentials() {
@@ -147,6 +179,48 @@ export default function AccountsPanel({
         </div>
       )}
 
+      <details style={{ marginTop: 12 }}>
+        <summary style={{ cursor: "pointer", fontWeight: 700 }}>إنشاء حساب جديد</summary>
+        <form
+          className="stack"
+          style={{ marginTop: 10 }}
+          onSubmit={(event) => {
+            event.preventDefault();
+            void createAccount();
+          }}
+        >
+          <label>
+            <span>الاسم الكامل</span>
+            <input autoComplete="name" value={signup.fullName} onChange={(event) => setSignup({ ...signup, fullName: event.target.value })} placeholder="مثال: عبد الله محمد" />
+          </label>
+          <label>
+            <span>تاريخ الميلاد</span>
+            <input type="date" value={signup.birthDate} onChange={(event) => setSignup({ ...signup, birthDate: event.target.value })} />
+          </label>
+          <label>
+            <span>رقم الهاتف</span>
+            <input inputMode="tel" dir="ltr" autoComplete="tel" value={signup.phone} onChange={(event) => setSignup({ ...signup, phone: event.target.value })} />
+          </label>
+          <label>
+            <span>اسم المستخدم</span>
+            <input dir="ltr" autoComplete="username" value={signup.username} onChange={(event) => setSignup({ ...signup, username: event.target.value.toLowerCase() })} />
+          </label>
+          <label>
+            <span>كلمة المرور</span>
+            <input type="password" autoComplete="new-password" value={signup.password} onChange={(event) => setSignup({ ...signup, password: event.target.value })} />
+          </label>
+          <label>
+            <span>تأكيد كلمة المرور</span>
+            <input type="password" autoComplete="new-password" value={signup.confirm} onChange={(event) => setSignup({ ...signup, confirm: event.target.value })} />
+          </label>
+          <div className="form-actions">
+            <button type="submit" className="primary-button" disabled={Boolean(busy)}>
+              إنشاء الحساب وحفظه
+            </button>
+          </div>
+        </form>
+      </details>
+
       <form
         className="stack"
         style={{ marginTop: 12 }}
@@ -209,7 +283,13 @@ export default function AccountsPanel({
 
 function panelError(cause: unknown): string {
   const raw = cause instanceof Error ? cause.message : String(cause);
-  if (raw === "FIELDS") return "أكمل بيانات الدخول (كلمة المرور 8 أحرف على الأقل للبريد).";
+  if (raw === "FIELDS") return "أكمل اسم المستخدم وكلمة المرور.";
+  if (raw === "FIELDS_NAME") return "اكتب الاسم الكامل.";
+  if (raw === "FIELDS_DATE") return "اختر تاريخ الميلاد.";
+  if (raw === "FIELDS_PHONE") return "اكتب رقم هاتف صحيحًا.";
+  if (raw === "FIELDS_USERNAME") return "اسم المستخدم من 3 إلى 32 حرفًا لاتينيًا.";
+  if (raw === "FIELDS_PASSWORD") return "كلمة المرور 8 أحرف على الأقل.";
+  if (raw === "FIELDS_CONFIRM") return "تأكيد كلمة المرور غير مطابق.";
   const map: Record<string, string> = {
     INVALID_CREDENTIALS: "اسم المستخدم أو كلمة المرور غير صحيحة.",
     SESSION_MISSING: "انتهت جلسة هذا الحساب. سجّل الدخول بكلمة المرور مرة أخرى.",

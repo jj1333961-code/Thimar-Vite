@@ -1130,8 +1130,8 @@ export default function SettingsPage({
               value={settings.adhanVolumeKeyMute === false ? "no" : "yes"}
               onChange={(event) => update("adhanVolumeKeyMute", event.target.value === "yes")}
             >
-              <option value="yes">مفعّل — زر رفع/خفض الصوت يكتم الأذان</option>
-              <option value="no">معطّل — يبقى الأذان مسموعًا</option>
+              <option value="yes">مفعّل</option>
+              <option value="no">معطّل</option>
             </select>
             <small className="muted">يعمل داخل تطبيق أندرويد عند ظهور شاشة الأذان.</small>
           </label>
