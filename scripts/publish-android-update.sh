@@ -114,7 +114,7 @@ if [[ -z "$RELEASE_ID" ]]; then
 fi
 
 EXISTING_ASSET="$(api GET "https://api.github.com/repos/${REPO}/releases/${RELEASE_ID}/assets?per_page=100" | \
-  node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const a=(JSON.parse(s).assets||JSON.parse(s)||[]).find?.(x=>x.name===process.env.APK_NAME);process.stdout.write(a?String(a.id):"")}catch{}})' APK_NAME="$APK_NAME" || true)"
+  APK_NAME="$APK_NAME" node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const list=JSON.parse(s);const arr=Array.isArray(list)?list:(list.assets||[]);const found=arr.find(x=>x&&x.name===process.env.APK_NAME);process.stdout.write(found?String(found.id):"")}catch{}})' || true)"
 if [[ -n "$EXISTING_ASSET" ]]; then
   api DELETE "https://api.github.com/repos/${REPO}/releases/assets/${EXISTING_ASSET}" >/dev/null || true
 fi
