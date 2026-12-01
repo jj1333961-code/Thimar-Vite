@@ -2,14 +2,11 @@ import { useEffect, useState } from "react";
 import Celebration from "./components/Celebration";
 import Dashboard from "./components/Dashboard";
 import FeedbackPage from "./components/FeedbackPage";
-import LoginPage from "./components/LoginPage";
-import { PendingScreen } from "./components/Portal";
-import RegisterPage from "./components/RegisterPage";
 import InternetStatusIndicator from "./components/InternetStatusIndicator";
 import { clearGuestSession, isGuestAccount, loadGuestAccount, restoreRememberedAccount, signOut, startGuestSession, type Account } from "./lib/auth";
 import { loadSessionToken, startSessionKeepAlive } from "./lib/sessionStore";
 import { preloadMushaf } from "./lib/mushafPreload";
-import { celebrate, celebrateOnce } from "./lib/celebrate";
+import { celebrateOnce } from "./lib/celebrate";
 import { pullCloud, startCloudSync } from "./lib/cloud";
 import { requestAppPermissions } from "./lib/notify";
 import UpdatePrompt from "./components/UpdatePrompt";
@@ -17,7 +14,7 @@ import { completeOAuthCallback, exchangeLegacySession, restoreActiveSession, set
 import AuthGate, { ProfileSetupModal } from "./components/AuthGate";
 import { setGateAccount } from "./lib/authGate";
 
-type View = "login" | "register" | "app" | "pending" | "feedback" | "loading";
+type View = "app" | "feedback" | "loading";
 
 /** عودة OAuth تحمل ?code=… أو ?error=… — ننتظر إكمال الجلسة بدل إظهار الدخول. */
 function oauthReturnParams(): { code: boolean; error: boolean } {
@@ -37,8 +34,6 @@ export default function App() {
   const [account, setAccount] = useState<Account | null>(
     () => restoreRememberedAccount() ?? loadGuestAccount() ?? startGuestSession(),
   );
-  const [pendingAccount, setPendingAccount] = useState<Account | null>(null);
-  const [oauthError, setOauthError] = useState("");
   /* اسم ناقص من مزوّد الهوية: نطلبه مرة واحدة ليظهر في أعلى التطبيق. */
   const [namePrompt, setNamePrompt] = useState(false);
   const [nameValue, setNameValue] = useState("");
@@ -136,7 +131,6 @@ export default function App() {
       } catch (cause) {
         /* فشل إكمال OAuth: يعود المستخدم للتطبيق كزائر مع سبب واضح في نافذة الدخول. */
         if (!cancelled) {
-          setOauthError(cause instanceof Error ? cause.message : "OAUTH_FAILED");
           setAccount((prev) => prev ?? startGuestSession());
           setView("app");
         }
@@ -191,7 +185,6 @@ export default function App() {
   /* بعد الدخول: نفتح التطبيق بالحساب الجديد ونكمل بيانات الدخول إن لزم. */
   async function handleAuthed(result: { account: Account; bootstrap: Bootstrap }) {
     setAccount(result.account);
-    setPendingAccount(null);
     setAuthPrompt(null);
     setView("app");
     celebrateOnce(`login.${result.account.id}`, "login");
@@ -217,7 +210,6 @@ export default function App() {
     signOut();
     clearGuestSession();
     setAccount(startGuestSession());
-    setPendingAccount(null);
     setView("app");
   }
 
@@ -234,52 +226,10 @@ export default function App() {
     );
   } else if (view === "app" && account) {
     content = <Dashboard account={account} onLogout={handleLogout} />;
-  } else if (view === "pending" && pendingAccount) {
-    content = (
-      <PendingScreen
-        account={pendingAccount}
-        onBack={() => {
-          setPendingAccount(null);
-          setView("login");
-        }}
-      />
-    );
-  } else if (view === "register") {
-    content = (
-      <RegisterPage
-        onBack={() => setView("login")}
-        onComplete={(created) => {
-          if (created.type === "teacher") {
-            setPendingAccount(created);
-            setView("pending");
-            return;
-          }
-          setAccount(created);
-          setView("app");
-          // احتفال إنشاء الحساب الجديد.
-          celebrate("register", created.fullName);
-        }}
-      />
-    );
   } else if (view === "feedback") {
-    content = <FeedbackPage onBack={() => setView("login")} />;
+    content = <FeedbackPage onBack={() => setView("app")} />;
   } else {
-    content = (
-      <LoginPage
-        initialError={oauthError}
-        onLoggedIn={(logged) => {
-          setAccount(logged);
-          setView("app");
-          // أول دخول لهذا الحساب: احتفال ترحيبي.
-          celebrateOnce(`login.${logged.id}`, "login");
-        }}
-        onPending={(teacherAccount) => {
-          setPendingAccount(teacherAccount);
-          setView("pending");
-        }}
-        onFeedback={() => setView("feedback")}
-      />
-    );
+    content = account ? <Dashboard account={account} onLogout={handleLogout} /> : null;
   }
 
   return (

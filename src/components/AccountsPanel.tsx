@@ -3,10 +3,8 @@ import { SectionCard, EmptyState } from "./dashboard/ui";
 import type { Account } from "../lib/auth";
 import {
   activeSavedAccount,
-  beginOAuth,
   exchangeLegacySession,
   savedAccounts,
-  signInWithEmail,
   signInWithUsername,
   signOutAccount,
   signOutAll,
@@ -34,8 +32,7 @@ export default function AccountsPanel({
 }) {
   const [accounts, setAccounts] = useState<SavedAccount[]>(() => savedAccounts());
   const [current, setCurrent] = useState<SavedAccount | null>(() => activeSavedAccount());
-  const [mode, setMode] = useState<"username" | "email">("username");
-  const [form, setForm] = useState({ username: "", email: "", password: "" });
+  const [form, setForm] = useState({ username: "", password: "" });
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -71,20 +68,11 @@ export default function AccountsPanel({
 
   async function addWithCredentials() {
     await step("credential", async () => {
-      if (mode === "email") {
-        if (!form.email.trim() || form.password.length < 8) {
-          throw new Error("FIELDS");
-        }
-      } else if (!form.username.trim() || !form.password) {
-        throw new Error("FIELDS");
-      }
-      const result =
-        mode === "email"
-          ? await signInWithEmail(form.email, form.password)
-          : await signInWithUsername(form.username, form.password);
+      if (!form.username.trim() || !form.password) throw new Error("FIELDS");
+      const result = await signInWithUsername(form.username, form.password);
       const bridged = await exchangeLegacySession();
       if (!bridged) throw new Error("SESSION_FAILED");
-      setForm({ username: "", email: "", password: "" });
+      setForm({ username: "", password: "" });
       enter(bridged.account);
       return `تم تسجيل الدخول بـ${result.profile.displayName}. صار الحساب محفوظًا في هذه القائمة.`;
     });
@@ -159,53 +147,23 @@ export default function AccountsPanel({
         </div>
       )}
 
-      <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 12 }}>
-        <button
-          type="button"
-          className={mode === "username" ? "primary-button" : "ghost-button"}
-          onClick={() => setMode("username")}
-        >
-          اسم المستخدم وكلمة المرور
-        </button>
-        <button
-          type="button"
-          className={mode === "email" ? "primary-button" : "ghost-button"}
-          onClick={() => setMode("email")}
-        >
-          البريد الإلكتروني
-        </button>
-      </div>
-
       <form
         className="stack"
-        style={{ marginTop: 8 }}
+        style={{ marginTop: 12 }}
         onSubmit={(event) => {
           event.preventDefault();
           void addWithCredentials();
         }}
       >
-        {mode === "email" ? (
-          <label>
-            <span>بريد الحساب</span>
-            <input
-              dir="ltr"
-              type="email"
-              autoComplete="email"
-              value={form.email}
-              onChange={(event) => setForm({ ...form, email: event.target.value })}
-            />
-          </label>
-        ) : (
-          <label>
-            <span>اسم المستخدم</span>
-            <input
-              dir="ltr"
-              autoComplete="username"
-              value={form.username}
-              onChange={(event) => setForm({ ...form, username: event.target.value.toLowerCase() })}
-            />
-          </label>
-        )}
+        <label>
+          <span>اسم المستخدم</span>
+          <input
+            dir="ltr"
+            autoComplete="username"
+            value={form.username}
+            onChange={(event) => setForm({ ...form, username: event.target.value.toLowerCase() })}
+          />
+        </label>
         <label>
           <span>كلمة المرور</span>
           <input
@@ -218,22 +176,6 @@ export default function AccountsPanel({
         <div className="form-actions">
           <button type="submit" className="primary-button" disabled={Boolean(busy)}>
             إضافة الحساب وتسجيل الدخول
-          </button>
-          <button
-            type="button"
-            className="ghost-button"
-            disabled={Boolean(busy)}
-            onClick={() => void step("google-add", () => beginOAuth("google"))}
-          >
-            إضافة حساب جوجل
-          </button>
-          <button
-            type="button"
-            className="ghost-button"
-            disabled={Boolean(busy)}
-            onClick={() => void step("facebook-add", () => beginOAuth("facebook"))}
-          >
-            إضافة حساب فيسبوك
           </button>
         </div>
       </form>

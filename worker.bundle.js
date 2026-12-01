@@ -1052,6 +1052,7 @@ async function handleFatwa(request, url) {
 var SUPABASE_URL2 = "https://jbsvmpiwdwowizzfzlqr.supabase.co";
 var ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impic3ZtcGl3ZHdvd2l6emZ6bHFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0NDU2NzksImV4cCI6MjEwMjAyMTY3OX0.CPq3jBruh47_ZS8i_W7FKs_dRWynrQi2znSTzHMJEQk";
 var STUDENT_EMAIL_DOMAIN = "students.thimar.app";
+var USER_EMAIL_DOMAIN = "users.thimar.app";
 var json2 = (status, body) => new Response(JSON.stringify(body), {
   status,
   headers: { "Content-Type": "application/json", "Cache-Control": "no-store" }
@@ -1309,6 +1310,87 @@ async function handleAuth(request, env, url) {
       body: JSON.stringify([{ profile_id: authUserId, role: "student", status: "active" }])
     }).catch(() => null);
     return json2(200, { ok: true, username });
+  }
+  if (op === "signup") {
+    const body = await readJson(request);
+    const username = String(body?.username || "").trim().toLowerCase();
+    const password = String(body?.password || "");
+    const fullName = String(body?.fullName || "").trim().slice(0, 80);
+    const birthDate = String(body?.birthDate || "").trim();
+    const phone = String(body?.phone || "").trim().slice(0, 24);
+    if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) return json2(400, { error: "INVALID_USERNAME" });
+    if (password.length < 8) return json2(400, { error: "WEAK_PASSWORD" });
+    if (fullName.length < 3 || !/^\d{4}-\d{2}-\d{2}$/.test(birthDate) || phone.replace(/\D/g, "").length < 7) {
+      return json2(400, { error: "INVALID_FIELDS" });
+    }
+    const limit = await rpc(env, "thimar_rate_hit", { p_key: `signup:${username}`, p_limit: 5 });
+    if (limit.data === false) return json2(429, { error: "TOO_MANY_ATTEMPTS" });
+    const headers = await serviceHeaders(env);
+    if (!headers) return json2(500, { error: "NO_SERVICE_KEY" });
+    const takenProfile = await rest(
+      env,
+      `thimar_profiles?username=eq.${encodeURIComponent(username)}&select=id&limit=1`
+    );
+    const profileRows = await takenProfile.json().catch(() => []);
+    if (Array.isArray(profileRows) && profileRows[0]?.id) return json2(409, { error: "USERNAME_TAKEN" });
+    const takenStudent = await rest(
+      env,
+      `thimar_students?username=eq.${encodeURIComponent(username)}&select=id&limit=1`
+    );
+    const studentRows = await takenStudent.json().catch(() => []);
+    if (Array.isArray(studentRows) && studentRows[0]?.id) return json2(409, { error: "USERNAME_TAKEN" });
+    const email = `${username}@${USER_EMAIL_DOMAIN}`;
+    const create = await fetch(`${SUPABASE_URL2}/auth/v1/admin/users`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        email,
+        password,
+        email_confirm: true,
+        user_metadata: { full_name: fullName, birth_date: birthDate, phone }
+      })
+    });
+    const created = await create.json().catch(() => null);
+    if (!create.ok || !created?.id) {
+      if (/already|exists|registered/i.test(String(created?.msg || created?.message || ""))) {
+        return json2(409, { error: "USERNAME_TAKEN" });
+      }
+      return json2(500, { error: "AUTH_CREATE_FAILED" });
+    }
+    const saved = await fetch(`${SUPABASE_URL2}/rest/v1/thimar_profiles?on_conflict=id`, {
+      method: "POST",
+      headers: { ...headers, Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify([
+        {
+          id: created.id,
+          email,
+          display_name: fullName,
+          username,
+          phone,
+          birth_date: birthDate
+        }
+      ])
+    });
+    if (!saved.ok) return json2(500, { error: "PROFILE_SAVE_FAILED" });
+    const tokenRes = await fetch(`${SUPABASE_URL2}/auth/v1/token?grant_type=password`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", apikey: env.VITE_SUPABASE_ANON_KEY || ANON_KEY },
+      body: JSON.stringify({ email, password })
+    });
+    const session = await tokenRes.json().catch(() => null);
+    if (!tokenRes.ok || !session?.access_token) return json2(500, { error: "SESSION_FAILED" });
+    return json2(200, {
+      ok: true,
+      session: {
+        access_token: session.access_token,
+        refresh_token: session.refresh_token,
+        expires_in: session.expires_in,
+        expires_at: session.expires_at,
+        token_type: session.token_type || "bearer",
+        user: session.user
+      },
+      profile: { id: created.id, username, displayName: fullName }
+    });
   }
   if (op === "profile-login") {
     const body = await readJson(request);

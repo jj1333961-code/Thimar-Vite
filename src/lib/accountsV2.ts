@@ -349,6 +349,34 @@ export async function signUpWithEmail(
   return { needsConfirmation: false, bootstrap: await adoptSession(data.session, "email") };
 }
 
+/**
+ * إنشاء حساب جديد بكتابة البيانات كاملة: الاسم، تاريخ الميلاد، الهاتف،
+ * اسم المستخدم وكلمة المرور. ينشئه العامل بمفتاح الخدمة ثم يعيد جلسة جاهزة.
+ */
+export async function signUpWithCredentials(input: {
+  username: string;
+  password: string;
+  fullName: string;
+  birthDate: string;
+  phone: string;
+}): Promise<Bootstrap> {
+  const response = await fetch(authEndpoint("signup"), {
+    method: "POST",
+    headers: authHeaders({ Authorization: `Bearer ${SUPABASE_ANON_KEY}` }),
+    body: JSON.stringify({ ...input, username: input.username.trim().toLowerCase() }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || !body?.session?.access_token) {
+    throw new Error(String(body?.error || "SIGNUP_FAILED"));
+  }
+  const { data, error } = await authClient().auth.setSession({
+    access_token: body.session.access_token,
+    refresh_token: body.session.refresh_token,
+  });
+  if (error || !data.session) throw new Error(error?.message || "SESSION_FAILED");
+  return adoptSession(data.session, "email");
+}
+
 export async function requestPasswordReset(email: string): Promise<void> {
   const { error } = await authClient().auth.resetPasswordForEmail(email.trim(), {
     redirectTo: oauthRedirectUrl(),

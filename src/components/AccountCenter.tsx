@@ -11,7 +11,6 @@ import {
   activitySummary,
   adminRoleRequests,
   bootstrap,
-  beginOAuth,
   completeOAuthCallback,
   createInvite,
   decideRoleRequest,
@@ -197,8 +196,9 @@ export default function AccountCenter({ account }: { account: Account }) {
       <SectionCard title="الحساب" subtitle="التطبيق يعمل بدون تسجيل دخول">
         <p className="muted">
           أنت تستخدم ثمار الآن كزائر: كل الصفحات متاحة، وعند الحفظ أو الألغاز أو التحديات نطلب
-          منك تسجيل الدخول لربط تغييراتك ونتائجك بحسابك. يمكنك الدخول بجوجل أو فيسبوك أو
-          البريد أو باسم المستخدم وكلمة المرور، وإضافة أكثر من حساب على هذا الجهاز والتبديل بينها.
+          منك تسجيل الدخول لربط تغييراتك ونتائجك بحسابك. التسجيل بكتابة بياناتك كاملة
+          (الاسم، تاريخ الميلاد، الهاتف، اسم المستخدم وكلمة المرور)، ويمكنك إضافة أكثر من
+          حساب على هذا الجهاز والتبديل بينها.
         </p>
         {error ? <div className="alert" role="alert">{error}</div> : null}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
@@ -278,8 +278,8 @@ export default function AccountCenter({ account }: { account: Account }) {
           {roles.length ? roles.map((role) => <Badge key={role} tone="info">{ROLE_LABELS[role]}</Badge>) : <span className="muted">لا توجد صفات بعد</span>}
         </div>
         <p className="muted" style={{ margin: 0 }}>
-          الدخول متاح دائمًا بجوجل أو فيسبوك أو البريد. تُرقّى إلى معلم أو ولي أمر من البطاقة
-          التالية بعد موافقة المسؤول، وتحتفظ بكل ملفاتك وبياناتك دون حذف.
+          الدخول باسم المستخدم وكلمة المرور. تُرقّى إلى معلم أو ولي أمر من البطاقة التالية
+          بعد موافقة المسؤول، وتحتفظ بكل ملفاتك وبياناتك دون حذف.
         </p>
       </SectionCard>
 
@@ -867,11 +867,11 @@ export default function AccountCenter({ account }: { account: Account }) {
 
       <SectionCard
         title="دخول باسم المستخدم"
-        subtitle="بعد الترقية: يعمل هذا الدخول إلى جانب جوجل وفيسبوك والبريد"
+        subtitle="اسم المستخدم وكلمة المرور هما وسيلة الدخول إلى حسابك"
       >
         <p className="muted" style={{ marginTop: 0 }}>
           اسم المستخدم الحالي: <strong dir="ltr">{data.profile.username ? `@${data.profile.username}` : "لم يُعيَّن بعد"}</strong>
-          {" "}— عيّن اسمًا وكلمة مرور للدخول بهما من صفحة الدخول، دون التأثير على بقية وسائل الدخول.
+          {" "}— عيّن اسمًا وكلمة مرور جديدين للدخول بهما من أي جهاز.
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <input
@@ -903,7 +903,7 @@ export default function AccountCenter({ account }: { account: Account }) {
               void run("profile-provision", async () => {
                 await provisionProfileLogin(accountLogin);
                 setAccountLogin({ ...accountLogin, password: "" });
-                setNotice("تم تفعيل الدخول باسم المستخدم. جرّبه من صفحة الدخول دون التأثير على جوجل.");
+                setNotice("تم حفظ اسم المستخدم وكلمة المرور. يمكنك الدخول بهما من أي جهاز.");
               })
             }
           >
@@ -945,16 +945,8 @@ export default function AccountCenter({ account }: { account: Account }) {
       ) : null}
 
       <SectionCard title="الأمان" subtitle="ربط وسائل الدخول وتغيير كلمة المرور">
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button type="button" className="ghost-button" disabled={Boolean(busy)} onClick={() => void run("link-google", () => beginOAuth("google", { link: true }))}>
-            ربط Google بهذا الحساب
-          </button>
-          <button type="button" className="ghost-button" disabled={Boolean(busy)} onClick={() => void run("link-facebook", () => beginOAuth("facebook", { link: true }))}>
-            ربط Facebook بهذا الحساب
-          </button>
-        </div>
-        <p className="muted" style={{ marginTop: 8 }}>
-          الربط يتم بعد إثبات ملكية الوسيلة عبر مزوّد الهوية؛ لا يُدمج حسابان لمجرد تطابق البريد.
+        <p className="muted" style={{ marginTop: 0 }}>
+          غيّر كلمة المرور من هنا، والحساب محمي باسم المستخدم وكلمة المرور فقط.
         </p>
         <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
           <input

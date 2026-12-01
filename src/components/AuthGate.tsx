@@ -1,21 +1,19 @@
 import { useState } from "react";
 import type { Account } from "../lib/auth";
 import {
-  beginOAuth,
   exchangeLegacySession,
-  signInWithEmail,
   signInWithUsername,
-  signUpWithEmail,
+  signUpWithCredentials,
   updateProfile,
   provisionProfileLogin,
   type Bootstrap,
 } from "../lib/accountsV2";
 
-type Mode = "email" | "signup" | "username";
+type Mode = "signup" | "username";
 
 /**
- * نافذة الدخول التي تُعرض عند طلب حفظ تغييرات أو فتح الألغاز والتحديات.
- * الدخول بجوجل أو فيسبوك أو البريد أو باسم المستخدم وكلمة المرور.
+ * نافذة الدخول/إنشاء الحساب التي تُعرض عند طلب حفظ تغييرات أو فتح الألغاز
+ * والتحديات. التسجيل بكتابة البيانات كاملة واسم مستخدم وكلمة مرور فقط.
  */
 export default function AuthGate({
   reason,
@@ -26,23 +24,21 @@ export default function AuthGate({
   onClose: () => void;
   onAuthed: (result: { account: Account; bootstrap: Bootstrap }) => void;
 }) {
-  const [mode, setMode] = useState<Mode>("email");
-  const [email, setEmail] = useState("");
+  const [mode, setMode] = useState<Mode>("signup");
+  const [fullName, setFullName] = useState("");
+  const [birthDate, setBirthDate] = useState("");
+  const [phone, setPhone] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [fullName, setFullName] = useState("");
+  const [confirm, setConfirm] = useState("");
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function finish(action: () => Promise<Bootstrap | "CONFIRM_EMAIL">) {
+  async function finish(action: () => Promise<Bootstrap>) {
     setBusy(true);
     setMessage("");
     try {
       const outcome = await action();
-      if (outcome === "CONFIRM_EMAIL") {
-        setMessage("تم إنشاء الحساب. افتح بريدك وأكّد الرابط ثم سجّل الدخول.");
-        return;
-      }
       const bridged = await exchangeLegacySession();
       if (!bridged) throw new Error("SESSION_FAILED");
       onAuthed({ account: bridged.account, bootstrap: outcome });
@@ -55,37 +51,11 @@ export default function AuthGate({
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="تسجيل الدخول">
-      <div className="modal" style={{ maxWidth: 460 }}>
+      <div className="modal" style={{ maxWidth: 480 }}>
         <h3 style={{ marginBottom: 4 }}>سجّل الدخول لحفظ تغييراتك</h3>
         <p className="muted" style={{ marginTop: 0 }}>{reason}</p>
 
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
-          <button
-            type="button"
-            className="ghost-button"
-            disabled={busy}
-            onClick={() => void beginOAuth("google").catch((cause) => setMessage(gateError(cause)))}
-          >
-            الدخول بجوجل
-          </button>
-          <button
-            type="button"
-            className="ghost-button"
-            disabled={busy}
-            onClick={() => void beginOAuth("facebook").catch((cause) => setMessage(gateError(cause)))}
-          >
-            الدخول بفيسبوك
-          </button>
-        </div>
-
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 12 }}>
-          <button
-            type="button"
-            className={mode === "email" ? "primary-button" : "ghost-button"}
-            onClick={() => { setMode("email"); setMessage(""); }}
-          >
-            البريد الإلكتروني
-          </button>
           <button
             type="button"
             className={mode === "signup" ? "primary-button" : "ghost-button"}
@@ -98,38 +68,11 @@ export default function AuthGate({
             className={mode === "username" ? "primary-button" : "ghost-button"}
             onClick={() => { setMode("username"); setMessage(""); }}
           >
-            اسم المستخدم
+            لدي حساب
           </button>
         </div>
 
-        {mode === "email" ? (
-          <form
-            className="stack"
-            onSubmit={(event) => {
-              event.preventDefault();
-              if (!email.trim() || password.length < 8) {
-                setMessage("أدخل البريد وكلمة مرور 8 أحرف على الأقل.");
-                return;
-              }
-              void finish(() => signInWithEmail(email, password));
-            }}
-          >
-            <label>
-              <span>البريد الإلكتروني</span>
-              <input type="email" autoComplete="email" dir="ltr" value={email} onChange={(event) => setEmail(event.target.value)} />
-            </label>
-            <label>
-              <span>كلمة المرور</span>
-              <input
-                type="password"
-                autoComplete="current-password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </label>
-            <button type="submit" className="primary-button" disabled={busy}>دخول</button>
-          </form>
-        ) : mode === "signup" ? (
+        {mode === "signup" ? (
           <form
             className="stack"
             onSubmit={(event) => {
@@ -138,14 +81,35 @@ export default function AuthGate({
                 setMessage("اكتب اسمك الكامل ليظهر في أعلى التطبيق.");
                 return;
               }
-              if (!email.trim() || password.length < 8) {
-                setMessage("أدخل البريد وكلمة مرور 8 أحرف على الأقل.");
+              if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) {
+                setMessage("اختر تاريخ الميلاد.");
                 return;
               }
-              void finish(async () => {
-                const result = await signUpWithEmail(email, password, fullName);
-                return result.needsConfirmation ? "CONFIRM_EMAIL" : (result.bootstrap as Bootstrap);
-              });
+              if (!/\d{7,}/.test(phone.replace(/[^\d]/g, ""))) {
+                setMessage("اكتب رقم هاتف صحيحًا.");
+                return;
+              }
+              if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) {
+                setMessage("اسم المستخدم من 3 إلى 32 حرفًا لاتينيًا (حروف صغيرة وأرقام و . _ -).");
+                return;
+              }
+              if (password.length < 8) {
+                setMessage("كلمة المرور 8 أحرف على الأقل.");
+                return;
+              }
+              if (password !== confirm) {
+                setMessage("تأكيد كلمة المرور غير مطابق.");
+                return;
+              }
+              void finish(() =>
+                signUpWithCredentials({
+                  username,
+                  password,
+                  fullName: fullName.trim(),
+                  birthDate,
+                  phone: phone.trim(),
+                }),
+              );
             }}
           >
             <label>
@@ -153,12 +117,24 @@ export default function AuthGate({
               <input autoComplete="name" value={fullName} onChange={(event) => setFullName(event.target.value)} placeholder="مثال: عبد الله محمد" />
             </label>
             <label>
-              <span>البريد الإلكتروني</span>
-              <input type="email" autoComplete="email" dir="ltr" value={email} onChange={(event) => setEmail(event.target.value)} />
+              <span>تاريخ الميلاد</span>
+              <input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
+            </label>
+            <label>
+              <span>رقم الهاتف</span>
+              <input inputMode="tel" dir="ltr" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+9665xxxxxxxx" />
+            </label>
+            <label>
+              <span>اسم المستخدم</span>
+              <input dir="ltr" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value.toLowerCase())} placeholder="abdullah_1" />
             </label>
             <label>
               <span>كلمة المرور</span>
               <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+            </label>
+            <label>
+              <span>تأكيد كلمة المرور</span>
+              <input type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} />
             </label>
             <button type="submit" className="primary-button" disabled={busy}>إنشاء الحساب والدخول</button>
           </form>
@@ -192,15 +168,16 @@ export default function AuthGate({
           <button type="button" className="ghost-button" onClick={onClose} disabled={busy}>متابعة كزائر</button>
         </div>
         <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>
-          التطبيق يعمل كاملًا بدون حساب. الدخول مطلوب فقط لربط تقدّمك ونتائجك وتغييراتك بحسابك،
-          ويمكنك إضافة أكثر من حساب والتبديل بينها من الإعدادات.
+          التطبيق يعمل كاملًا بدون حساب. الدخول مطلوب فقط لربط تقدّمك ونتائجك
+          وتغييراتك بحسابك، وبعد التسجيل يمكنك طلب الترقية إلى معلم أو ولي أمر
+          من الإعدادات.
         </p>
       </div>
     </div>
   );
 }
 
-/** بعد أول دخول بجوجل/فيسبوك/البريد: اسم المستخدم وكلمة المرور للدخول بهما لاحقًا. */
+/** لحساب قديم بلا اسم مستخدم: نضيف له الدخول باسم المستخدم وكلمة المرور. */
 export function ProfileSetupModal({
   initialName,
   onDone,
@@ -252,8 +229,7 @@ export function ProfileSetupModal({
       <div className="modal" style={{ maxWidth: 440 }}>
         <h3 style={{ marginBottom: 4 }}>اسم المستخدم وكلمة المرور</h3>
         <p className="muted" style={{ marginTop: 0 }}>
-          بعد التسجيل بجوجل أو فيسبوك أو البريد نضيف لك دخولًا باسم المستخدم وكلمة المرور،
-          فتستطيع الدخول بهما من أي جهاز. تبقى طريقة التسجيل الأصلية تعمل أيضًا.
+          أضف لحسابك دخولًا باسم المستخدم وكلمة المرور لتستخدمه من أي جهاز.
         </p>
         <div className="stack">
           <label>
@@ -290,14 +266,13 @@ function gateError(cause: unknown): string {
     USERNAME_TAKEN: "اسم المستخدم مستخدم بالفعل — اختر اسمًا آخر.",
     INVALID_USERNAME: "اسم المستخدم من 3 إلى 32 حرفًا لاتينيًا.",
     WEAK_PASSWORD: "كلمة المرور قصيرة؛ استخدم 8 أحرف على الأقل.",
+    INVALID_FIELDS: "أكمل الاسم وتاريخ الميلاد ورقم الهاتف.",
     TOO_MANY_ATTEMPTS: "محاولات كثيرة. انتظر ربع ساعة ثم أعد المحاولة.",
+    AUTH_CREATE_FAILED: "تعذّر إنشاء الحساب. أعد المحاولة.",
     SESSION_FAILED: "تعذّر فتح الجلسة. أعد المحاولة.",
     SESSION_EXCHANGE_FAILED: "تعذّر فتح جلسة التطبيق. أعد المحاولة.",
     ACCOUNT_NOT_ACTIVE: "الحساب موقوف أو غير مفعّل.",
   };
   if (map[raw]) return map[raw];
-  if (/email not confirmed/i.test(raw)) return "أكد بريدك الإلكتروني أولًا.";
-  if (/invalid login credentials/i.test(raw)) return "البريد أو كلمة المرور غير صحيحة.";
-  if (/provider is not enabled/i.test(raw)) return "هذه الوسيلة غير مفعّلة في إعدادات المشروع بعد.";
-  return "تعذّر تسجيل الدخول. تحقق من البيانات والاتصال.";
+  return "تعذّر إتمام العملية. تحقق من البيانات والاتصال.";
 }
