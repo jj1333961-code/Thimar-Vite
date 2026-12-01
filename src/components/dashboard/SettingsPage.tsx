@@ -49,7 +49,7 @@ import {
 import { Icon, EmptyState, SectionCard } from "./ui";
 import SecurityPanel from "./SecurityPanel";
 import type { TilawaReadinessState } from "../../lib/tilawaRecitation";
-import { detectPlatform, installedResourceVersion, ANDROID_UPDATE_METADATA_URL, IOS_UPDATE_METADATA_URL } from "../UpdatePrompt";
+import { detectPlatform, installedResourceVersion, fetchAndroidMetadata, IOS_UPDATE_METADATA_URL } from "../UpdatePrompt";
 import { getInstalledVersionCode } from "../../lib/nativePush";
 
 const QURAN_AUDIO_CACHE = "thimar-audio-v1";
@@ -701,9 +701,7 @@ export default function SettingsPage({
     try {
       const platform = detectPlatform();
       if (platform === "android") {
-        const response = await fetch(ANDROID_UPDATE_METADATA_URL, { cache: "no-store" });
-        if (!response.ok) throw new Error("metadata");
-        const metadata = await response.json();
+        const metadata = await fetchAndroidMetadata();
         if (!metadata?.available || !metadata.versionCode) throw new Error("invalid");
         const assetOnly = metadata.assetOnly === true || metadata.apkRequired === false;
         if (!assetOnly && (!metadata.downloadUrl || !metadata.sha256)) throw new Error("invalid");
@@ -784,9 +782,7 @@ export default function SettingsPage({
             setUpdateMessage(isArabic ? "تطبيق iOS غير متاح للتنزيل حاليًا. المتصفح يعمل بأحدث نسخة من الموقع." : "The iOS app is not available for download yet. The website is already up to date.");
           }
         } else {
-          const response = await fetch(ANDROID_UPDATE_METADATA_URL, { cache: "no-store" });
-          if (!response.ok) throw new Error(`Android metadata HTTP ${response.status}`);
-          const metadata = await response.json();
+          const metadata = await fetchAndroidMetadata();
           if (metadata?.available && metadata.downloadUrl && metadata.versionCode) {
             setUpdateStatus("available");
             setUpdateVersion(String(metadata.versionName ?? metadata.versionCode));

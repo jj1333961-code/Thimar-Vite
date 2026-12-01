@@ -116,6 +116,8 @@ type AndroidMetadata = {
   sha256?: string;
   resourceVersionCode?: number;
   resourceSize?: number;
+  releaseNotes?: { ar?: NotesSection; en?: NotesSection };
+  shortDescription?: { ar?: string; en?: string } | string;
   versionHistory?: { versionName?: string; versionCode?: number }[];
 };
 
@@ -141,6 +143,35 @@ type ReleaseNoteEntry = {
 };
 
 /** إصدار موارد الويب المثبت حالياً (0 إن لم يُثبّت تحديث موارد بعد). */
+/**
+ * مصدر احتياطي لبيانات التحديث: نسخة المستودع العامة، تُحدَّث تلقائيًا مع كل إصدار.
+ * يمنع ظهور «تعذر التحقق من وجود تحديث» إذا لم يكن مسار /updates منشورًا على الموقع.
+ */
+export const ANDROID_UPDATE_METADATA_FALLBACK_URL =
+  (import.meta as any).env?.VITE_UPDATE_METADATA_FALLBACK_URL ||
+  "https://raw.githubusercontent.com/jj1333961-code/Thimar-Vite/main/public/updates/android.json";
+
+/** يقرأ بيانات تحديث أندرويد من الموقع، ويعود إلى النسخة الاحتياطية عند فشل المصدر الأول. */
+export async function fetchAndroidMetadata(): Promise<AndroidMetadata> {
+  const targets = [METADATA_URL, ANDROID_UPDATE_METADATA_FALLBACK_URL];
+  let lastError: Error = new Error("metadata");
+  for (const target of targets) {
+    try {
+      const response = await fetch(target, { cache: "no-store" });
+      if (!response.ok) {
+        lastError = new Error(`metadata HTTP ${response.status}`);
+        continue;
+      }
+      const metadata = (await response.json()) as AndroidMetadata;
+      if (Number(metadata?.versionCode) > 0) return metadata;
+      lastError = new Error("invalid metadata");
+    } catch (error) {
+      lastError = error instanceof Error ? error : lastError;
+    }
+  }
+  throw lastError;
+}
+
 export function installedResourceVersion(): number | null {
   try {
     const updater = (window as any).ThimarAssetUpdater;
@@ -260,9 +291,7 @@ export default function UpdatePrompt() {
     if (detectPlatform() === "android") {
       (async () => {
         try {
-          const response = await fetch(METADATA_URL, { cache: "no-store" });
-          if (!response.ok) return;
-          const meta = (await response.json()) as AndroidMetadata;
+          const meta = await fetchAndroidMetadata();
           if (!isValidAndroidRelease(meta)) return;
           const latest = Number(meta.versionCode);
           const current = installed ?? null;
@@ -535,9 +564,7 @@ export default function UpdatePrompt() {
           window.open(meta.url, "_blank", "noopener,noreferrer");
           setStatus("تم فتح رابط تطبيق iOS.");
         } else {
-          const response = await fetch(METADATA_URL, { cache: "no-store" });
-          if (!response.ok) throw new Error(`Android metadata HTTP ${response.status}`);
-          const meta = (await response.json()) as AndroidMetadata;
+          const meta = await fetchAndroidMetadata();
           if (!meta.available || !meta.downloadUrl) {
             setStatus("ملف تنزيل تطبيق Android غير متاح حاليًا.");
             setBusy(false);
