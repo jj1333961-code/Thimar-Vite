@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Celebration from "./components/Celebration";
 import Dashboard from "./components/Dashboard";
 import FeedbackPage from "./components/FeedbackPage";
@@ -6,7 +6,8 @@ import LoginPage from "./components/LoginPage";
 import { PendingScreen } from "./components/Portal";
 import RegisterPage from "./components/RegisterPage";
 import InternetStatusIndicator from "./components/InternetStatusIndicator";
-import { restoreRememberedAccount, signOut, type Account } from "./lib/auth";
+import { completeSupabaseSignIn, restoreRememberedAccount, signOut, type Account } from "./lib/auth";
+import { cloud } from "./lib/cloud";
 import { loadSessionToken, startSessionKeepAlive } from "./lib/sessionStore";
 import { preloadMushaf } from "./lib/mushafPreload";
 import { celebrate, celebrateOnce } from "./lib/celebrate";
@@ -21,6 +22,39 @@ export default function App() {
   const [view, setView] = useState<View>(() => (restoreRememberedAccount() ? "app" : "login"));
   const [account, setAccount] = useState<Account | null>(() => restoreRememberedAccount());
   const [pendingAccount, setPendingAccount] = useState<Account | null>(null);
+  const oauthExchangeInFlight = useRef(false);
+
+  useEffect(() => {
+    // OAuth returns to the same SPA URL. Complete the provider session outside
+    // Supabase's auth callback to avoid callback deadlocks.
+    const { data } = cloud.auth.onAuthStateChange((event, session) => {
+      if (!session?.user || (event !== "SIGNED_IN" && event !== "INITIAL_SESSION")) return;
+      if (oauthExchangeInFlight.current) return;
+      oauthExchangeInFlight.current = true;
+      void Promise.resolve()
+        .then(() => completeSupabaseSignIn())
+        .then((signedIn) => {
+          if (signedIn.type === "teacher" && signedIn.status === "pending") {
+            setPendingAccount(signedIn);
+            setView("pending");
+          } else {
+            setAccount(signedIn);
+            setView("app");
+            celebrateOnce("login." + signedIn.id, "login");
+          }
+        })
+        .catch((error) => {
+          console.error("Thimar OAuth completion failed:", error);
+          window.dispatchEvent(new CustomEvent("thimar:auth-error", {
+            detail: { message: error instanceof Error ? error.message : "تعذّر إكمال تسجيل الدخول." },
+          }));
+        })
+        .finally(() => {
+          oauthExchangeInFlight.current = false;
+        });
+    });
+    return () => data.subscription.unsubscribe();
+  }, []);
 
   useEffect(() => {
     // مزامنة السحابة في الخلفية دون تعطيل الدخول المحلي أو انتظار الشبكة.
@@ -50,6 +84,7 @@ export default function App() {
 
   function handleLogout() {
     signOut();
+    void cloud.auth.signOut();
     setAccount(null);
     setPendingAccount(null);
     setView("login");
