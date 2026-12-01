@@ -107,7 +107,14 @@ export function applyTheme(settings: Settings): void {
   root.dataset.motion = settings.reduceMotion ? "reduced" : "full";
   root.style.setProperty("--app-font-size", `${settings.appFontSize}px`);
   /* أكبر قليلًا من السابق مع تكبير أوضح للنصوص الصغيرة. */
-  root.style.setProperty("--app-font-scale", String((settings.appFontSize + 1) / 16));
+  const nativeFontScale =
+    typeof window !== "undefined" && (window as any).ThimarFontScale?.getFontScale?.()
+      ? Number((window as any).ThimarFontScale.getFontScale())
+      : typeof window !== "undefined" && typeof (window as any).__thimarFontScale === "number"
+        ? (window as any).__thimarFontScale
+        : 1;
+  const safeNative = Number.isFinite(nativeFontScale) && nativeFontScale > 0 ? nativeFontScale : 1;
+  root.style.setProperty("--app-font-scale", String(((settings.appFontSize + 1) / 16) * safeNative));
   root.style.setProperty("--quran-size", `${settings.appFontSize + 12}px`);
 }
 

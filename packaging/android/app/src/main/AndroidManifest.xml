@@ -43,7 +43,7 @@
       android:exported="true"
       android:launchMode="singleTask"
       android:windowSoftInputMode="adjustResize"
-      android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
+      android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|fontScale"
       android:label="@string/app_name"
       android:theme="@style/AppTheme">
       <intent-filter>
@@ -59,7 +59,7 @@
       android:screenOrientation="portrait"
       android:showWhenLocked="true"
       android:turnScreenOn="true"
-      android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode"
+      android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize|uiMode|fontScale"
       android:theme="@style/AdhanScreenTheme" />
     <activity
       android:name=".DiagnosticsActivity"

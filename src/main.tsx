@@ -28,6 +28,15 @@ window.addEventListener("languagechange", () => {
     window.dispatchEvent(new CustomEvent("thimar:settings"));
   }
 });
+/* مزامنة حجم خط نظام أندرويد (ThimarFontScale) مع --app-font-scale. */
+window.addEventListener("thimar:fontscale", () => {
+  try {
+    applyTheme(loadSettings());
+    window.dispatchEvent(new CustomEvent("thimar:settings"));
+  } catch {
+    /* ignore */
+  }
+});
 window.addEventListener("thimar:signed-in", ((event: Event) => {
   const detail = (event as CustomEvent<{ accountId?: string; role?: string }>).detail;
   if (detail) setErrorContext({ accountId: detail.accountId, role: detail.role });

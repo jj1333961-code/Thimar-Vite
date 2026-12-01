@@ -50,6 +50,7 @@ public class WebFallbackActivity extends Activity {
   private ValueCallback<Uri[]> filePathCallback;
   private PushBridge pushBridge;
   private ThimarAssetUpdater assetUpdater;
+  private FontScaleBridge fontScaleBridge;
   private boolean pageLoaded = false;
   private ConnectivityManager connectivityManager;
   private ConnectivityManager.NetworkCallback networkCallback;
@@ -260,6 +261,7 @@ public class WebFallbackActivity extends Activity {
       public void onPageFinished(WebView view, String url) {
         LaunchLog.add(WebFallbackActivity.this, "WebView انتهى تحميل: " + url);
         pageLoaded = true;
+        if (fontScaleBridge != null && webView != null) fontScaleBridge.inject(webView);
         String pending = PushBridge.peekPendingUrl();
         if (pending != null) {
           final String target = pending;
@@ -415,6 +417,9 @@ public class WebFallbackActivity extends Activity {
     /* جسر إشعارات FCM للصفحة (window.ThimarNative). */
     pushBridge = new PushBridge(this);
     webView.addJavascriptInterface(pushBridge, "ThimarNative");
+    /* جسر مقياس خط نظام أندرويد (window.ThimarFontScale). */
+    fontScaleBridge = new FontScaleBridge(this);
+    webView.addJavascriptInterface(fontScaleBridge, "ThimarFontScale");
     webView.addJavascriptInterface(new AdhanBridge(this), "ThimarAdhan");
     /* جسر تحديث APK (window.ThimarUpdater) — تحديث أصلي آمن مع تحقق SHA-256. */
     webView.addJavascriptInterface(new ThimarUpdater(this), "ThimarUpdater");
@@ -748,6 +753,19 @@ public class WebFallbackActivity extends Activity {
       return true;
     }
     return super.onKeyDown(keyCode, event);
+  }
+
+  @Override
+  public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+    super.onConfigurationChanged(newConfig);
+    LaunchLog.add(this, "onConfigurationChanged: fontScale=" + (newConfig == null ? "?" : newConfig.fontScale));
+    if (fontScaleBridge != null && webView != null) fontScaleBridge.inject(webView);
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    if (fontScaleBridge != null && webView != null) fontScaleBridge.inject(webView);
   }
 
   @Override
