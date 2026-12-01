@@ -4,7 +4,7 @@ import Dashboard from "./components/Dashboard";
 import FeedbackPage from "./components/FeedbackPage";
 import LoginPage from "./components/LoginPage";
 import { PendingScreen } from "./components/Portal";
-import RegisterPage from "./components/RegisterPage";
+import EmailRegisterPage from "./components/EmailRegisterPage";
 import InternetStatusIndicator from "./components/InternetStatusIndicator";
 import { completeSupabaseSignIn, restoreRememberedAccount, signOut, type Account } from "./lib/auth";
 import { cloud } from "./lib/cloud";
@@ -105,22 +105,7 @@ export default function App() {
       />
     );
   } else if (view === "register") {
-    content = (
-      <RegisterPage
-        onBack={() => setView("login")}
-        onComplete={(created) => {
-          if (created.type === "teacher") {
-            setPendingAccount(created);
-            setView("pending");
-            return;
-          }
-          setAccount(created);
-          setView("app");
-          // احتفال إنشاء الحساب الجديد.
-          celebrate("register", created.fullName);
-        }}
-      />
-    );
+    content = <EmailRegisterPage onBack={() => setView("login")} />;
   } else if (view === "feedback") {
     content = <FeedbackPage onBack={() => setView("login")} />;
   } else {
