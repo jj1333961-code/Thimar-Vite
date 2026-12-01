@@ -15,17 +15,32 @@ import { requestAppPermissions } from "./lib/notify";
 import UpdatePrompt from "./components/UpdatePrompt";
 import { completeOAuthCallback, exchangeLegacySession } from "./lib/accountsV2";
 
-type View = "login" | "register" | "app" | "pending" | "feedback";
+type View = "login" | "register" | "app" | "pending" | "feedback" | "loading";
+
+/** عودة OAuth تحمل ?code=… أو ?error=… — ننتظر إكمال الجلسة بدل إظهار الدخول. */
+function oauthReturnParams(): { code: boolean; error: boolean } {
+  if (typeof window === "undefined") return { code: false, error: false };
+  const params = new URLSearchParams(window.location.search);
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  return {
+    code: params.has("code") || hash.has("access_token") || params.has("error") || hash.has("error"),
+    error: params.has("error") || hash.has("error"),
+  };
+}
 
 export default function App() {
   // ندخل مباشرةً بالحساب المحفوظ دون انتظار الشبكة؛ التطبيق يعمل دون إنترنت.
-  const [view, setView] = useState<View>(() =>
-    restoreRememberedAccount() || loadGuestAccount() ? "app" : "login",
-  );
+  const [view, setView] = useState<View>(() => {
+    const oauth = oauthReturnParams();
+    if (oauth.code) return "loading";
+    if (restoreRememberedAccount() || loadGuestAccount()) return "app";
+    return "login";
+  });
   const [account, setAccount] = useState<Account | null>(
     () => restoreRememberedAccount() ?? loadGuestAccount(),
   );
   const [pendingAccount, setPendingAccount] = useState<Account | null>(null);
+  const [oauthError, setOauthError] = useState("");
 
   useEffect(() => {
     // مزامنة السحابة في الخلفية دون تعطيل الدخول المحلي أو انتظار الشبكة.
@@ -47,7 +62,12 @@ export default function App() {
     void (async () => {
       try {
         const boot = await completeOAuthCallback();
-        if (!boot || cancelled) return;
+        if (cancelled) return;
+        if (!boot) {
+          /* لا رمز عودة: نُبقي الحساب المحفوظ أو شاشة الدخول كما هي. */
+          setView((current) => (current === "loading" ? "login" : current));
+          return;
+        }
         try {
           const bridged = await exchangeLegacySession();
           if (bridged && !cancelled) {
@@ -63,8 +83,12 @@ export default function App() {
           setAccount(guest);
           setView("app");
         }
-      } catch {
-        /* يبقى المستخدم في شاشة الدخول؛ لا نُفشل التطبيق بصمت */
+      } catch (cause) {
+        /* فشل إكمال OAuth: نعود لشاشة الدخول برسالة واضحة بدل البقاء عالقين. */
+        if (!cancelled) {
+          setOauthError(cause instanceof Error ? cause.message : "OAUTH_FAILED");
+          setView("login");
+        }
       }
     })();
     return () => {
@@ -105,7 +129,16 @@ export default function App() {
 
   let content: React.ReactNode;
 
-  if (view === "app" && account) {
+  if (view === "loading") {
+    content = (
+      <div className="login-shell" dir="rtl">
+        <div style={{ textAlign: "center", padding: 32 }}>
+          <div style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>ثمار</div>
+          <p className="muted">جارٍ إكمال تسجيل الدخول…</p>
+        </div>
+      </div>
+    );
+  } else if (view === "app" && account) {
     content = <Dashboard account={account} onLogout={handleLogout} />;
   } else if (view === "pending" && pendingAccount) {
     content = (
@@ -139,6 +172,7 @@ export default function App() {
   } else {
     content = (
       <LoginPage
+        initialError={oauthError}
         onLoggedIn={(logged) => {
           setAccount(logged);
           setView("app");

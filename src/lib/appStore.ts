@@ -123,8 +123,22 @@ export function resolveLanguage(pref: LanguagePref | string | undefined): Lang {
   const value = String(pref ?? "auto").toLowerCase();
   if (value === "ar" || value === "en") return value as Lang;
   try {
-    const nav = typeof navigator !== "undefined" ? navigator.language || "" : "";
-    return nav.toLowerCase().startsWith("ar") ? "ar" : "en";
+    /* لغة الجهاز: navigator.languages أولًا ثم locale النظام الأصلي (Android). */
+    const nativeLocale =
+      (typeof window !== "undefined" &&
+        (window as { ThimarNative?: { locale?: () => string } }).ThimarNative?.locale?.()) ||
+      "";
+    const list =
+      typeof navigator !== "undefined"
+        ? [nativeLocale, ...(navigator.languages ?? []), navigator.language ?? ""]
+        : [nativeLocale];
+    for (const item of list) {
+      const value = String(item ?? "").trim().toLowerCase();
+      if (!value) continue;
+      if (value.startsWith("ar")) return "ar";
+      if (value.startsWith("en")) return "en";
+    }
+    return "ar";
   } catch {
     return "ar";
   }

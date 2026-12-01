@@ -131,6 +131,17 @@ export function authClient(): SupabaseClient {
   return client;
 }
 
+/** ينشئ ملف الحساب في الخادم لأول دخول (Google/Facebook/بريد/طالب). */
+async function ensureProfileRemote(): Promise<void> {
+  const session = await currentSession();
+  if (!session) return;
+  await fetch(authEndpoint("ensure-profile"), {
+    method: "POST",
+    headers: authHeaders({ Authorization: `Bearer ${session.access_token}` }),
+    body: "{}",
+  }).catch(() => undefined);
+}
+
 /* --------------------------------------------------------------- storage --- */
 
 function readJson<T>(key: string, fallback: T): T {
@@ -264,7 +275,19 @@ export async function adoptSession(
     expiresAt: session.expires_at,
   });
   markActive(session.user.id);
-  const data = await bootstrap();
+  let data: Bootstrap | null = null;
+  try {
+    data = await bootstrap();
+  } catch (cause) {
+    /* أول دخول بحساب جديد: لا يوجد ملف بعد — نُنشئه ثم نعيد المحاولة. */
+    if (!/PROFILE_MISSING/i.test(String(cause))) throw cause;
+    await ensureProfileRemote();
+    data = await bootstrap();
+  }
+  if (!data) {
+    await ensureProfileRemote();
+    data = await bootstrap();
+  }
   if (!data) throw new Error("PROFILE_MISSING");
   await registerDevice().catch(() => undefined);
   await touchActivity("login").catch(() => undefined);
@@ -344,17 +367,56 @@ export async function beginOAuth(
   if (error) throw new Error(error.message);
 }
 
-/** يكمل عودة OAuth من الرابط (?code=...). لا يفعل شيئًا إن لم يوجد رمز. */
+/**
+ * يكمل عودة OAuth مهما كان شكل الرد:
+ * - `?code=...` (PKCE) → exchangeCodeForSession
+ * - `#access_token=...&refresh_token=...` (implicit) → setSession
+ * - `?error=...` → خطأ واضح بدل البقاء في صفحة الدخول بلا سبب.
+ */
 export async function completeOAuthCallback(): Promise<Bootstrap | null> {
   const url = new URL(window.location.href);
+  const hash = new URLSearchParams(url.hash.replace(/^#/, ""));
   const code = url.searchParams.get("code");
-  if (!code) return null;
-  const { data, error } = await authClient().auth.exchangeCodeForSession(code);
-  url.searchParams.delete("code");
-  url.searchParams.delete("state");
-  window.history.replaceState({}, "", url.toString());
-  if (error || !data.session) throw new Error(error?.message || "OAUTH_EXCHANGE_FAILED");
-  return adoptSession(data.session, providerOf(data.session.user));
+  const implicitToken = hash.get("access_token");
+  const implicitRefresh = hash.get("refresh_token");
+  const providerError =
+    url.searchParams.get("error_description") ||
+    hash.get("error_description") ||
+    url.searchParams.get("error") ||
+    hash.get("error");
+
+  const cleanUrl = () => {
+    url.searchParams.delete("code");
+    url.searchParams.delete("state");
+    url.searchParams.delete("error");
+    url.searchParams.delete("error_description");
+    url.hash = "";
+    window.history.replaceState({}, "", url.toString());
+  };
+
+  if (providerError && !code && !implicitToken) {
+    cleanUrl();
+    throw new Error(providerError);
+  }
+
+  if (code) {
+    const { data, error } = await authClient().auth.exchangeCodeForSession(code);
+    cleanUrl();
+    if (error || !data.session) throw new Error(error?.message || "OAUTH_EXCHANGE_FAILED");
+    return adoptSession(data.session, providerOf(data.session.user));
+  }
+
+  if (implicitToken && implicitRefresh) {
+    const { data, error } = await authClient().auth.setSession({
+      access_token: implicitToken,
+      refresh_token: implicitRefresh,
+    });
+    cleanUrl();
+    if (error || !data.session) throw new Error(error?.message || "OAUTH_EXCHANGE_FAILED");
+    return adoptSession(data.session, providerOf(data.session.user));
+  }
+
+  return null;
 }
 
 /* --------------------------------------------------- bridge to app session --- */

@@ -15,16 +15,20 @@ export default function LoginPage({
   onLoggedIn,
   onPending,
   onFeedback,
+  initialError = "",
 }: {
   onLoggedIn: (account: Account) => void;
   onPending: (account: Account) => void;
   onFeedback: () => void;
+  initialError?: string;
 }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    initialError ? "تعذّر إكمال تسجيل الدخول عبر المزوّد. أعد المحاولة." : "",
+  );
   const [busy, setBusy] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetUsername, setResetUsername] = useState("");
