@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { cloud } from "../lib/cloud";
 import { findAccountByUsername, login, type Account } from "../lib/auth";
 import { requestPasswordReset, resetPasswordWithDevice } from "../lib/cloud";
 import { loadSettings, resolveLanguage } from "../lib/appStore";
@@ -32,6 +33,32 @@ export default function LoginPage({
   const lang = resolveLanguage(loadSettings().language);
   const L = (key: string) => t(lang, key);
 
+  useEffect(() => {
+    const onAuthError = (event: Event) => {
+      const detail = (event as CustomEvent<{ message?: string }>).detail;
+      setError(detail?.message || "تعذّر إكمال تسجيل الدخول. أعد المحاولة.");
+      setBusy(false);
+    };
+    window.addEventListener("thimar:auth-error", onAuthError);
+    return () => window.removeEventListener("thimar:auth-error", onAuthError);
+  }, []);
+
+  async function handleOAuth(provider: "google" | "facebook") {
+    setBusy(true);
+    setError("");
+    const { error: oauthError } = await cloud.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo: window.location.origin + window.location.pathname,
+        ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : { scopes: "email,public_profile" }),
+      },
+    });
+    if (oauthError) {
+      setBusy(false);
+      setError(oauthError.message || "تعذّر بدء تسجيل الدخول عبر المزوّد.");
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!username.trim() || !password) {
@@ -39,6 +66,17 @@ export default function LoginPage({
       return;
     }
     setBusy(true);
+    if (username.trim().includes("@")) {
+      const { error: emailError } = await cloud.auth.signInWithPassword({
+        email: username.trim(),
+        password,
+      });
+      if (emailError) {
+        setBusy(false);
+        setError("البريد الإلكتروني أو كلمة المرور غير صحيحة، أو لم يتم تأكيد البريد بعد.");
+      }
+      return;
+    }
     const result = await login(username, password, remember);
     setBusy(false);
     if (result.status === "error") {
@@ -141,7 +179,7 @@ export default function LoginPage({
           <form onSubmit={handleSubmit} className="stack" noValidate>
             <div className="field">
               <label className="field-label" htmlFor="login-username">
-                {L("login.username")}
+                البريد الإلكتروني أو اسم المستخدم
               </label>
               <div className="input-wrap">
                 <span className="input-icon">
@@ -152,7 +190,7 @@ export default function LoginPage({
                   className="input has-icon"
                   type="text"
                   autoComplete="username"
-                  placeholder={L("login.usernamePlaceholder")}
+                  placeholder="name@example.com أو اسم المستخدم"
                   value={username}
                   onChange={(event) => {
                     setUsername(event.target.value);
@@ -222,11 +260,28 @@ type="submit"
           </form>
 
           <div className="divider">
-            <span>{L("login.or")}</span>
+            <span>أو الدخول مباشرةً</span>
           </div>
 
           <button
-type="button"
+            type="button"
+            className="btn btn-ghost btn-block"
+            disabled={busy}
+            onClick={() => void handleOAuth("google")}
+          >
+            المتابعة باستخدام Google
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-block"
+            disabled={busy}
+            onClick={() => void handleOAuth("facebook")}
+          >
+            المتابعة باستخدام Facebook
+          </button>
+
+          <button
+            type="button"
             className="btn btn-ghost btn-block"
             onClick={onCreateAccount}
           >

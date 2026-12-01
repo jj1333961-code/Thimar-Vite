@@ -29,7 +29,14 @@ export const SUPABASE_ANON_KEY =
 
 /** العميل العام: يُستخدم للمصادقة الحقيقية والقنوات اللحظية فقط (لا لجداول البيانات). */
 export const cloud = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { persistSession: false, autoRefreshToken: false },
+  auth: {
+    // OAuth PKCE must survive the provider redirect. The old in-memory-only
+    // configuration discarded the verifier and caused "OAuth state parameter missing".
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+    flowType: "pkce",
+  },
 });
 
 export const CLOUD_EVENT = "thimar:cloud";
