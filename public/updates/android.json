@@ -6,7 +6,7 @@
   "resourceVersionName": "1.11.14",
   "resourceVersionCode": 36,
   "minSupportedVersionCode": 1,
-  "available": false,
+  "available": true,
   "apkRequired": true,
   "assetOnly": false,
   "assetManifestUrl": "https://thimar.freebuff.page/updates/web-manifest.json",
@@ -125,8 +125,8 @@
     "en": "Update 1.11.14 — font size, theme and language follow the device, update checks fixed, and automatic new-release notifications."
   },
   "resourceSize": 4480018,
-  "fileName": "app-release.apk",
-  "fileSize": 0,
-  "sha256": "",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.14/app-release.apk"
+  "fileName": "thimar-1.11.14-release.apk",
+  "fileSize": 67264607,
+  "sha256": "a570dc3c0da895c71b168a2e0281707ea2a651cde37d9d945c0f1ed2f8c6d5da",
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.14/thimar-1.11.14-release.apk"
 }
