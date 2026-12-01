@@ -48,6 +48,7 @@ import {
 } from "../../lib/ai";
 import { Icon, EmptyState, SectionCard } from "./ui";
 import SecurityPanel from "./SecurityPanel";
+import AccountWorkflowPanel from "./AccountWorkflowPanel";
 import type { TilawaReadinessState } from "../../lib/tilawaRecitation";
 import { detectPlatform, installedResourceVersion, fetchAndroidMetadata, IOS_UPDATE_METADATA_URL } from "../UpdatePrompt";
 import { getInstalledVersionCode } from "../../lib/nativePush";
@@ -839,7 +840,7 @@ export default function SettingsPage({
           { id: "downloads", label: "التحميل" },
           ...(detectPlatform() !== "web" ? [{ id: "updates", label: resolvedLang === "en" ? "Updates" : "التحديثات" }] : []),
           ...(account.type === "admin" ? [{ id: "approvals", label: "الاعتماد والشكاوى" }] : []),
-          { id: "users", label: "المستخدمين" },
+          { id: "users", label: "الحسابات والأدوار والطلاب" },
           { id: "security", label: "الأمان والجلسات" },
           { id: "password", label: "تغير الرقم السري" },
         ].map((g) => (
@@ -1430,6 +1431,9 @@ export default function SettingsPage({
 
       {activeGroup === "users" && (
       <>
+      <SectionCard title="إدارة الحسابات والأدوار" subtitle="ترقية الحساب، إضافة الطلاب والأبناء، ومتابعة نشاطهم">
+        <AccountWorkflowPanel account={account} />
+      </SectionCard>
       {account.type === "guardian" ? (
         <SectionCard title="ربط الأبناء" subtitle="أرسل طلبًا لكل ابن على حدة، ولا يُتم الربط إلا بعد موافقته من إشعاراته">
           <label>
@@ -1634,6 +1638,9 @@ export default function SettingsPage({
         <>
           {activeGroup === "approvals" && (
             <>
+          <SectionCard title="طلبات ترقية الحسابات">
+            <AccountWorkflowPanel account={account} />
+          </SectionCard>
           <SectionCard title="اعتماد المعلمين">
             {accounts.filter((item) => item.type === "teacher" && item.status === "pending").length === 0 ? (
               <EmptyState title="لا توجد طلبات" body="لا يوجد معلمون بانتظار الاعتماد." />
