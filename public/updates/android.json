@@ -1,12 +1,12 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.13",
-  "versionCode": 35,
-  "resourceVersionName": "1.11.13",
-  "resourceVersionCode": 35,
+  "versionName": "1.11.14",
+  "versionCode": 36,
+  "resourceVersionName": "1.11.14",
+  "resourceVersionCode": 36,
   "minSupportedVersionCode": 1,
-  "available": true,
+  "available": false,
   "apkRequired": true,
   "assetOnly": false,
   "assetManifestUrl": "https://thimar.freebuff.page/updates/web-manifest.json",
@@ -74,63 +74,59 @@
     {
       "versionName": "1.11.13",
       "versionCode": 35
+    },
+    {
+      "versionName": "1.11.14",
+      "versionCode": 36
     }
   ],
-  "releaseDate": "2026-11-29",
-  "publishedAt": "2026-11-29",
+  "releaseDate": "2026-12-01",
+  "publishedAt": "2026-12-01",
   "releaseNotes": {
     "ar": {
       "features": [
-        "فحص ملف التحديث قبل فتح المُثبّت: سلامة الحزمة وتوقيعها وتطابقها مع ثمار المثبّت.",
-        "زر «فحص ملف التحديث» وزر «تثبيت التحديث» داخل شاشة التحديث.",
-        "إرشاد الخطأ في التسميع: نطق الكلمة الصحيحة والكلمة التالية، مع تكرار الآية وتكرار المقطع."
+        "مزامنة حجم خط التطبيق مع إعدادات أندرويد: خط أكبر أو أصغر من إعدادات الجهاز يظهر داخل ثمار فورًا.",
+        "المظهر واللغة يتبعان نظام الجهاز تلقائيًا بلا إعداد يدوي، مع إمكانية التثبيت اليدوي عند الحاجة.",
+        "فحص التحديثات يعمل من مصدرين: الموقع الرسمي ثم نسخة احتياطية، فلا يتوقف بسبب مسار غير منشور."
       ],
       "improvements": [
-        "رسائل فشل دقيقة بدل «تعذّر تحليل الحزمة»: سبب واضح ثم إعادة تنزيل بضغطة.",
-        "لوحة «الأمان والجلسات» تصف مسار التحديث الحقيقي، وأُزيل إنذار CSP الكاذب داخل التطبيق.",
-        "تجديد اعتمادات TURN وإعادة ICE عند فشل الاتصال بدل البقاء على «جارٍ الربط».",
-        "استطلاع المكالمات الواردة يستمر في الخلفية بوتيرة أبطأ بدل التوقف."
+        "خانة «المظهر والإضاءة» عادت إلى الإعدادات بخيار «تلقائي (حسب الجهاز)» إلى جانب فاتح وداكن وسيبيا.",
+        "تحديث إشعار «تحديث جديد» تلقائيًا عند نشر أي إصدار على المتجر أو GitHub."
       ],
       "bugFixes": [
-        "إصلاح فقدان تحديد الآيات عند فتح قائمة الخيارات بالضغط المطوّل على أندرويد.",
-        "إصلاح بقاء الإقلاع الأول دون إنترنت على شاشة «تعذّر بدء واجهة ثمار».",
-        "إصلاح قبول ملف تحديث تالف أو ناقص ووصوله إلى مُثبّت النظام."
+        "إصلاح رسالة «تعذر التحقق من وجود تحديث (metadata)» التي كانت تظهر مع وجود إنترنت.",
+        "إصلاح عدم تطبيق التغييرات على تطبيق أندرويد بسبب حزمة ويب قديمة داخل التطبيق."
       ],
       "securityUpdates": [
-        "تحقق إضافي من بنية ZIP (CRC) وتوقيع الحزمة قبل التثبيت، مع حذف أي ملف غير مطابق.",
-        "لا تثبيت صامت ولا تجاوز لحماية أندرويد؛ التثبيت بموافقتك."
+        "يبقى التحقق من سلامة الحزمة وتوقيعها قبل التثبيت، ولا تثبيت صامت."
       ]
     },
     "en": {
       "features": [
-        "Update file is validated before the installer opens: archive integrity, package identity and signature match with the installed app.",
-        "“Check update file” and “Install update” actions inside the update screen.",
-        "Recitation guidance speaks the correct word and the next word, with ayah and passage repeat controls."
+        "App font size now follows the Android font scale setting immediately.",
+        "Theme and language follow the device system automatically, with manual override when needed.",
+        "Update checks try two sources: the official site and a backup copy, so an unpublished path no longer blocks them."
       ],
       "improvements": [
-        "Precise failure messages instead of “couldn’t parse the package”, with one-tap re-download.",
-        "The security panel now describes the real update path, and the false in-app CSP warning is gone.",
-        "TURN credentials and ICE are refreshed on connection failure instead of staying on “Connecting”.",
-        "Incoming-call polling continues in the background at a slower rate."
+        "The Appearance & theme card is back in Settings with an “Auto (system)” option beside Light, Dark and Sepia.",
+        "The new-update notification is sent automatically whenever a release is published."
       ],
       "bugFixes": [
-        "Fixed losing the ayah selection when opening the action menu with a long press on Android.",
-        "Fixed the first offline launch getting stuck on the “couldn’t start the interface” screen.",
-        "Fixed accepting a truncated or corrupted update file and handing it to the system installer."
+        "Fixed “Could not check for updates (metadata)” appearing while the device was online.",
+        "Fixed web changes not reaching the Android app because of a stale bundled web build."
       ],
       "securityUpdates": [
-        "Extra ZIP (CRC) and signature verification before install, deleting any mismatching file.",
-        "No silent install and no bypass of Android protections; installation requires your consent."
+        "Archive and signature verification before install is unchanged; no silent install."
       ]
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.13 — إصلاح جذري لفشل تثبيت ملف التحديث، وفحص الحزمة وتوقيعها قبل التثبيت، وإصلاح تحديد الآيات والتسميع والإقلاع دون إنترنت.",
-    "en": "Update 1.11.13 — root fix for update install failures, archive and signature verification before install, plus ayah selection, recitation and offline start fixes."
+    "ar": "تحديث 1.11.14 — حجم الخط والمظهر واللغة تتبع الجهاز، وإصلاح فحص التحديثات، وإشعار تلقائي بكل إصدار جديد.",
+    "en": "Update 1.11.14 — font size, theme and language follow the device, update checks fixed, and automatic new-release notifications."
   },
   "resourceSize": 4480018,
   "fileName": "app-release.apk",
-  "fileSize": 67223854,
-  "sha256": "62a58b5385a38ec49aa150c9a69b023861abe36694cf9f2630ed848991965ae9",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.13/app-release.apk"
+  "fileSize": 0,
+  "sha256": "",
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.14/app-release.apk"
 }

@@ -2,56 +2,411 @@
   "schemaVersion": 1,
   "releases": [
     {
-      "versionName": "1.11.13",
-      "versionCode": 35,
-      "releaseDate": "2026-11-29",
+      "versionName": "1.11.1",
+      "versionCode": 23,
+      "releaseDate": "2026-11-22",
       "shortDescription": {
-        "ar": "تحديث 1.11.13 — إصلاح جذري لفشل تثبيت ملف التحديث، وفحص الحزمة وتوقيعها قبل التثبيت، وإصلاح تحديد الآيات والتسميع والإقلاع دون إنترنت.",
-        "en": "Update 1.11.13 — root fix for update install failures, archive and signature verification before install, plus ayah selection, recitation and offline start fixes."
+        "ar": "محرك تعرّف تلاوة قرآني (ASR Small) مضمّن للعمل دون اتصال — لا حاجة لتنزيل نموذج.",
+        "en": "Bundled Quran ASR Small engine for offline recitation recognition — no model download required."
       },
       "releaseNotes": {
         "ar": {
           "features": [
-            "فحص ملف التحديث قبل فتح المُثبّت: سلامة الحزمة وتوقيعها وتطابقها مع ثمار المثبّت.",
-            "زر «فحص ملف التحديث» وزر «تثبيت التحديث» داخل شاشة التحديث.",
-            "إرشاد الخطأ في التسميع: نطق الكلمة الصحيحة والكلمة التالية، مع تكرار الآية وتكرار المقطع."
+            "محرك ASR Small (ONNX) مضمّن داخل التطبيق للعمل دون اتصال.",
+            "تعرّف تلاوة لسورة الفاتحة (آيات 1–7) دون اتصال."
           ],
           "improvements": [
-            "رسائل فشل دقيقة بدل «تعذّر تحليل الحزمة»: سبب واضح ثم إعادة تنزيل بضغطة.",
-            "لوحة «الأمان والجلسات» تصف مسار التحديث الحقيقي، وأُزيل إنذار CSP الكاذب داخل التطبيق.",
-            "تجديد اعتمادات TURN وإعادة ICE عند فشل الاتصال بدل البقاء على «جارٍ الربط».",
-            "استطلاع المكالمات الواردة يستمر في الخلفية بوتيرة أبطأ بدل التوقف."
+            "تحسين أداء واجهة المصحف (تصيير الصفحات، التمرير).",
+            "تحسين كاش الأصول (Service Worker) لتسريع التحميل."
           ],
           "bugFixes": [
-            "إصلاح فقدان تحديد الآيات عند فتح قائمة الخيارات بالضغط المطوّل على أندرويد.",
-            "إصلاح بقاء الإقلاع الأول دون إنترنت على شاشة «تعذّر بدء واجهة ثمار».",
-            "إصلاح قبول ملف تحديث تالف أو ناقص ووصوله إلى مُثبّت النظام."
+            "إصلاحات استقرار في تشغيل الصوت (HLS/Cache)."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [
+            "Bundled ASR Small (ONNX) engine for offline recitation recognition.",
+            "Offline recitation recognition for Surah Al-Fatiha (verses 1–7)."
+          ],
+          "improvements": [
+            "Improved Mushaf UI performance (page rendering, scrolling).",
+            "Improved asset caching (Service Worker) for faster load."
+          ],
+          "bugFixes": [
+            "Stability fixes for audio playback (HLS/Cache)."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
+      "versionName": "1.11.3",
+      "versionCode": 25,
+      "releaseDate": "2026-11-22",
+      "shortDescription": {
+        "ar": "تحديث 1.11.3 — تلاوة دون اتصال وشاشة الصلاة.",
+        "en": "Update 1.11.3 — offline recitation and prayer screen."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "محرك تسميع قرآني (ASR Small) مضمّن داخل التطبيق للعمل دون اتصال (لا حاجة لتنزيل نموذج).",
+            "شاشة صلاة (Adhan) بملء الشاشة عند دخول وقت الصلاة."
+          ],
+          "improvements": [
+            "تحسين أداء واجهة المصحف (تصيير الصفحات، التمرير).",
+            "تحسين كاش الأصول (Service Worker) لتسريع التحميل."
+          ],
+          "bugFixes": [
+            "إصلاحات استقرار في تشغيل الصوت (HLS/Cache)."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [
+            "Bundled Quran recitation engine (ASR Small) for offline recognition (no model download required).",
+            "Full-screen prayer (Adhan) screen when prayer time begins."
+          ],
+          "improvements": [
+            "Improved Mushaf UI performance (page rendering, scrolling).",
+            "Improved asset caching (Service Worker) for faster load."
+          ],
+          "bugFixes": [
+            "Stability fixes for audio playback (HLS/Cache)."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
+      "versionName": "1.11.4",
+      "versionCode": 26,
+      "releaseDate": "2026-11-23",
+      "shortDescription": {
+        "ar": "تحديث 1.11.4 — تحديث أصول بلا اختلاف في الحجم.",
+        "en": "Update 1.11.4 — asset updates without size mismatches."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [],
+          "improvements": [
+            "توحيد حجم حزمة الأصول بين الويب وأندرويد.",
+            "تحديث الأصول دون تنزيل حزمة APK كاملة عند عدم الحاجة."
+          ],
+          "bugFixes": [
+            "إصلاح اختلاف حجم الأصول، ومنع تقديم خطوط قديمة من الكاش، وإظهار سبب فشل التحديث الحقيقي."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [],
+          "improvements": [
+            "Unified asset package size between web and Android.",
+            "Asset updates no longer require a full APK download when unnecessary."
+          ],
+          "bugFixes": [
+            "Fixed asset size mismatches, stale cached fonts, and hidden update failure reasons."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
+      "versionName": "1.11.5",
+      "versionCode": 27,
+      "releaseDate": "2026-11-24",
+      "shortDescription": {
+        "ar": "تحديث 1.11.5 — ترقية سلسة من الإصدارات القديمة.",
+        "en": "Update 1.11.5 — a smooth upgrade from older releases."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "مسار ترقية لمرة واحدة من الإصدارات القديمة إلى البنية الحالية."
+          ],
+          "improvements": [
+            "قبول روابط تنزيل APK بمرونة أكبر مع الحفاظ على التحقق من الملف.",
+            "تجميع تحديثات الويب والقرآن والأذان المتراكمة في هذا الإصدار."
+          ],
+          "bugFixes": [
+            "إصلاح رفض روابط التنزيل الصحيحة في بعض إصدارات أندرويد."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [
+            "A one-time upgrade path from older releases to the current structure."
+          ],
+          "improvements": [
+            "More tolerant APK download URL validation while still verifying the file.",
+            "Bundled accumulated web, Quran, and adhan updates."
+          ],
+          "bugFixes": [
+            "Fixed valid download URLs being rejected on some Android versions."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
+      "versionName": "1.11.6",
+      "versionCode": 28,
+      "releaseDate": "2026-11-24",
+      "shortDescription": {
+        "ar": "تحديث 1.11.6 — هاتف حسب الدولة وبحث قرآني شامل.",
+        "en": "Update 1.11.6 — country-aware phone input and full Quran search."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "إدخال رقم هاتف يراعي طول الرقم في كل دولة.",
+            "تنبيه المشرفين عند وصول طلب انضمام معلّم.",
+            "بحث شامل في المصحف."
+          ],
+          "improvements": [
+            "تحديثات الويب تُسلَّم كأصول تفاضلية بدل حزمة كاملة.",
+            "تنسيق صفحات المصحف بلا حدود مع تمديد الأسطر."
+          ],
+          "bugFixes": [
+            "إصلاحات في التلاوة والمصحف والمكالمات."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [
+            "Phone input that respects each country's number length.",
+            "Admins are notified when a teacher application arrives.",
+            "Full Quran search."
+          ],
+          "improvements": [
+            "Web updates ship as differential assets instead of a full package.",
+            "Borderless, justified Mushaf pages that fill the reader."
+          ],
+          "bugFixes": [
+            "Recitation, Mushaf, and call fixes."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
+      "versionName": "1.11.7",
+      "versionCode": 29,
+      "releaseDate": "2026-11-25",
+      "shortDescription": {
+        "ar": "تحديث 1.11.7 — مكالمات أوضح ومصحف أكبر.",
+        "en": "Update 1.11.7 — clearer calls and a larger Mushaf."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "مكالمات جماعية مع مشاركة الشاشة ودردشة داخل المكالمة."
+          ],
+          "improvements": [
+            "المصحف: تكبير الخط إلى حده الحقيقي مع ضبط تباعد الكلمات والسطور.",
+            "المشغّل المصغّر للتلاوة يبقى ظاهرًا أثناء التنقل بين الصفحات."
+          ],
+          "bugFixes": [
+            "إصلاح وصول المكالمات الواردة، وبطاقة الأذان، وبناء أندرويد، وعرض مشاركة الشاشة."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [
+            "Group calls with screen sharing and in-call chat."
+          ],
+          "improvements": [
+            "Mushaf: text enlarged to its real limit with corrected word and line spacing.",
+            "The compact recitation player stays available while moving between pages."
+          ],
+          "bugFixes": [
+            "Fixed incoming call delivery, the adhan card, the Android build, and screen-share rendering."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
+      "versionName": "1.11.8",
+      "versionCode": 30,
+      "releaseDate": "2026-11-26",
+      "shortDescription": {
+        "ar": "تحديث 1.11.8 — هوية مكالمات موثّقة من الخادم.",
+        "en": "Update 1.11.8 — server-verified call identity."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "التحقق من هوية المتصل برمز جلسة موقّع من الخادم بدل معرّف يرسله التطبيق."
+          ],
+          "improvements": [
+            "حماية إنشاء المكالمات وقبولها من انتحال هوية مستخدم آخر.",
+            "إعادة بناء حزمة أندرويد لتضمين عميل الجلسة الجديد فعليًا."
+          ],
+          "bugFixes": [
+            "إصلاح وصول حزمة أندرويد السابقة بلا عميل الجلسة الموثّق."
           ],
           "securityUpdates": [
-            "تحقق إضافي من بنية ZIP (CRC) وتوقيع الحزمة قبل التثبيت، مع حذف أي ملف غير مطابق.",
-            "لا تثبيت صامت ولا تجاوز لحماية أندرويد؛ التثبيت بموافقتك."
+            "توقيع جلسات المكالمات على الخادم والتحقق منها قبل تنفيذ أي إجراء."
           ]
         },
         "en": {
           "features": [
-            "Update file is validated before the installer opens: archive integrity, package identity and signature match with the installed app.",
-            "“Check update file” and “Install update” actions inside the update screen.",
-            "Recitation guidance speaks the correct word and the next word, with ayah and passage repeat controls."
+            "Caller identity is verified with a server-signed session token instead of a client-supplied ID."
           ],
           "improvements": [
-            "Precise failure messages instead of “couldn’t parse the package”, with one-tap re-download.",
-            "The security panel now describes the real update path, and the false in-app CSP warning is gone.",
-            "TURN credentials and ICE are refreshed on connection failure instead of staying on “Connecting”.",
-            "Incoming-call polling continues in the background at a slower rate."
+            "Call creation and acceptance can no longer impersonate another user.",
+            "Rebuilt the Android package so it actually contains the new session client."
           ],
           "bugFixes": [
-            "Fixed losing the ayah selection when opening the action menu with a long press on Android.",
-            "Fixed the first offline launch getting stuck on the “couldn’t start the interface” screen.",
-            "Fixed accepting a truncated or corrupted update file and handing it to the system installer."
+            "Fixed the previous Android package shipping without the verified-session client."
           ],
           "securityUpdates": [
-            "Extra ZIP (CRC) and signature verification before install, deleting any mismatching file.",
-            "No silent install and no bypass of Android protections; installation requires your consent."
+            "Server-signed call sessions are verified before any call action."
+          ]
+        }
+      }
+    },
+    {
+      "versionName": "1.11.9",
+      "versionCode": 31,
+      "releaseDate": "2026-11-27",
+      "shortDescription": {
+        "ar": "تحديث 1.11.9 — مصحف بلا وميض، أذان فوق التطبيقات، ورسائل فورية.",
+        "en": "Update 1.11.9 — flicker-free Mushaf, prayer screen over apps, and instant messages."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "شاشة الأذان تظهر فوق التطبيقات الأخرى بعد منح إذن العرض فوق التطبيقات.",
+            "كتم الأذان وفتحه بزرّي الصوت في الهاتف.",
+            "تحرير الميكروفون فور انتهاء المكالمة، مع زر كتم/فتح أثناءها."
+          ],
+          "improvements": [
+            "المصحف: لا تُعرض أسطر صفحة قبل جهوز أسطر الصفحة المطلوبة، فلا وميض ولا عدم تطابق عند التقليب.",
+            "المصحف مضمّن بالكامل: لا شاشة «جار تحميل المصحف» عند الدخول.",
+            "الرسائل تُرفع فور الإرسال وتُسحب أسرع أثناء فتح المحادثات.",
+            "تجديد رمز الجلسة تلقائيًا في المكالمات بدل مطالبة المستخدم بالخروج والدخول."
+          ],
+          "bugFixes": [
+            "إصلاح تأخر وصول الرسائل إلى الطرف الآخر، وإصلاح وميض صفحات المصحف."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [
+            "Prayer screen appears over other apps after granting the display-over-apps permission.",
+            "Mute and unmute the adhan with the phone volume buttons.",
+            "Microphone is released as soon as a call ends, with mute/unmute during the call."
+          ],
+          "improvements": [
+            "Mushaf: a page is not drawn until its own lines are ready, eliminating flicker and mismatched pages while flipping.",
+            "The Mushaf is fully bundled: no “loading Mushaf” screen on entry.",
+            "Messages upload immediately on send and incoming messages sync faster while chats are open.",
+            "Call session tokens renew automatically instead of asking the user to sign out and in."
+          ],
+          "bugFixes": [
+            "Fixed delayed message delivery to the other party and flickering Mushaf pages."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
+      "versionName": "1.11.10",
+      "versionCode": 32,
+      "releaseDate": "2026-11-28",
+      "shortDescription": {
+        "ar": "تحديث 1.11.10 — تطبيق بلا أذونات تثبيت أو عرض فوق التطبيقات، مع حماية أشد للموقع.",
+        "en": "Update 1.11.10 — no install or display-over-apps permissions, with stronger site protection."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "التحديث يُفتح في متصفح النظام من صفحة الإصدار الرسمية، ولا ينزّل التطبيق أي حزمة داخليًا."
+          ],
+          "improvements": [
+            "لوحة «حماية الجهاز والحساب» في الإعدادات تعرض حالة التشفير وسياسة المحتوى وأذونات الجهاز ومسار التحديث.",
+            "الموقع يرسل سياسة محتوى صارمة وHSTS ومنع التأطير وحجب الأذونات غير المستخدمة."
+          ],
+          "bugFixes": [
+            "إزالة إذن تثبيت الحزم ومزوّد مشاركة الملفات من بيان الحزمة، وإزالة إذن الشاشة الكاملة القسرية."
+          ],
+          "securityUpdates": [
+            "حُذف REQUEST_INSTALL_PACKAGES وSYSTEM_ALERT_WINDOW وUSE_FULL_SCREEN_INTENT من بيان الحزمة المدموج.",
+            "قاعدة أمان شبكة تمنع الاتصال غير المشفّر وترفض الشهادات المضافة من المستخدم.",
+            "رفض شهادات TLS غير الموثوقة في شاشة العرض الاحتياطية وإيقاف حفظ بيانات النماذج.",
+            "مسار الذكاء الاصطناعي في الموقع صار يتطلب جلسة ثمار صالحة مع حدّ استخدام لكل حساب."
+          ]
+        },
+        "en": {
+          "features": [
+            "Updates open in the system browser from the official release page; the app downloads no package internally."
+          ],
+          "improvements": [
+            "The device and account protection panel shows encryption status, content policy, device permissions and update path.",
+            "The site sends a strict content policy, HSTS, frame denial and blocks unused permissions."
+          ],
+          "bugFixes": [
+            "Removed the install-packages permission and the file-sharing provider from the package manifest, and dropped forced full-screen."
+          ],
+          "securityUpdates": [
+            "Removed REQUEST_INSTALL_PACKAGES, SYSTEM_ALERT_WINDOW and USE_FULL_SCREEN_INTENT from the merged manifest.",
+            "A network security config blocks cleartext traffic and rejects user-added certificates.",
+            "TLS certificates are rejected in the fallback screen and form data saving is disabled.",
+            "The site AI path now requires a valid Thimar session with a per-account limit."
+          ]
+        }
+      }
+    },
+    {
+      "versionName": "1.11.11",
+      "versionCode": 33,
+      "releaseDate": "2026-11-28",
+      "shortDescription": {
+        "ar": "تحديث 1.11.11 — شاشة أذان تلقائية بتصميم جديد، ومصحف كامل دون إنترنت، وسرعة أعلى.",
+        "en": "Update 1.11.11 — automatic redesigned adhan screen, fully offline Mushaf and faster navigation."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "شاشة الأذان تُعرض تلقائيًا فوق التطبيق عند دخول وقت الصلاة، مع مجسم وعبارة تحفيزية مختلفة لكل صلاة.",
+            "خيار «شاشة المصحف» في إعدادات المظهر: تبقى مفتوحة دائمًا أو تُغلق تلقائيًا لجميع صفحات القرآن.",
+            "جميع صفحات القرآن الكريم (٦٠٤ صفحات) محمّلة داخل التطبيق وتعمل دون إنترنت من أول فتح."
+          ],
+          "improvements": [
+            "إزالة خانة التحكم بمستوى الصوت وزر إيقاف الأذان من الشاشة؛ الإيقاف بعلامة × أو زر الصوت في الهاتف.",
+            "تحسين سرعة فتح المصحف والتنقل بين الصفحات عبر قراءة البيانات المحلية مباشرة.",
+            "تحديث بيانات التحديث لتفتح صفحة الإصدار الرسمية في متصفح النظام."
+          ],
+          "bugFixes": [
+            "إزالة النسخة القديمة من المصحف نهائيًا ومنع ظهور الآيات المترتبة عند أول دخول.",
+            "إصلاح رسالة «مصدر بيانات التحديث غير موثوق» عند بدء التحديث."
+          ],
+          "securityUpdates": [
+            "لم تُضف أذونات تثبيت الحزم أو العرض فوق التطبيقات أو الشاشة الكاملة القسرية.",
+            "يظل مسار التحديث عبر صفحة الإصدار الرسمية في المتصفح، مع التحقق من بصمة الملف."
+          ]
+        },
+        "en": {
+          "features": [
+            "The adhan screen opens automatically over the app at prayer time, with distinct artwork and a varied motivational line for each prayer.",
+            "A “Mushaf screen” option in Appearance settings: keep it always on or let it close, for all Quran pages.",
+            "All 604 Quran pages are bundled inside the app and work offline from the first launch."
+          ],
+          "improvements": [
+            "Removed the volume slider and separate stop button; stop with × or the phone volume key.",
+            "Faster Mushaf opening and page navigation through direct local data reads.",
+            "Update metadata now opens the official release page in the system browser."
+          ],
+          "bugFixes": [
+            "Removed the old Mushaf fallback entirely, preventing the stacked-verse legacy view on first open.",
+            "Fixed the “untrusted update data source” message when starting an update."
+          ],
+          "securityUpdates": [
+            "No install-packages, display-over-apps or forced full-screen permissions were added.",
+            "Updates still go through the official release page in the browser with file hash verification."
           ]
         }
       }
@@ -110,412 +465,104 @@
       }
     },
     {
-      "versionName": "1.11.11",
-      "versionCode": 33,
-      "releaseDate": "2026-11-28",
+      "versionName": "1.11.13",
+      "versionCode": 35,
+      "releaseDate": "2026-11-29",
       "shortDescription": {
-        "ar": "تحديث 1.11.11 — شاشة أذان تلقائية بتصميم جديد، ومصحف كامل دون إنترنت، وسرعة أعلى.",
-        "en": "Update 1.11.11 — automatic redesigned adhan screen, fully offline Mushaf and faster navigation."
+        "ar": "تحديث 1.11.13 — إصلاح جذري لفشل تثبيت ملف التحديث، وفحص الحزمة وتوقيعها قبل التثبيت، وإصلاح تحديد الآيات والتسميع والإقلاع دون إنترنت.",
+        "en": "Update 1.11.13 — root fix for update install failures, archive and signature verification before install, plus ayah selection, recitation and offline start fixes."
       },
       "releaseNotes": {
         "ar": {
           "features": [
-            "شاشة الأذان تُعرض تلقائيًا فوق التطبيق عند دخول وقت الصلاة، مع مجسم وعبارة تحفيزية مختلفة لكل صلاة.",
-            "خيار «شاشة المصحف» في إعدادات المظهر: تبقى مفتوحة دائمًا أو تُغلق تلقائيًا لجميع صفحات القرآن.",
-            "جميع صفحات القرآن الكريم (٦٠٤ صفحات) محمّلة داخل التطبيق وتعمل دون إنترنت من أول فتح."
+            "فحص ملف التحديث قبل فتح المُثبّت: سلامة الحزمة وتوقيعها وتطابقها مع ثمار المثبّت.",
+            "زر «فحص ملف التحديث» وزر «تثبيت التحديث» داخل شاشة التحديث.",
+            "إرشاد الخطأ في التسميع: نطق الكلمة الصحيحة والكلمة التالية، مع تكرار الآية وتكرار المقطع."
           ],
           "improvements": [
-            "إزالة خانة التحكم بمستوى الصوت وزر إيقاف الأذان من الشاشة؛ الإيقاف بعلامة × أو زر الصوت في الهاتف.",
-            "تحسين سرعة فتح المصحف والتنقل بين الصفحات عبر قراءة البيانات المحلية مباشرة.",
-            "تحديث بيانات التحديث لتفتح صفحة الإصدار الرسمية في متصفح النظام."
+            "رسائل فشل دقيقة بدل «تعذّر تحليل الحزمة»: سبب واضح ثم إعادة تنزيل بضغطة.",
+            "لوحة «الأمان والجلسات» تصف مسار التحديث الحقيقي، وأُزيل إنذار CSP الكاذب داخل التطبيق.",
+            "تجديد اعتمادات TURN وإعادة ICE عند فشل الاتصال بدل البقاء على «جارٍ الربط».",
+            "استطلاع المكالمات الواردة يستمر في الخلفية بوتيرة أبطأ بدل التوقف."
           ],
           "bugFixes": [
-            "إزالة النسخة القديمة من المصحف نهائيًا ومنع ظهور الآيات المترتبة عند أول دخول.",
-            "إصلاح رسالة «مصدر بيانات التحديث غير موثوق» عند بدء التحديث."
+            "إصلاح فقدان تحديد الآيات عند فتح قائمة الخيارات بالضغط المطوّل على أندرويد.",
+            "إصلاح بقاء الإقلاع الأول دون إنترنت على شاشة «تعذّر بدء واجهة ثمار».",
+            "إصلاح قبول ملف تحديث تالف أو ناقص ووصوله إلى مُثبّت النظام."
           ],
           "securityUpdates": [
-            "لم تُضف أذونات تثبيت الحزم أو العرض فوق التطبيقات أو الشاشة الكاملة القسرية.",
-            "يظل مسار التحديث عبر صفحة الإصدار الرسمية في المتصفح، مع التحقق من بصمة الملف."
+            "تحقق إضافي من بنية ZIP (CRC) وتوقيع الحزمة قبل التثبيت، مع حذف أي ملف غير مطابق.",
+            "لا تثبيت صامت ولا تجاوز لحماية أندرويد؛ التثبيت بموافقتك."
           ]
         },
         "en": {
           "features": [
-            "The adhan screen opens automatically over the app at prayer time, with distinct artwork and a varied motivational line for each prayer.",
-            "A “Mushaf screen” option in Appearance settings: keep it always on or let it close, for all Quran pages.",
-            "All 604 Quran pages are bundled inside the app and work offline from the first launch."
+            "Update file is validated before the installer opens: archive integrity, package identity and signature match with the installed app.",
+            "“Check update file” and “Install update” actions inside the update screen.",
+            "Recitation guidance speaks the correct word and the next word, with ayah and passage repeat controls."
           ],
           "improvements": [
-            "Removed the volume slider and separate stop button; stop with × or the phone volume key.",
-            "Faster Mushaf opening and page navigation through direct local data reads.",
-            "Update metadata now opens the official release page in the system browser."
+            "Precise failure messages instead of “couldn’t parse the package”, with one-tap re-download.",
+            "The security panel now describes the real update path, and the false in-app CSP warning is gone.",
+            "TURN credentials and ICE are refreshed on connection failure instead of staying on “Connecting”.",
+            "Incoming-call polling continues in the background at a slower rate."
           ],
           "bugFixes": [
-            "Removed the old Mushaf fallback entirely, preventing the stacked-verse legacy view on first open.",
-            "Fixed the “untrusted update data source” message when starting an update."
+            "Fixed losing the ayah selection when opening the action menu with a long press on Android.",
+            "Fixed the first offline launch getting stuck on the “couldn’t start the interface” screen.",
+            "Fixed accepting a truncated or corrupted update file and handing it to the system installer."
           ],
           "securityUpdates": [
-            "No install-packages, display-over-apps or forced full-screen permissions were added.",
-            "Updates still go through the official release page in the browser with file hash verification."
-          ]
-        }
-      }
-    },
-    {
-      "versionName": "1.11.10",
-      "versionCode": 32,
-      "releaseDate": "2026-11-28",
-      "shortDescription": {
-        "ar": "تحديث 1.11.10 — تطبيق بلا أذونات تثبيت أو عرض فوق التطبيقات، مع حماية أشد للموقع.",
-        "en": "Update 1.11.10 — no install or display-over-apps permissions, with stronger site protection."
-      },
-      "releaseNotes": {
-        "ar": {
-          "features": [
-            "التحديث يُفتح في متصفح النظام من صفحة الإصدار الرسمية، ولا ينزّل التطبيق أي حزمة داخليًا."
-          ],
-          "improvements": [
-            "لوحة «حماية الجهاز والحساب» في الإعدادات تعرض حالة التشفير وسياسة المحتوى وأذونات الجهاز ومسار التحديث.",
-            "الموقع يرسل سياسة محتوى صارمة وHSTS ومنع التأطير وحجب الأذونات غير المستخدمة."
-          ],
-          "bugFixes": [
-            "إزالة إذن تثبيت الحزم ومزوّد مشاركة الملفات من بيان الحزمة، وإزالة إذن الشاشة الكاملة القسرية."
-          ],
-          "securityUpdates": [
-            "حُذف REQUEST_INSTALL_PACKAGES وSYSTEM_ALERT_WINDOW وUSE_FULL_SCREEN_INTENT من بيان الحزمة المدموج.",
-            "قاعدة أمان شبكة تمنع الاتصال غير المشفّر وترفض الشهادات المضافة من المستخدم.",
-            "رفض شهادات TLS غير الموثوقة في شاشة العرض الاحتياطية وإيقاف حفظ بيانات النماذج.",
-            "مسار الذكاء الاصطناعي في الموقع صار يتطلب جلسة ثمار صالحة مع حدّ استخدام لكل حساب."
-          ]
-        },
-        "en": {
-          "features": [
-            "Updates open in the system browser from the official release page; the app downloads no package internally."
-          ],
-          "improvements": [
-            "The device and account protection panel shows encryption status, content policy, device permissions and update path.",
-            "The site sends a strict content policy, HSTS, frame denial and blocks unused permissions."
-          ],
-          "bugFixes": [
-            "Removed the install-packages permission and the file-sharing provider from the package manifest, and dropped forced full-screen."
-          ],
-          "securityUpdates": [
-            "Removed REQUEST_INSTALL_PACKAGES, SYSTEM_ALERT_WINDOW and USE_FULL_SCREEN_INTENT from the merged manifest.",
-            "A network security config blocks cleartext traffic and rejects user-added certificates.",
-            "TLS certificates are rejected in the fallback screen and form data saving is disabled.",
-            "The site AI path now requires a valid Thimar session with a per-account limit."
+            "Extra ZIP (CRC) and signature verification before install, deleting any mismatching file.",
+            "No silent install and no bypass of Android protections; installation requires your consent."
           ]
         }
       }
     },
     {
-      "versionName": "1.11.9",
-      "versionCode": 31,
-      "releaseDate": "2026-11-27",
+      "versionName": "1.11.14",
+      "versionCode": 36,
+      "releaseDate": "2026-12-01",
       "shortDescription": {
-        "ar": "تحديث 1.11.9 — مصحف بلا وميض، أذان فوق التطبيقات، ورسائل فورية.",
-        "en": "Update 1.11.9 — flicker-free Mushaf, prayer screen over apps, and instant messages."
+        "ar": "تحديث 1.11.14 — حجم الخط والمظهر واللغة تتبع الجهاز، وإصلاح فحص التحديثات، وإشعار تلقائي بكل إصدار جديد.",
+        "en": "Update 1.11.14 — font size, theme and language follow the device, update checks fixed, and automatic new-release notifications."
       },
       "releaseNotes": {
         "ar": {
           "features": [
-            "شاشة الأذان تظهر فوق التطبيقات الأخرى بعد منح إذن العرض فوق التطبيقات.",
-            "كتم الأذان وفتحه بزرّي الصوت في الهاتف.",
-            "تحرير الميكروفون فور انتهاء المكالمة، مع زر كتم/فتح أثناءها."
+            "مزامنة حجم خط التطبيق مع إعدادات أندرويد: خط أكبر أو أصغر من إعدادات الجهاز يظهر داخل ثمار فورًا.",
+            "المظهر واللغة يتبعان نظام الجهاز تلقائيًا بلا إعداد يدوي، مع إمكانية التثبيت اليدوي عند الحاجة.",
+            "فحص التحديثات يعمل من مصدرين: الموقع الرسمي ثم نسخة احتياطية، فلا يتوقف بسبب مسار غير منشور."
           ],
           "improvements": [
-            "المصحف: لا تُعرض أسطر صفحة قبل جهوز أسطر الصفحة المطلوبة، فلا وميض ولا عدم تطابق عند التقليب.",
-            "المصحف مضمّن بالكامل: لا شاشة «جار تحميل المصحف» عند الدخول.",
-            "الرسائل تُرفع فور الإرسال وتُسحب أسرع أثناء فتح المحادثات.",
-            "تجديد رمز الجلسة تلقائيًا في المكالمات بدل مطالبة المستخدم بالخروج والدخول."
+            "خانة «المظهر والإضاءة» عادت إلى الإعدادات بخيار «تلقائي (حسب الجهاز)» إلى جانب فاتح وداكن وسيبيا.",
+            "تحديث إشعار «تحديث جديد» تلقائيًا عند نشر أي إصدار على المتجر أو GitHub."
           ],
           "bugFixes": [
-            "إصلاح تأخر وصول الرسائل إلى الطرف الآخر، وإصلاح وميض صفحات المصحف."
-          ],
-          "securityUpdates": []
-        },
-        "en": {
-          "features": [
-            "Prayer screen appears over other apps after granting the display-over-apps permission.",
-            "Mute and unmute the adhan with the phone volume buttons.",
-            "Microphone is released as soon as a call ends, with mute/unmute during the call."
-          ],
-          "improvements": [
-            "Mushaf: a page is not drawn until its own lines are ready, eliminating flicker and mismatched pages while flipping.",
-            "The Mushaf is fully bundled: no “loading Mushaf” screen on entry.",
-            "Messages upload immediately on send and incoming messages sync faster while chats are open.",
-            "Call session tokens renew automatically instead of asking the user to sign out and in."
-          ],
-          "bugFixes": [
-            "Fixed delayed message delivery to the other party and flickering Mushaf pages."
-          ],
-          "securityUpdates": []
-        }
-      }
-    },
-    {
-      "versionName": "1.11.8",
-      "versionCode": 30,
-      "releaseDate": "2026-11-26",
-      "shortDescription": {
-        "ar": "تحديث 1.11.8 — هوية مكالمات موثّقة من الخادم.",
-        "en": "Update 1.11.8 — server-verified call identity."
-      },
-      "releaseNotes": {
-        "ar": {
-          "features": [
-            "التحقق من هوية المتصل برمز جلسة موقّع من الخادم بدل معرّف يرسله التطبيق."
-          ],
-          "improvements": [
-            "حماية إنشاء المكالمات وقبولها من انتحال هوية مستخدم آخر.",
-            "إعادة بناء حزمة أندرويد لتضمين عميل الجلسة الجديد فعليًا."
-          ],
-          "bugFixes": [
-            "إصلاح وصول حزمة أندرويد السابقة بلا عميل الجلسة الموثّق."
+            "إصلاح رسالة «تعذر التحقق من وجود تحديث (metadata)» التي كانت تظهر مع وجود إنترنت.",
+            "إصلاح عدم تطبيق التغييرات على تطبيق أندرويد بسبب حزمة ويب قديمة داخل التطبيق."
           ],
           "securityUpdates": [
-            "توقيع جلسات المكالمات على الخادم والتحقق منها قبل تنفيذ أي إجراء."
+            "يبقى التحقق من سلامة الحزمة وتوقيعها قبل التثبيت، ولا تثبيت صامت."
           ]
         },
         "en": {
           "features": [
-            "Caller identity is verified with a server-signed session token instead of a client-supplied ID."
+            "App font size now follows the Android font scale setting immediately.",
+            "Theme and language follow the device system automatically, with manual override when needed.",
+            "Update checks try two sources: the official site and a backup copy, so an unpublished path no longer blocks them."
           ],
           "improvements": [
-            "Call creation and acceptance can no longer impersonate another user.",
-            "Rebuilt the Android package so it actually contains the new session client."
+            "The Appearance & theme card is back in Settings with an “Auto (system)” option beside Light, Dark and Sepia.",
+            "The new-update notification is sent automatically whenever a release is published."
           ],
           "bugFixes": [
-            "Fixed the previous Android package shipping without the verified-session client."
+            "Fixed “Could not check for updates (metadata)” appearing while the device was online.",
+            "Fixed web changes not reaching the Android app because of a stale bundled web build."
           ],
           "securityUpdates": [
-            "Server-signed call sessions are verified before any call action."
+            "Archive and signature verification before install is unchanged; no silent install."
           ]
-        }
-      }
-    },
-    {
-      "versionName": "1.11.7",
-      "versionCode": 29,
-      "releaseDate": "2026-11-25",
-      "shortDescription": {
-        "ar": "تحديث 1.11.7 — مكالمات أوضح ومصحف أكبر.",
-        "en": "Update 1.11.7 — clearer calls and a larger Mushaf."
-      },
-      "releaseNotes": {
-        "ar": {
-          "features": [
-            "مكالمات جماعية مع مشاركة الشاشة ودردشة داخل المكالمة."
-          ],
-          "improvements": [
-            "المصحف: تكبير الخط إلى حده الحقيقي مع ضبط تباعد الكلمات والسطور.",
-            "المشغّل المصغّر للتلاوة يبقى ظاهرًا أثناء التنقل بين الصفحات."
-          ],
-          "bugFixes": [
-            "إصلاح وصول المكالمات الواردة، وبطاقة الأذان، وبناء أندرويد، وعرض مشاركة الشاشة."
-          ],
-          "securityUpdates": []
-        },
-        "en": {
-          "features": [
-            "Group calls with screen sharing and in-call chat."
-          ],
-          "improvements": [
-            "Mushaf: text enlarged to its real limit with corrected word and line spacing.",
-            "The compact recitation player stays available while moving between pages."
-          ],
-          "bugFixes": [
-            "Fixed incoming call delivery, the adhan card, the Android build, and screen-share rendering."
-          ],
-          "securityUpdates": []
-        }
-      }
-    },
-    {
-      "versionName": "1.11.6",
-      "versionCode": 28,
-      "releaseDate": "2026-11-24",
-      "shortDescription": {
-        "ar": "تحديث 1.11.6 — هاتف حسب الدولة وبحث قرآني شامل.",
-        "en": "Update 1.11.6 — country-aware phone input and full Quran search."
-      },
-      "releaseNotes": {
-        "ar": {
-          "features": [
-            "إدخال رقم هاتف يراعي طول الرقم في كل دولة.",
-            "تنبيه المشرفين عند وصول طلب انضمام معلّم.",
-            "بحث شامل في المصحف."
-          ],
-          "improvements": [
-            "تحديثات الويب تُسلَّم كأصول تفاضلية بدل حزمة كاملة.",
-            "تنسيق صفحات المصحف بلا حدود مع تمديد الأسطر."
-          ],
-          "bugFixes": [
-            "إصلاحات في التلاوة والمصحف والمكالمات."
-          ],
-          "securityUpdates": []
-        },
-        "en": {
-          "features": [
-            "Phone input that respects each country's number length.",
-            "Admins are notified when a teacher application arrives.",
-            "Full Quran search."
-          ],
-          "improvements": [
-            "Web updates ship as differential assets instead of a full package.",
-            "Borderless, justified Mushaf pages that fill the reader."
-          ],
-          "bugFixes": [
-            "Recitation, Mushaf, and call fixes."
-          ],
-          "securityUpdates": []
-        }
-      }
-    },
-    {
-      "versionName": "1.11.5",
-      "versionCode": 27,
-      "releaseDate": "2026-11-24",
-      "shortDescription": {
-        "ar": "تحديث 1.11.5 — ترقية سلسة من الإصدارات القديمة.",
-        "en": "Update 1.11.5 — a smooth upgrade from older releases."
-      },
-      "releaseNotes": {
-        "ar": {
-          "features": [
-            "مسار ترقية لمرة واحدة من الإصدارات القديمة إلى البنية الحالية."
-          ],
-          "improvements": [
-            "قبول روابط تنزيل APK بمرونة أكبر مع الحفاظ على التحقق من الملف.",
-            "تجميع تحديثات الويب والقرآن والأذان المتراكمة في هذا الإصدار."
-          ],
-          "bugFixes": [
-            "إصلاح رفض روابط التنزيل الصحيحة في بعض إصدارات أندرويد."
-          ],
-          "securityUpdates": []
-        },
-        "en": {
-          "features": [
-            "A one-time upgrade path from older releases to the current structure."
-          ],
-          "improvements": [
-            "More tolerant APK download URL validation while still verifying the file.",
-            "Bundled accumulated web, Quran, and adhan updates."
-          ],
-          "bugFixes": [
-            "Fixed valid download URLs being rejected on some Android versions."
-          ],
-          "securityUpdates": []
-        }
-      }
-    },
-    {
-      "versionName": "1.11.4",
-      "versionCode": 26,
-      "releaseDate": "2026-11-23",
-      "shortDescription": {
-        "ar": "تحديث 1.11.4 — تحديث أصول بلا اختلاف في الحجم.",
-        "en": "Update 1.11.4 — asset updates without size mismatches."
-      },
-      "releaseNotes": {
-        "ar": {
-          "features": [],
-          "improvements": [
-            "توحيد حجم حزمة الأصول بين الويب وأندرويد.",
-            "تحديث الأصول دون تنزيل حزمة APK كاملة عند عدم الحاجة."
-          ],
-          "bugFixes": [
-            "إصلاح اختلاف حجم الأصول، ومنع تقديم خطوط قديمة من الكاش، وإظهار سبب فشل التحديث الحقيقي."
-          ],
-          "securityUpdates": []
-        },
-        "en": {
-          "features": [],
-          "improvements": [
-            "Unified asset package size between web and Android.",
-            "Asset updates no longer require a full APK download when unnecessary."
-          ],
-          "bugFixes": [
-            "Fixed asset size mismatches, stale cached fonts, and hidden update failure reasons."
-          ],
-          "securityUpdates": []
-        }
-      }
-    },
-    {
-      "versionName": "1.11.3",
-      "versionCode": 25,
-      "releaseDate": "2026-11-22",
-      "shortDescription": {
-        "ar": "تحديث 1.11.3 — تلاوة دون اتصال وشاشة الصلاة.",
-        "en": "Update 1.11.3 — offline recitation and prayer screen."
-      },
-      "releaseNotes": {
-        "ar": {
-          "features": [
-            "محرك تسميع قرآني (ASR Small) مضمّن داخل التطبيق للعمل دون اتصال (لا حاجة لتنزيل نموذج).",
-            "شاشة صلاة (Adhan) بملء الشاشة عند دخول وقت الصلاة."
-          ],
-          "improvements": [
-            "تحسين أداء واجهة المصحف (تصيير الصفحات، التمرير).",
-            "تحسين كاش الأصول (Service Worker) لتسريع التحميل."
-          ],
-          "bugFixes": [
-            "إصلاحات استقرار في تشغيل الصوت (HLS/Cache)."
-          ],
-          "securityUpdates": []
-        },
-        "en": {
-          "features": [
-            "Bundled Quran recitation engine (ASR Small) for offline recognition (no model download required).",
-            "Full-screen prayer (Adhan) screen when prayer time begins."
-          ],
-          "improvements": [
-            "Improved Mushaf UI performance (page rendering, scrolling).",
-            "Improved asset caching (Service Worker) for faster load."
-          ],
-          "bugFixes": [
-            "Stability fixes for audio playback (HLS/Cache)."
-          ],
-          "securityUpdates": []
-        }
-      }
-    },
-    {
-      "versionName": "1.11.1",
-      "versionCode": 23,
-      "releaseDate": "2026-11-22",
-      "shortDescription": {
-        "ar": "محرك تعرّف تلاوة قرآني (ASR Small) مضمّن للعمل دون اتصال — لا حاجة لتنزيل نموذج.",
-        "en": "Bundled Quran ASR Small engine for offline recitation recognition — no model download required."
-      },
-      "releaseNotes": {
-        "ar": {
-          "features": [
-            "محرك ASR Small (ONNX) مضمّن داخل التطبيق للعمل دون اتصال.",
-            "تعرّف تلاوة لسورة الفاتحة (آيات 1–7) دون اتصال."
-          ],
-          "improvements": [
-            "تحسين أداء واجهة المصحف (تصيير الصفحات، التمرير).",
-            "تحسين كاش الأصول (Service Worker) لتسريع التحميل."
-          ],
-          "bugFixes": [
-            "إصلاحات استقرار في تشغيل الصوت (HLS/Cache)."
-          ],
-          "securityUpdates": []
-        },
-        "en": {
-          "features": [
-            "Bundled ASR Small (ONNX) engine for offline recitation recognition.",
-            "Offline recitation recognition for Surah Al-Fatiha (verses 1–7)."
-          ],
-          "improvements": [
-            "Improved Mushaf UI performance (page rendering, scrolling).",
-            "Improved asset caching (Service Worker) for faster load."
-          ],
-          "bugFixes": [
-            "Stability fixes for audio playback (HLS/Cache)."
-          ],
-          "securityUpdates": []
         }
       }
     }
