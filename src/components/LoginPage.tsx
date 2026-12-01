@@ -1,5 +1,5 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
-import { findAccountByUsername, login, startGuestSession, type Account } from "../lib/auth";
+import { findAccountByUsername, login, type Account } from "../lib/auth";
 import {
   beginOAuth,
   exchangeLegacySession,
@@ -329,18 +329,6 @@ type="submit"
                 <path d="m4 7 8 6 8-6" />
               </svg>
             </button>
-            <button
-              type="button"
-              aria-label="الدخول كزائر"
-              title="الدخول كزائر"
-              onClick={() => onLoggedIn(startGuestSession())}
-              style={{ ...circleStyle, color: "var(--muted)" }}
-            >
-              <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} aria-hidden="true">
-                <circle cx="12" cy="8" r="3.6" />
-                <path d="M5 20a7 7 0 0 1 14 0" />
-              </svg>
-            </button>
           </div>
 
           {!v2Open && v2Message ? <p className="muted" style={{ textAlign: "center", marginTop: 12 }}>{v2Message}</p> : null}
@@ -469,7 +457,7 @@ type="submit"
 
             <p className="muted" style={{ marginTop: 10 }}>
               الدخول مباشر بجوجل أو فيسبوك أو البريد. لا تحتاج اختيار صفة عند التسجيل؛ تُرقّى
-              حسابك إلى معلم أو ولي أمر من الإعدادات بعد موافقة المسؤول. الدائرة الرابعة للدخول كزائر.
+              حسابك إلى معلم أو ولي أمر من الإعدادات بعد موافقة المسؤول.
             </p>
           </div>
         </div>
