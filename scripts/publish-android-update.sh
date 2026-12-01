@@ -22,18 +22,18 @@ if [[ -z "$VERSION_NAME" || -z "$VERSION_CODE" ]]; then
 fi
 
 # المستودع والتوكن
-REMOTE_URL="$(git remote get-url origin)"
+REMOTE_URL="$(git remote get-url origin 2>/dev/null)" || true
 REPO="${REPO:-$(printf '%s' "$REMOTE_URL" | sed -E 's#.*github\.com[:/]([^/]+/[^/.]+)(\.git)?#\1#')}"
 TOKEN="${GITHUB_TOKEN:-${GH_TOKEN:-}}"
 if [[ -z "$TOKEN" ]]; then
   # actions/checkout يخزّن توكن المهمة في مساعد الاعتماد، لا في رابط origin.
-  TOKEN="$(printf 'protocol=https\nhost=github.com\n\n' | GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null | sed -n 's/^password=//p' | head -1)"
+  TOKEN="$(printf 'protocol=https\nhost=github.com\n\n' | GIT_TERMINAL_PROMPT=0 git credential fill 2>/dev/null | sed -n 's/^password=//p' | head -1)" || true
 fi
 if [[ -z "$TOKEN" ]]; then
-  TOKEN="$(git config --get-all 'http.https://github.com/.extraheader' 2>/dev/null | head -1 | sed -nE 's/.*[Bb]asic ([A-Za-z0-9+/=]+).*/\1/p' | base64 -d 2>/dev/null | sed -n 's/^[^:]*://p' | head -1)"
+  TOKEN="$(git config --get-all 'http.https://github.com/.extraheader' 2>/dev/null | head -1 | sed -nE 's/.*[Bb]asic ([A-Za-z0-9+/=]+).*/\1/p' | base64 -d 2>/dev/null | sed -n 's/^[^:]*://p' | head -1)" || true
 fi
 if [[ -z "$TOKEN" ]]; then
-  TOKEN="$(printf '%s' "$REMOTE_URL" | sed -nE 's#https://[^:]+:([^@]+)@github\.com.*#\1#p')"
+  TOKEN="$(printf '%s' "$REMOTE_URL" | sed -nE 's#https://[^:]+:([^@]+)@github\.com.*#\1#p')" || true
 fi
 if [[ -z "$TOKEN" ]]; then
   echo "A GitHub token is required (GITHUB_TOKEN, GH_TOKEN, or credentials in the origin URL)" >&2
