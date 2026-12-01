@@ -89,7 +89,7 @@ import {
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
 } from "./cloud";
-import { ApiError, getApiSession } from "./api";
+import { ApiError, getApiSession, setApiSession } from "./api";
 import { authorizeDevice } from "./nativePush";
 import { cachedSessionToken, clearSessionToken, exchangeSessionToken, revokeSession, saveSessionToken } from "./sessionStore";
 import { clearRememberedDevice, getRememberedAccountId, rememberThisDevice } from "./rememberedDevice.mjs";
@@ -687,4 +687,47 @@ export async function changePassword(
     }
   }
   return { ok: true, message: "تم تغيير كلمة المرور بنجاح." };
+}
+
+
+/**
+ * Completes a Supabase OAuth/email-auth session by exchanging its verified
+ * Supabase identity for Thimar's existing server-issued API session.
+ */
+export async function completeSupabaseSignIn(): Promise<Account> {
+  const { data: sessionData, error: sessionError } = await cloud.auth.getSession();
+  if (sessionError) throw sessionError;
+  const session = sessionData.session;
+  if (!session?.user) throw new Error("لم تكتمل جلسة تسجيل الدخول.");
+
+  const nativeDeviceId = (globalThis as any)?.ThimarNative?.deviceId?.();
+  const { data, error } = await cloud.rpc("thimar_oauth_exchange", {
+    p_device_id: typeof nativeDeviceId === "string" ? nativeDeviceId : null,
+    p_platform: typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 120) : "web",
+  });
+  if (error) {
+    const message = String(error.message || "");
+    if (message.includes("ACCOUNT_LINK_REVIEW_REQUIRED")) {
+      throw new Error("يوجد أكثر من حساب قديم بهذا البريد. يحتاج ربط الحسابات إلى مراجعة المسؤول حتى لا تختلط بياناتك.");
+    }
+    throw new Error("تعذّر ربط تسجيل الدخول بحساب ثمار. حاول مرة أخرى.");
+  }
+
+  const result = data as { token?: string; expiresAt?: string; account?: Record<string, any> } | null;
+  if (!result?.token || !result.account?.id) {
+    throw new Error("استجابة تسجيل الدخول غير مكتملة.");
+  }
+
+  setApiSession({
+    token: result.token,
+    accountId: String(result.account.id),
+    expiresAt: result.expiresAt,
+  });
+  const account = accountFromRow(result.account);
+  saveToLocalStorage([
+    ...loadAccounts().filter((item) => item.id !== account.id),
+    account,
+  ]);
+  announceSignedIn(account);
+  return account;
 }
