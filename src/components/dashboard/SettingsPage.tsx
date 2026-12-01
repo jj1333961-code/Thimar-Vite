@@ -883,6 +883,15 @@ export default function SettingsPage({
             </select>
           </label>
           <label>
+            <span>المظهر (الإضاءة)</span>
+            <select value={settings.theme} onChange={(event) => update("theme", event.target.value as "auto" | "light" | "dark" | "sepia")}>
+              <option value="auto">تلقائي (حسب الجهاز)</option>
+              <option value="light">فاتح</option>
+              <option value="dark">داكن</option>
+              <option value="sepia">سيبيا</option>
+            </select>
+          </label>
+          <label>
             <span>تقليل الحركة</span>
             <select value={settings.reduceMotion ? "yes" : "no"} onChange={(event) => update("reduceMotion", event.target.value === "yes")}>
               <option value="no">لا</option>
