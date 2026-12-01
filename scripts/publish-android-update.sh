@@ -192,9 +192,17 @@ if data.get("note") in ("ALREADY_NOTIFIED", "CAMPAIGN_IN_PROGRESS", "NO_TOKENS")
     print("Notification campaign status:", data.get("note"))
     sys.exit(0)
 failed = int(data.get("failed", 0) or 0)
+invalid = int(data.get("invalid", 0) or 0)
+sent = int(data.get("sent", data.get("accepted", 0)) or 0)
+attempted = int(data.get("attempted", 0) or 0)
 status = data.get("status")
-if failed > 0 or status in ("failed", "partial"):
+# الرموز المنتهية (تطبيق محذوف/أعيد تثبيته) تُحذف من القاعدة، ولا تُعد فشلًا
+# ما دام قد وصل الإشعار إلى جهاز واحد على الأقل من الأجهزة المؤهلة.
+if status == "failed" or (attempted > 0 and sent == 0):
     print("Notification campaign had failures:", json.dumps(data), file=sys.stderr)
+    sys.exit(1)
+if failed > invalid:
+    print("Notification campaign had non-token failures:", json.dumps(data), file=sys.stderr)
     sys.exit(1)
 print("Notification campaign accepted:", json.dumps(data))
 PY
