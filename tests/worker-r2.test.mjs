@@ -5,9 +5,20 @@
  *  - أي مسار آخر يذهب إلى أصول الموقع.
  */
 import assert from "node:assert/strict";
-import test from "node:test";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import test, { after } from "node:test";
 
-import worker from "../worker.js";
+// The Freebuff deployment injects this ignored build artifact. Unit tests only
+// need a harmless push handler stub because no push route is exercised here.
+const generatedDir = new URL("../freebuff-sites-build/", import.meta.url);
+const generatedPush = new URL("../freebuff-sites-build/push.js", import.meta.url);
+mkdirSync(generatedDir, { recursive: true });
+writeFileSync(generatedPush, "export async function handlePush() { return null; }\n");
+const { default: worker } = await import("../worker.js");
+after(() => {
+  rmSync(generatedPush, { force: true });
+  try { rmSync(generatedDir); } catch { /* directory may contain deployment output */ }
+});
 
 function fakeBucket(objects) {
   return {
