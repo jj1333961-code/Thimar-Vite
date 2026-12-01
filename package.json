@@ -18,7 +18,8 @@
     "test:admin-diagnostics": "node --test tests/admin-diagnostics.test.mjs",
     "test:worker": "node --test tests/worker-r2.test.mjs",
     "test:android-security": "node --test tests/android-security.test.mjs",
-    "build:quran-search-index": "node scripts/build-quran-search-index.mjs"
+    "build:quran-search-index": "node scripts/build-quran-search-index.mjs",
+    "test:accounts-v2": "node --test tests/accounts-v2-sql.test.mjs"
   },
   "dependencies": {
     "@capacitor/cli": "^8.6.2",
@@ -32,10 +33,13 @@
     "nace-sdk": "0.11.0",
     "onnxruntime-web": "^1.31.1",
     "pdfjs-dist": "^4.10.38",
+    "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.3.14",
+    "@types/qrcode": "^1.5.5",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "4.3.4",

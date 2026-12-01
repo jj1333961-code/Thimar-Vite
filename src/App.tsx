@@ -6,20 +6,25 @@ import LoginPage from "./components/LoginPage";
 import { PendingScreen } from "./components/Portal";
 import RegisterPage from "./components/RegisterPage";
 import InternetStatusIndicator from "./components/InternetStatusIndicator";
-import { restoreRememberedAccount, signOut, type Account } from "./lib/auth";
+import { loadGuestAccount, restoreRememberedAccount, signOut, startGuestSession, type Account } from "./lib/auth";
 import { loadSessionToken, startSessionKeepAlive } from "./lib/sessionStore";
 import { preloadMushaf } from "./lib/mushafPreload";
 import { celebrate, celebrateOnce } from "./lib/celebrate";
 import { pullCloud, startCloudSync } from "./lib/cloud";
 import { requestAppPermissions } from "./lib/notify";
 import UpdatePrompt from "./components/UpdatePrompt";
+import { completeOAuthCallback, exchangeLegacySession } from "./lib/accountsV2";
 
 type View = "login" | "register" | "app" | "pending" | "feedback";
 
 export default function App() {
   // ندخل مباشرةً بالحساب المحفوظ دون انتظار الشبكة؛ التطبيق يعمل دون إنترنت.
-  const [view, setView] = useState<View>(() => (restoreRememberedAccount() ? "app" : "login"));
-  const [account, setAccount] = useState<Account | null>(() => restoreRememberedAccount());
+  const [view, setView] = useState<View>(() =>
+    restoreRememberedAccount() || loadGuestAccount() ? "app" : "login",
+  );
+  const [account, setAccount] = useState<Account | null>(
+    () => restoreRememberedAccount() ?? loadGuestAccount(),
+  );
   const [pendingAccount, setPendingAccount] = useState<Account | null>(null);
 
   useEffect(() => {
@@ -34,6 +39,49 @@ export default function App() {
       window.removeEventListener("pointerdown", ask);
       window.removeEventListener("keydown", ask);
     };
+  }, []);
+
+  /* عودة Google/Facebook: نكمل الجلسة ونفتح التطبيق بالحساب المرتبط. */
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const boot = await completeOAuthCallback();
+        if (!boot || cancelled) return;
+        try {
+          const bridged = await exchangeLegacySession();
+          if (bridged && !cancelled) {
+            setAccount(bridged.account);
+            setView("app");
+            return;
+          }
+        } catch {
+          /* الخادم الجديد غير منشور بعد: ندخل كزائر بدل تعطيل الدخول. */
+        }
+        if (!cancelled) {
+          const guest = startGuestSession(boot.profile.displayName || "زائر");
+          setAccount(guest);
+          setView("app");
+        }
+      } catch {
+        /* يبقى المستخدم في شاشة الدخول؛ لا نُفشل التطبيق بصمت */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  /* تبديل الحساب من مركز الحسابات يغيّر جلسة التطبيق كلها. */
+  useEffect(() => {
+    const onSwitch = (event: Event) => {
+      const detail = (event as CustomEvent<Account | undefined>).detail;
+      if (!detail?.id) return;
+      setAccount(detail);
+      setView("app");
+    };
+    window.addEventListener("thimar:switch-account", onSwitch);
+    return () => window.removeEventListener("thimar:switch-account", onSwitch);
   }, []);
 
   /* تحميل رمز الجلسة من المخزن الآمن قبل أي مكالمة أو إشارة. */
@@ -101,7 +149,6 @@ export default function App() {
           setPendingAccount(teacherAccount);
           setView("pending");
         }}
-        onCreateAccount={() => setView("register")}
         onFeedback={() => setView("feedback")}
       />
     );

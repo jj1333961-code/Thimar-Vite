@@ -48,6 +48,7 @@ import {
 } from "../../lib/ai";
 import { Icon, EmptyState, SectionCard } from "./ui";
 import SecurityPanel from "./SecurityPanel";
+import AccountCenter from "../AccountCenter";
 import type { TilawaReadinessState } from "../../lib/tilawaRecitation";
 import { detectPlatform, installedResourceVersion, fetchAndroidMetadata, IOS_UPDATE_METADATA_URL } from "../UpdatePrompt";
 import { getInstalledVersionCode } from "../../lib/nativePush";
@@ -124,7 +125,7 @@ export default function SettingsPage({
   };
 
   const settingsGroupLabel = (id: string) =>
-    ({ appearance: "اللغة والخط", sounds: "الأذان", downloads: "التحميل", updates: "التحديثات", approvals: "الاعتماد والشكاوى", users: "المستخدمين", password: "تغير الرقم السري", ai: "الذكاء الاصطناعي" } as Record<string, string>)[id] ?? "الإعدادات";
+    ({ appearance: "اللغة والخط", sounds: "الأذان", downloads: "التحميل", updates: "التحديثات", approvals: "الاعتماد والشكاوى", users: "المستخدمين", account: "الحساب والصفات", password: "تغير الرقم السري", ai: "الذكاء الاصطناعي" } as Record<string, string>)[id] ?? "الإعدادات";
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [viewUser, setViewUser] = useState<Account | null>(null);
   const [viewUserPassword, setViewUserPassword] = useState("");
@@ -840,6 +841,7 @@ export default function SettingsPage({
           ...(detectPlatform() !== "web" ? [{ id: "updates", label: resolvedLang === "en" ? "Updates" : "التحديثات" }] : []),
           ...(account.type === "admin" ? [{ id: "approvals", label: "الاعتماد والشكاوى" }] : []),
           { id: "users", label: "المستخدمين" },
+          { id: "account", label: "الحساب والصفات" },
           { id: "security", label: "الأمان والجلسات" },
           { id: "password", label: "تغير الرقم السري" },
         ].map((g) => (
@@ -1792,6 +1794,7 @@ export default function SettingsPage({
         </>
       ) : null}
 
+      {activeGroup === "account" && <AccountCenter account={account} />}
       {activeGroup === "security" && <SecurityPanel account={account} />}
 
       {activeGroup === "password" && (

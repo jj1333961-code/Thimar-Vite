@@ -89,7 +89,7 @@ import {
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
 } from "./cloud";
-import { ApiError, getApiSession } from "./api";
+import { ApiError, getApiSession, setApiSession } from "./api";
 import { authorizeDevice } from "./nativePush";
 import { cachedSessionToken, clearSessionToken, exchangeSessionToken, revokeSession, saveSessionToken } from "./sessionStore";
 import { clearRememberedDevice, getRememberedAccountId, rememberThisDevice } from "./rememberedDevice.mjs";
@@ -102,6 +102,65 @@ export const supabase = cloud;
 
 // localStorage helpers
 const STORAGE_KEY = "thimar_accounts";
+const GUEST_KEY = "thimar.guest.v1";
+
+/** حساب زائر محلي: يعمل فورًا بلا شبكة، ولا يُرفع إلى قاعدة البيانات. */
+export function isGuestAccount(account: Pick<Account, "id"> | null | undefined): boolean {
+  return Boolean(account?.id?.startsWith("guest-"));
+}
+
+export function startGuestSession(displayName = "زائر"): Account {
+  let id = "";
+  try {
+    id = localStorage.getItem(GUEST_KEY) ?? "";
+    if (!id) {
+      id = `guest-${Date.now().toString(36)}`;
+      localStorage.setItem(GUEST_KEY, id);
+    }
+  } catch {
+    id = `guest-${Date.now().toString(36)}`;
+  }
+  const account: Account = {
+    id,
+    type: "student",
+    fullName: displayName,
+    username: "guest",
+    countryCode: "SA",
+    phone: "",
+    email: "",
+    createdAt: Date.now(),
+    status: "active",
+    student: {
+      track: "quran",
+      tuhfaLastVerse: null,
+      surahs: [],
+      juz: [],
+      level: "A1",
+      needsTeacher: false,
+      teacherId: null,
+      birthDate: null,
+    },
+  };
+  return account;
+}
+
+export function loadGuestAccount(): Account | null {
+  try {
+    const id = localStorage.getItem(GUEST_KEY);
+    if (!id) return null;
+    return startGuestSession();
+  } catch {
+    return null;
+  }
+}
+
+export function clearGuestSession(): void {
+  try {
+    localStorage.removeItem(GUEST_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 function loadFromLocalStorage(): Account[] {
   try {
@@ -334,6 +393,35 @@ function mergeRpcAccount(row: RpcAccountRow): Account {
 }
 
 /**
+ * يتبنّى جلسة أصدرها الخادم بعد دخول Supabase Auth (Google/Facebook/البريد/الطالب).
+ * لا تُستخدم كلمة مرور ولا يُنشأ حساب جديد إن كان الحساب مرتبطًا أصلًا.
+ */
+export function adoptExternalSession(
+  row: Record<string, any>,
+  token: string,
+  expiresAt?: string,
+): Account {
+  setApiSession({ token, accountId: String(row.id), expiresAt });
+  const account = mergeRpcAccount({
+    id: String(row.id),
+    type: String(row.type ?? "student"),
+    username: String(row.username ?? ""),
+    fullName: row.full_name ?? row.fullName ?? undefined,
+    countryCode: row.country_code ?? row.countryCode ?? undefined,
+    phone: row.phone ?? undefined,
+    email: row.email ?? undefined,
+    status: row.status ?? "active",
+    banned: Boolean(row.banned),
+    student: row.student ?? undefined,
+    teacher: row.teacher ?? undefined,
+    guardian: row.guardian ?? undefined,
+  });
+  void pullCloud();
+  announceSignedIn(account);
+  return account;
+}
+
+/**
  * يضمن رمز مكالمات صالحًا بعد الدخول/التسجيل.
  *
  * الأولوية لتبديل جلسة الـAPI الصالحة (تعمل مع bcrypt وبعد إعادة فتح التطبيق)،
@@ -505,6 +593,7 @@ export function deleteAccount(accountId: string): boolean {
 export function signOut(): void {
   /* إبطال الجلسة على الخادم (فتسقط فورًا حتى لو بقي الرمز صالح التوقيع). */
   void revokeSession();
+  clearGuestSession();
   clearRememberedDevice();
   /* إلغاء ربط جهاز هذا الحساب بإشعارات FCM (إن كنا داخل تطبيق أندرويد). */
   try {
