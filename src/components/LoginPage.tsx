@@ -66,6 +66,17 @@ export default function LoginPage({
       return;
     }
     setBusy(true);
+    if (username.trim().includes("@")) {
+      const { error: emailError } = await cloud.auth.signInWithPassword({
+        email: username.trim(),
+        password,
+      });
+      if (emailError) {
+        setBusy(false);
+        setError("البريد الإلكتروني أو كلمة المرور غير صحيحة، أو لم يتم تأكيد البريد بعد.");
+      }
+      return;
+    }
     const result = await login(username, password, remember);
     setBusy(false);
     if (result.status === "error") {
@@ -168,7 +179,7 @@ export default function LoginPage({
           <form onSubmit={handleSubmit} className="stack" noValidate>
             <div className="field">
               <label className="field-label" htmlFor="login-username">
-                {L("login.username")}
+                البريد الإلكتروني أو اسم المستخدم
               </label>
               <div className="input-wrap">
                 <span className="input-icon">
@@ -179,7 +190,7 @@ export default function LoginPage({
                   className="input has-icon"
                   type="text"
                   autoComplete="username"
-                  placeholder={L("login.usernamePlaceholder")}
+                  placeholder="name@example.com أو اسم المستخدم"
                   value={username}
                   onChange={(event) => {
                     setUsername(event.target.value);
