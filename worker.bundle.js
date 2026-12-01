@@ -1122,13 +1122,42 @@ async function rest(env, path, options = {}) {
   const headers = { ...await serviceHeaders(env), ...options.headers || {} };
   return fetch(`${SUPABASE_URL2}/rest/v1/${path}`, { ...options, headers });
 }
+async function ensureProfile(env, user) {
+  const found = await rest(env, `thimar_profiles?id=eq.${user.id}&select=id&limit=1`);
+  const rows = await found.json().catch(() => []);
+  if (Array.isArray(rows) && rows[0]?.id) return true;
+  const meta = user.user_metadata || {};
+  const display = String(
+    meta.full_name || meta.name || (user.email || "").split("@")[0] || "\u0645\u0633\u062A\u062E\u062F\u0645 \u062B\u0645\u0627\u0631"
+  ).slice(0, 80);
+  const avatar = meta.avatar_url || meta.picture || null;
+  const made = await rest(env, "thimar_profiles", {
+    method: "POST",
+    headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+    body: JSON.stringify({
+      id: user.id,
+      email: user.email || null,
+      display_name: display,
+      avatar_url: avatar
+    })
+  });
+  return made.ok;
+}
 async function handleAuth(request, env, url) {
   if (!url.pathname.startsWith("/api/auth/")) return null;
   if (request.method !== "POST") return json2(405, { error: "METHOD_NOT_ALLOWED" });
   const op = url.pathname.slice("/api/auth/".length);
+  if (op === "ensure-profile") {
+    const verified = await verifiedUser(request, env);
+    if (!verified) return json2(401, { error: "UNAUTHENTICATED" });
+    await ensureProfile(env, verified.user);
+    const boot = await rpc(env, "thimar_v2_bootstrap", {}, verified.token);
+    return json2(200, { ok: true, bootstrap: boot.data ?? null });
+  }
   if (op === "session-exchange") {
     const verified = await verifiedUser(request, env);
     if (!verified) return json2(401, { error: "UNAUTHENTICATED" });
+    await ensureProfile(env, verified.user);
     const ensured = await rpc(env, "thimar_v2_ensure_legacy_account", { p_profile_id: verified.user.id });
     if (ensured.error) return json2(500, { error: "ACCOUNT_LINK_FAILED" });
     const account = ensured.data;
