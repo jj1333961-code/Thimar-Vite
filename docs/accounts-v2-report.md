@@ -203,3 +203,63 @@
   `/api/auth/*` في عامل الموقع (نفس المنطق، بمفتاح الخدمة داخل العامل فقط).
 - `SUPABASE_ACCESS_TOKEN` يُستخدم داخل العامل لجلب مفتاح الخدمة عند الإقلاع؛ لا يُرسل للعميل.
 - `OPS_TOKEN` بقي كسرّ غير مستخدم بعد إزالة المسار؛ يمكن حذفه من لوحة الأسرار.
+
+---
+
+## 9) الجولة الثانية: إدارة العلاقات من الواجهة + اختبارات حيّة موسّعة
+
+### ما أُضيف في هذه الجولة
+| الملف | التغيير |
+| --- | --- |
+| `supabase/migrations/20261201_04_thimar_accounts_v2_relationships.sql` | `thimar_v2_student_relationships` (أسماء الأطراف) و`thimar_v2_relationship_permissions` (ضبط صلاحيات ولي الأمر) |
+| `supabase/migrations/20261201_05_thimar_accounts_v2_pending.sql` | `thimar_v2_pending_relationships` لعرض طلبات الربط الواردة وقبولها |
+| `supabase/migrations/20261201_06_thimar_accounts_v2_fixes.sql` | مسح QR يحذف الحقول غير المسموح بها بدل إرجاعها `null`، والنقل بين المعلمين أصبح فعليًا (إغلاق العلاقات السابقة + نقل الملكية + تفعيل علاقة المعلم الجديد) |
+| `supabase/migrations/20261201_07_thimar_accounts_v2_owner_fix.sql` | إصلاح تسريب: المعلم القديم بقي يرى الطالب بعد نقله لأن `created_by` كان يُحتسب ملكية |
+| `src/lib/accountsV2.ts` | `studentRelationships`, `setRelationshipPermissions`, `pendingRelationships`, نوع `Relationship` |
+| `src/components/AccountCenter.tsx` | أزرار «العلاقات / ربط بحساب / نقل لمعلم»، نافذة العلاقات مع إلغاء الربط وصلاحيات ولي الأمر، قسم «طلبات ربط واردة» مع موافقة، اختيار حقول QR قبل الإصدار، إرسال رابط استعادة كلمة المرور |
+| `tests/live/live-accounts-v2.mjs` | اختبار حيّ 24 تحقّقًا (RLS، 120 طالبًا، دعوة/موافقة، نقل، QR) |
+| `tests/live/live-signup-student.mjs` | اختبار حيّ 12 تحقّقًا (تسجيل بريد بانتظار التأكيد، استعادة كلمة المرور، دخول طالبين وعزل كل منهما) |
+
+### Migrations المطبّقة فعليًا
+`20261201_01` … `20261201_07` — كلها إضافية غير هدّامة، وطُبّقت على `jbsvmpiwdwowizzfzlqr`،
+وتحقق بعدها: 10 جداول، RLS مفعّل، والحسابات القديمة 9 كما هي.
+
+### نتائج الاختبارات الحيّة (على الإنتاج)
+`tests/live/live-accounts-v2.mjs` → **24/24**
+- دخول 3 حسابات Auth مؤكدة (معلمان + ولي أمر) · صفات فورية 200.
+- 120 طالبًا أُنشئوا تباعًا · المعلم A يرى 120 · المعلم B يرى 0.
+- REST لجلسة B لا يعيد أي طالب · تعديل طالب غير مرتبط = 403.
+- دعوة ولي أمر → تظهر له كطلب وارد → قبول → يرى ابنه فقط (1).
+- ضبط صلاحيات ولي الأمر 200 · محاولة ولي الأمر توسيع صلاحياته = 403.
+- QR بحقول مختارة: يظهر الاسم فقط (لا `level` ولا صورة ولا جزء) · غريب = `FORBIDDEN` · بعد الإلغاء = `INVALID_TOKEN`.
+- نقل طالب إلى معلم B: B يرى 1 · A صار 119 · ولي الأمر بقي مرتبطًا.
+- بقاء بيانات الاختبار صفر بعد التنظيف.
+
+`tests/live/live-signup-student.mjs` → **12/12**
+- تسجيل بريد جديد: 200 + `confirmation_sent_at` (بانتظار التأكيد، لا جلسة).
+- استعادة كلمة المرور لغير مسجل: 200 بلا كشف وجود الحساب.
+- تفعيل دخول طالبين باسم المستخدم + دخول كل منهما: 200.
+- كل طالب يرى سجله فقط · لا يرى طالبًا آخر · جدول `thimar_student_credentials` = 403.
+
+`node --test tests/accounts-v2-sql.test.mjs` → **20/20**، `npx tsc --noEmit` نظيف، `npm run build` ناجح.
+
+### حالة البيانات بعد كل الاختبارات
+`accounts=9 · auth_users=1 (حسابك الحقيقي فقط) · students=0 · profiles=1 · credentials=0 · relations=0 · qr=0 · invites=0`
+
+### النشر
+- نشر الاختبار (مع مسار ops المؤقت): `8c09cd67-243d-407c-936e-3e8a7dfd38d9`.
+- النشر النهائي بدون المسار المؤقت: `0555817d-d002-4853-aae9-dc64003cbe49` → succeeded/published.
+- تحقق حيّ: `/__ops/*` = 405 (أُزيل) · `/api/auth/student-login` = 401 · حزمة الإعدادات الحيّة تحتوي
+  «طلبات ربط واردة» و«العلاقات» و«نقل لمعلم» و«إرسال رابط الاستعادة».
+
+### ما يحتاج تدخلك
+1. **Google**: اضغط دائرة Google وسجّل مرة واحدة؛ التهيئة سليمة (302 من Supabase إلى Google بلا `redirect_uri_mismatch`).
+2. **Facebook**: المزوّد مغلق (`facebook:false`). افتح Supabase → Authentication → Providers → Facebook وأضف App ID/Secret، وأضف
+   `https://jbsvmpiwdwowizzfzlqr.supabase.co/auth/v1/callback` في Facebook Developers.
+3. **ربط وسيلتي دخول بحساب واحد**: فعّل Supabase → Authentication → Settings → *Manual linking*.
+4. **Android**: يحتاج بناء APK + `@capacitor/app` + intent-filter `app.thimar.quran` — لا جهاز Android في بيئة التنفيذ.
+
+### مشكلات متبقية
+- طباعة البطاقة ومشاركتها كصورة تحتاجان متصفحًا/جهازًا حقيقيًا (لم تُنفَّذ آليًا).
+- «آخر إنجاز» معروض ضمن آخر نشاط تعليمي/آخر تسميع؛ لم أضف حقلًا منفصلًا.
+- لا توجد واجهة إدارية لإيقاف حساب يدويًا (الحالة «موقوف» مدعومة في النموذج، وتُضبط من قاعدة البيانات).

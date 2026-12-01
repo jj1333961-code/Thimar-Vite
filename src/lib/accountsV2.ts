@@ -582,6 +582,41 @@ export function acceptRelationship(id: string): Promise<Bootstrap> {
   return rpc<Bootstrap>("thimar_v2_relationship_accept", { p_id: id });
 }
 
+export type Relationship = {
+  id: string;
+  profileId: string;
+  name: string;
+  role: "guardian" | "teacher";
+  status: "invited" | "pending" | "active" | "revoked" | "rejected";
+  permissions: { view_progress?: boolean; edit_progress?: boolean } | null;
+  createdAt: string;
+  acceptedAt: string | null;
+  revokedAt: string | null;
+};
+
+export function studentRelationships(studentId: string): Promise<Relationship[]> {
+  return rpc<Relationship[]>("thimar_v2_student_relationships", { p_student: studentId });
+}
+
+export type PendingInvite = {
+  id: string;
+  studentId: string;
+  studentName: string;
+  role: "guardian" | "teacher";
+  createdAt: string;
+};
+
+export function pendingRelationships(): Promise<PendingInvite[]> {
+  return rpc<PendingInvite[]>("thimar_v2_pending_relationships");
+}
+
+export function setRelationshipPermissions(
+  id: string,
+  permissions: { view_progress: boolean; edit_progress: boolean },
+): Promise<{ ok: boolean }> {
+  return rpc("thimar_v2_relationship_permissions", { p_id: id, p_permissions: permissions });
+}
+
 export function revokeRelationship(id: string): Promise<{ ok: boolean }> {
   return rpc("thimar_v2_relationship_revoke", { p_id: id });
 }

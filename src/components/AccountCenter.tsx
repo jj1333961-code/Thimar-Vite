@@ -6,6 +6,7 @@ import {
   ROLE_LABELS,
   STATUS_LABELS,
   acceptInvite,
+  acceptRelationship,
   activeSavedAccount,
   activitySummary,
   addRole,
@@ -16,7 +17,14 @@ import {
   createInvite,
   exchangeLegacySession,
   issueQr,
+  linkByUsername,
   migrationReport,
+  pendingRelationships,
+  requestPasswordReset,
+  revokeRelationship,
+  setRelationshipPermissions,
+  studentRelationships,
+  transferStudent,
   provisionStudentLogin,
   registerDevice,
   revokeDevice,
@@ -30,6 +38,8 @@ import {
   type ActivitySummary,
   type Bootstrap,
   type MigrationReport,
+  type PendingInvite,
+  type Relationship,
   type SavedAccount,
   type V2Role,
   type V2Student,
@@ -63,6 +73,16 @@ export default function AccountCenter({ account }: { account: Account }) {
   const [acceptCode, setAcceptCode] = useState("");
   const [legacy, setLegacy] = useState({ username: "", password: "" });
   const [newPassword, setNewPassword] = useState("");
+  const [resetEmail, setResetEmail] = useState("");
+  const [qrTarget, setQrTarget] = useState<V2Student | null>(null);
+  const [qrFields, setQrFields] = useState({ name: true, photo: true, level: true, surah: true, juz: true });
+  const [relTarget, setRelTarget] = useState<V2Student | null>(null);
+  const [relationships, setRelationships] = useState<Relationship[]>([]);
+  const [linkTarget, setLinkTarget] = useState<V2Student | null>(null);
+  const [linkForm, setLinkForm] = useState({ account: "", role: "teacher" as "teacher" | "guardian" });
+  const [transferTarget, setTransferTarget] = useState<V2Student | null>(null);
+  const [transferEmail, setTransferEmail] = useState("");
+  const [invites, setInvites] = useState<PendingInvite[]>([]);
 
   const refresh = useCallback(async () => {
     try {
@@ -71,6 +91,7 @@ export default function AccountCenter({ account }: { account: Account }) {
       setData(boot);
       setAccounts(savedAccounts());
       if (boot) {
+        setInvites(await pendingRelationships().catch(() => []));
         setActivity(await activitySummary().catch(() => null));
         setReport(await migrationReport().catch(() => null));
       }
@@ -91,12 +112,28 @@ export default function AccountCenter({ account }: { account: Account }) {
       await task();
       setAccounts(savedAccounts());
       setData(await bootstrap().catch(() => null));
+      setInvites(await pendingRelationships().catch(() => []));
       setActivity(await activitySummary().catch(() => null));
     } catch (cause) {
       setError(errorMessage(cause));
     } finally {
       setBusy("");
     }
+  }
+
+  async function openRelationships(student: V2Student) {
+    setRelTarget(student);
+    setRelationships([]);
+    setError("");
+    try {
+      setRelationships(await studentRelationships(student.id));
+    } catch (cause) {
+      setError(errorMessage(cause));
+    }
+  }
+
+  async function refreshRelationships(studentId: string) {
+    setRelationships(await studentRelationships(studentId).catch(() => []));
   }
 
   const roles = (data?.roles ?? []).filter((role) => role.status === "active").map((role) => role.role as V2Role);
@@ -278,6 +315,33 @@ export default function AccountCenter({ account }: { account: Account }) {
         </div>
       </SectionCard>
 
+      {invites.length > 0 ? (
+        <SectionCard title="طلبات ربط واردة" subtitle="لا تُفعَّل أي علاقة قبل موافقتك">
+          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+            {invites.map((invite) => (
+              <div key={invite.id} style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center", flexWrap: "wrap", border: "1px solid var(--border)", borderRadius: 10, padding: 10 }}>
+                <span style={{ fontSize: 13 }}>
+                  {invite.studentName} · {invite.role === "teacher" ? "معلم" : "ولي أمر"}
+                </span>
+                <button
+                  type="button"
+                  className="primary-button"
+                  disabled={Boolean(busy)}
+                  onClick={() =>
+                    void run("accept-rel", async () => {
+                      await acceptRelationship(invite.id);
+                      setNotice("تم قبول طلب الربط.");
+                    })
+                  }
+                >
+                  موافقة
+                </button>
+              </div>
+            ))}
+          </div>
+        </SectionCard>
+      ) : null}
+
       <SectionCard title="الطلاب والأبناء" subtitle="تُعرض سجلات الطلاب المرتبطين بحسابك فقط">
         {students.length === 0 ? (
           <EmptyState title="لا طلاب مرتبطون" body="أضف طالبًا أو اقبل دعوة ربط." />
@@ -299,12 +363,21 @@ export default function AccountCenter({ account }: { account: Account }) {
                       type="button"
                       className="ghost-button"
                       disabled={Boolean(busy)}
-                      onClick={() => void run("card", async () => {
-                        const { token } = await issueQr(student.id);
-                        setCard({ student, token });
-                      })}
+                      onClick={() => {
+                        setQrTarget(student);
+                        setQrFields({ name: true, photo: true, level: true, surah: true, juz: true });
+                      }}
                     >
                       البطاقة وQR
+                    </button>
+                    <button type="button" className="ghost-button" disabled={Boolean(busy)} onClick={() => void openRelationships(student)}>
+                      العلاقات
+                    </button>
+                    <button type="button" className="ghost-button" onClick={() => { setLinkTarget(student); setLinkForm({ account: "", role: "teacher" }); }}>
+                      ربط بحساب
+                    </button>
+                    <button type="button" className="ghost-button" onClick={() => { setTransferTarget(student); setTransferEmail(""); }}>
+                      نقل لمعلم
                     </button>
                     <button type="button" className="ghost-button" onClick={() => setLoginTarget(student)}>
                       دخول الطالب
@@ -543,6 +616,29 @@ export default function AccountCenter({ account }: { account: Account }) {
             تحديث كلمة المرور
           </button>
         </div>
+        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+          <input
+            type="email"
+            placeholder="بريد استعادة كلمة المرور"
+            value={resetEmail}
+            onChange={(event) => setResetEmail(event.target.value)}
+            style={{ flex: "1 1 220px" }}
+          />
+          <button
+            type="button"
+            className="ghost-button"
+            disabled={Boolean(busy) || !resetEmail.includes("@")}
+            onClick={() =>
+              void run("reset", async () => {
+                await requestPasswordReset(resetEmail);
+                setResetEmail("");
+                setNotice("إن كان البريد مسجلًا فسيصلك رابط إعادة تعيين كلمة المرور.");
+              })
+            }
+          >
+            إرسال رابط الاستعادة
+          </button>
+        </div>
       </SectionCard>
 
       {report ? (
@@ -557,6 +653,208 @@ export default function AccountCenter({ account }: { account: Account }) {
             <Info label="حسابات مرتبطة" value={String(report.linkedLegacy)} />
           </div>
         </SectionCard>
+      ) : null}
+
+      {qrTarget ? (
+        <div className="modal-backdrop" onClick={() => setQrTarget(null)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()} style={{ maxWidth: 460 }}>
+            <h3>بطاقة {qrTarget.fullName}</h3>
+            <p className="muted">
+              يظهر عند مسح الرمز ما تختاره فقط. الرمز عشوائي، ولا يحتوي كلمة المرور ولا البريد ولا أي بيانات شخصية.
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 6 }}>
+              {([
+                ["name", "الاسم"],
+                ["photo", "الصورة"],
+                ["level", "المستوى"],
+                ["surah", "السورة والجزء"],
+                ["juz", "الجزء"],
+              ] as const).map(([key, label]) => (
+                <label key={key} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <input
+                    type="checkbox"
+                    checked={qrFields[key]}
+                    onChange={(event) => setQrFields({ ...qrFields, [key]: event.target.checked })}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </div>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="primary-button"
+                disabled={Boolean(busy)}
+                onClick={() =>
+                  void run("card", async () => {
+                    const { token } = await issueQr(qrTarget.id, qrFields);
+                    setCard({ student: qrTarget, token });
+                    setQrTarget(null);
+                  })
+                }
+              >
+                إصدار رمز جديد وعرض البطاقة
+              </button>
+              <button type="button" className="ghost-button" onClick={() => setQrTarget(null)}>
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {relTarget ? (
+        <div className="modal-backdrop" onClick={() => setRelTarget(null)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()} style={{ maxWidth: 520 }}>
+            <h3>علاقات {relTarget.fullName}</h3>
+            {relationships.length === 0 ? (
+              <p className="muted">لا علاقات مسجلة.</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {relationships.map((rel) => (
+                  <div key={rel.id} style={{ border: "1px solid var(--border)", borderRadius: 10, padding: 10 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                      <strong>{rel.name}</strong>
+                      <span className="muted" style={{ fontSize: 12 }}>
+                        {rel.role === "teacher" ? "معلم" : "ولي أمر"} · {relationshipStatus(rel.status)}
+                      </span>
+                    </div>
+                    {rel.status === "active" && rel.role === "guardian" ? (
+                      <div style={{ display: "flex", gap: 10, fontSize: 12, marginTop: 6, flexWrap: "wrap" }}>
+                        <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                          <input
+                            type="checkbox"
+                            checked={rel.permissions?.view_progress !== false}
+                            disabled={Boolean(busy)}
+                            onChange={(event) =>
+                              void run("perm", async () => {
+                                await setRelationshipPermissions(rel.id, {
+                                  view_progress: event.target.checked,
+                                  edit_progress: rel.permissions?.edit_progress === true,
+                                });
+                                await refreshRelationships(relTarget.id);
+                              })
+                            }
+                          />
+                          <span>رؤية التقدم</span>
+                        </label>
+                        <label style={{ display: "flex", gap: 4, alignItems: "center" }}>
+                          <input
+                            type="checkbox"
+                            checked={rel.permissions?.edit_progress === true}
+                            disabled={Boolean(busy)}
+                            onChange={(event) =>
+                              void run("perm", async () => {
+                                await setRelationshipPermissions(rel.id, {
+                                  view_progress: rel.permissions?.view_progress !== false,
+                                  edit_progress: event.target.checked,
+                                });
+                                await refreshRelationships(relTarget.id);
+                              })
+                            }
+                          />
+                          <span>تعديل التقدم</span>
+                        </label>
+                      </div>
+                    ) : null}
+                    <div style={{ display: "flex", gap: 6, marginTop: 8, flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        className="ghost-button"
+                        disabled={Boolean(busy) || (rel.status !== "active" && rel.status !== "invited")}
+                        onClick={() =>
+                          void run("revoke-rel", async () => {
+                            await revokeRelationship(rel.id);
+                            await refreshRelationships(relTarget.id);
+                            setNotice("تم إلغاء العلاقة دون حذف سجل الطالب.");
+                          })
+                        }
+                      >
+                        إلغاء العلاقة
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            <div className="form-actions">
+              <button type="button" className="ghost-button" onClick={() => setRelTarget(null)}>
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {linkTarget ? (
+        <div className="modal-backdrop" onClick={() => setLinkTarget(null)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()}>
+            <h3>ربط {linkTarget.fullName} بحساب</h3>
+            <p className="muted">أدخل بريد الحساب أو اسم معرّفه لإرسال طلب ربط ينتظر موافقة صاحب الحساب.</p>
+            <label>
+              <span>بريد الحساب</span>
+              <input value={linkForm.account} onChange={(event) => setLinkForm({ ...linkForm, account: event.target.value })} />
+            </label>
+            <label>
+              <span>الصفة</span>
+              <select value={linkForm.role} onChange={(event) => setLinkForm({ ...linkForm, role: event.target.value as "teacher" | "guardian" })}>
+                <option value="teacher">معلم</option>
+                <option value="guardian">ولي أمر</option>
+              </select>
+            </label>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="primary-button"
+                disabled={Boolean(busy) || !linkForm.account.trim()}
+                onClick={() =>
+                  void run("link", async () => {
+                    const result = await linkByUsername(linkTarget.id, linkForm.account.trim(), linkForm.role);
+                    setNotice(result.status === "active" ? "تم الربط." : "تم إرسال طلب الربط بانتظار الموافقة.");
+                    setLinkTarget(null);
+                  })
+                }
+              >
+                إرسال طلب الربط
+              </button>
+              <button type="button" className="ghost-button" onClick={() => setLinkTarget(null)}>
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {transferTarget ? (
+        <div className="modal-backdrop" onClick={() => setTransferTarget(null)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()}>
+            <h3>نقل {transferTarget.fullName} إلى معلم آخر</h3>
+            <p className="muted">تُغلق علاقتك الحالية وتُفتح علاقة جديدة، ويبقى سجل الطالب وتقدمه كما هو.</p>
+            <label>
+              <span>بريد المعلم الجديد</span>
+              <input value={transferEmail} onChange={(event) => setTransferEmail(event.target.value)} />
+            </label>
+            <div className="form-actions">
+              <button
+                type="button"
+                className="primary-button"
+                disabled={Boolean(busy) || !transferEmail.includes("@")}
+                onClick={() =>
+                  void run("transfer", async () => {
+                    await transferStudent(transferTarget.id, null, transferEmail.trim());
+                    setNotice("تم نقل الطالب مع حفظ سجله.");
+                    setTransferTarget(null);
+                  })
+                }
+              >
+                تنفيذ النقل
+              </button>
+              <button type="button" className="ghost-button" onClick={() => setTransferTarget(null)}>
+                إغلاق
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
 
       {card ? (
@@ -623,6 +921,13 @@ function Info({ label, value }: { label: string; value: string }) {
       <strong style={{ fontSize: 13 }}>{value}</strong>
     </div>
   );
+}
+
+function relationshipStatus(status: Relationship["status"]): string {
+  if (status === "active") return "نشطة";
+  if (status === "pending" || status === "invited") return "بانتظار الموافقة";
+  if (status === "revoked") return "ملغاة";
+  return "مرفوضة";
 }
 
 function providerLabel(provider: SavedAccount["provider"]): string {
