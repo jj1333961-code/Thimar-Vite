@@ -160,10 +160,13 @@ fi
 
 # ---------- 6) إشعار التحديث ----------
 # قبول المزوّد (FCM) يُسجَّل كما هو؛ وهو ليس دليلًا على وصول الإشعار إلى الأجهزة.
+# الرمز المخصّص لـCI: يُرسل في Authorization (Bearer) ويُتحقق منه كـSHA-256 في
+# جدول إعدادات الدفع، فلا يعتمد الإشعار على مطابقة السر المشترك.
+PUSH_TOKEN="${THIMAR_UPDATE_TOKEN:-${THIMAR_PUSH_SECRET}}"
 RESPONSE_FILE=/tmp/thimar-notify-response.json
 HTTP_CODE=$(curl -sS -o "$RESPONSE_FILE" -w "%{http_code}" -X POST "${FUNCTION_URL}" \
   -H "apikey: ${ANON_KEY}" \
-  -H "Authorization: Bearer ${ANON_KEY}" \
+  -H "Authorization: Bearer ${PUSH_TOKEN}" \
   -H "X-Push-Secret: ${THIMAR_PUSH_SECRET}" \
   -H "Content-Type: application/json" \
   -d "{\"metadataUrl\":\"${METADATA_URL}\"}" || echo "000")
