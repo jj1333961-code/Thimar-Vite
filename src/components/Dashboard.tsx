@@ -31,6 +31,7 @@ import { applyVibrationSetting, installVibrationGate, playNotificationSound, pri
 import { showSystemNotification } from "../lib/notify";
 import { ensureChatSeeds, ensureHomeworkSeeds, ensureNotificationSeeds, logLogin, sendAbsenceFollowUp } from "../lib/appStore";
 import { loadAccounts } from "../lib/auth";
+import { requireAuth, setGateAccount } from "../lib/authGate";
 import { CLOUD_EVENT } from "../lib/cloud";
 import { syncPushSubscription } from "../lib/push";
 import { registerNativePush, setNativeMessagePreview } from "../lib/nativePush";
@@ -40,12 +41,23 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
   const [active, setActive] = useState("home");
   const [languagePref, setLanguagePref] = useState<LanguagePref>(() => loadSettings().language);
   const [examOpen, setExamOpen] = useState(false);
+
+  useEffect(() => {
+    setGateAccount(account);
+  }, [account.id]);
   /** محادثة يطلبها إشعار (من الضغط على إشعار الرسائل). */
   const [openConversation, setOpenConversation] = useState<string | null>(null);
+
+  /* كل ما يحتاج حفظًا في الحساب يطلب الدخول أولًا بدل منع الزائر من التطبيق. */
+  const gatedReasons: Record<string, string> = {
+    games: "سجّل الدخول لحفظ نتائج الألغاز وتقدّمك في حسابك.",
+    challenge: "سجّل الدخول لحفظ التحديات ونتائجها في حسابك.",
+  };
 
   /* كل صفحة تُفتح تُضاف إلى سجل الهاتف، فرجوع الجهاز يعيد للصفحة السابقة. */
   const navigate = (tab: string) => {
     if (tab === active) return;
+    if (tab !== "home" && gatedReasons[tab] && !requireAuth(gatedReasons[tab])) return;
     if (tab === "home") {
       setActive("home");
       if (window.history.state?.thimarTab) window.history.replaceState(null, "");
@@ -355,7 +367,10 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
           <HomePage
             account={account}
             onNavigate={navigate}
-            onOpenExam={() => setExamOpen(true)}
+            onOpenExam={() => {
+              if (!requireAuth("سجّل الدخول لحفظ نتيجة الاختبار وتقدّمك في حسابك.")) return;
+              setExamOpen(true);
+            }}
           />
         );
       case "messages":

@@ -297,6 +297,30 @@ export async function adoptSession(
   return data;
 }
 
+/**
+ * يعيد جلسة الحساب النشط بعد إعادة تحميل الصفحة (الجلسات مخزّنة يدويًا لكل حساب).
+ * بلا هذه الخطوة يبدو المستخدم غير مسجل بعد كل تحديث للتطبيق.
+ */
+export async function restoreActiveSession(): Promise<Bootstrap | null> {
+  const profileId = activeProfileId();
+  if (!profileId) return null;
+  const stored = loadSession(profileId);
+  if (!stored) return null;
+  try {
+    const { data } = await authClient().auth.getSession();
+    if (data.session?.user.id !== profileId) {
+      const restored = await authClient().auth.setSession({
+        access_token: stored.access_token,
+        refresh_token: stored.refresh_token,
+      });
+      if (restored.error || !restored.data.session) return null;
+    }
+    return await bootstrap();
+  } catch {
+    return null;
+  }
+}
+
 export async function currentSession(): Promise<Session | null> {
   const { data } = await authClient().auth.getSession();
   return data.session ?? null;

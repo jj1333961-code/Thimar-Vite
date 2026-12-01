@@ -6,14 +6,16 @@ import LoginPage from "./components/LoginPage";
 import { PendingScreen } from "./components/Portal";
 import RegisterPage from "./components/RegisterPage";
 import InternetStatusIndicator from "./components/InternetStatusIndicator";
-import { loadGuestAccount, restoreRememberedAccount, signOut, startGuestSession, type Account } from "./lib/auth";
+import { clearGuestSession, isGuestAccount, loadGuestAccount, restoreRememberedAccount, signOut, startGuestSession, type Account } from "./lib/auth";
 import { loadSessionToken, startSessionKeepAlive } from "./lib/sessionStore";
 import { preloadMushaf } from "./lib/mushafPreload";
 import { celebrate, celebrateOnce } from "./lib/celebrate";
 import { pullCloud, startCloudSync } from "./lib/cloud";
 import { requestAppPermissions } from "./lib/notify";
 import UpdatePrompt from "./components/UpdatePrompt";
-import { completeOAuthCallback, exchangeLegacySession, setDisplayName } from "./lib/accountsV2";
+import { completeOAuthCallback, exchangeLegacySession, restoreActiveSession, setDisplayName, type Bootstrap } from "./lib/accountsV2";
+import AuthGate, { ProfileSetupModal } from "./components/AuthGate";
+import { setGateAccount } from "./lib/authGate";
 
 type View = "login" | "register" | "app" | "pending" | "feedback" | "loading";
 
@@ -30,21 +32,56 @@ function oauthReturnParams(): { code: boolean; error: boolean } {
 
 export default function App() {
   // ندخل مباشرةً بالحساب المحفوظ دون انتظار الشبكة؛ التطبيق يعمل دون إنترنت.
-  const [view, setView] = useState<View>(() => {
-    const oauth = oauthReturnParams();
-    if (oauth.code) return "loading";
-    if (restoreRememberedAccount() || loadGuestAccount()) return "app";
-    return "login";
-  });
+  /* التطبيق يفتح مباشرة للجميع: الحساب المحفوظ إن وُجد، وإلا جلسة زائر محلية. */
+  const [view, setView] = useState<View>(() => (oauthReturnParams().code ? "loading" : "app"));
   const [account, setAccount] = useState<Account | null>(
-    () => restoreRememberedAccount() ?? loadGuestAccount(),
+    () => restoreRememberedAccount() ?? loadGuestAccount() ?? startGuestSession(),
   );
   const [pendingAccount, setPendingAccount] = useState<Account | null>(null);
   const [oauthError, setOauthError] = useState("");
   /* اسم ناقص من مزوّد الهوية: نطلبه مرة واحدة ليظهر في أعلى التطبيق. */
   const [namePrompt, setNamePrompt] = useState(false);
   const [nameValue, setNameValue] = useState("");
+
+  useEffect(() => {
+    setGateAccount(account);
+  }, [account]);
+
+  /* إعادة جلسة الحساب النشط بعد إعادة تحميل الصفحة بدل إرجاع المستخدم لزائر. */
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const boot = await restoreActiveSession();
+        if (!boot || cancelled) return;
+        const bridged = await exchangeLegacySession();
+        if (!bridged || cancelled) return;
+        setAccount((prev) => (prev && !isGuestAccount(prev) ? prev : bridged.account));
+      } catch {
+        /* نبقى على الحساب المحلي أو جلسة الزائر */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onNeed = (event: Event) => {
+      const detail = (event as CustomEvent<{ reason?: string } | undefined>).detail;
+      setAuthPrompt(
+        detail?.reason || "سجّل الدخول لحفظ تغييراتك ونتائجك وربطها بحسابك.",
+      );
+    };
+    window.addEventListener("thimar:require-auth", onNeed);
+    return () => window.removeEventListener("thimar:require-auth", onNeed);
+  }, []);
   const [nameBusy, setNameBusy] = useState(false);
+  /* نافذة الدخول عند طلب الحفظ أو الألغاز أو التحديات. */
+  const [authPrompt, setAuthPrompt] = useState<string | null>(null);
+  /* اسم المستخدم وكلمة المرور بعد أول دخول بجوجل/فيسبوك/البريد. */
+  const [setupOpen, setSetupOpen] = useState(false);
+  const [setupName, setSetupName] = useState("");
 
   useEffect(() => {
     // مزامنة السحابة في الخلفية دون تعطيل الدخول المحلي أو انتظار الشبكة.
@@ -68,12 +105,16 @@ export default function App() {
         const boot = await completeOAuthCallback();
         if (cancelled) return;
         if (!boot) {
-          /* لا رمز عودة: نُبقي الحساب المحفوظ أو شاشة الدخول كما هي. */
-          setView((current) => (current === "loading" ? "login" : current));
+          /* لا رمز عودة: نبقى في التطبيق بالحساب المحفوظ أو كزائر. */
+          setView((current) => (current === "loading" ? "app" : current));
           return;
         }
         const placeholder = missingDisplayName(boot.profile.displayName, boot.profile.email);
-        if (placeholder && !cancelled) {
+        /* أول دخول: نطلب اسم المستخدم وكلمة المرور للدخول بهما لاحقًا. */
+        if (!boot.profile.username && !cancelled) {
+          setSetupName(placeholder ? "" : boot.profile.displayName || "");
+          setSetupOpen(true);
+        } else if (placeholder && !cancelled) {
           setNameValue("");
           setNamePrompt(true);
         }
@@ -93,10 +134,11 @@ export default function App() {
           setView("app");
         }
       } catch (cause) {
-        /* فشل إكمال OAuth: نعود لشاشة الدخول برسالة واضحة بدل البقاء عالقين. */
+        /* فشل إكمال OAuth: يعود المستخدم للتطبيق كزائر مع سبب واضح في نافذة الدخول. */
         if (!cancelled) {
           setOauthError(cause instanceof Error ? cause.message : "OAUTH_FAILED");
-          setView("login");
+          setAccount((prev) => prev ?? startGuestSession());
+          setView("app");
         }
       }
     })();
@@ -146,11 +188,37 @@ export default function App() {
     }
   }
 
+  /* بعد الدخول: نفتح التطبيق بالحساب الجديد ونكمل بيانات الدخول إن لزم. */
+  async function handleAuthed(result: { account: Account; bootstrap: Bootstrap }) {
+    setAccount(result.account);
+    setPendingAccount(null);
+    setAuthPrompt(null);
+    setView("app");
+    celebrateOnce(`login.${result.account.id}`, "login");
+    if (!result.bootstrap.profile.username) {
+      setSetupName(result.bootstrap.profile.displayName || "");
+      setSetupOpen(true);
+    }
+  }
+
+  /** إغلاق نافذة إعداد الدخول ثم تحديث الاسم المعروض في التطبيق. */
+  async function finishSetup() {
+    setSetupOpen(false);
+    try {
+      const bridged = await exchangeLegacySession();
+      if (bridged) setAccount(bridged.account);
+    } catch {
+      /* الاسم يظهر بعد أول دخول قادم */
+    }
+  }
+
+  /* الخروج يعيد التطبيق لوضع الزائر بدل شاشة دخول إجبارية. */
   function handleLogout() {
     signOut();
-    setAccount(null);
+    clearGuestSession();
+    setAccount(startGuestSession());
     setPendingAccount(null);
-    setView("login");
+    setView("app");
   }
 
   let content: React.ReactNode;
@@ -255,6 +323,20 @@ export default function App() {
             </div>
           </div>
         </div>
+      ) : null}
+      {authPrompt ? (
+        <AuthGate
+          reason={authPrompt}
+          onClose={() => setAuthPrompt(null)}
+          onAuthed={(result) => void handleAuthed(result)}
+        />
+      ) : null}
+      {setupOpen ? (
+        <ProfileSetupModal
+          initialName={setupName}
+          onDone={() => void finishSetup()}
+          onSkip={() => setSetupOpen(false)}
+        />
       ) : null}
       <Celebration />
       <UpdatePrompt />

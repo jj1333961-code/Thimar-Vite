@@ -1,22 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { SectionCard, Badge, Icon, EmptyState } from "./dashboard/ui";
 import StudentCard from "./StudentCard";
-import type { Account } from "../lib/auth";
+import AccountsPanel from "./AccountsPanel";
+import { login, type Account } from "../lib/auth";
 import {
   ROLE_LABELS,
   STATUS_LABELS,
   acceptInvite,
   acceptRelationship,
-  activeSavedAccount,
   activitySummary,
   adminRoleRequests,
   bootstrap,
   beginOAuth,
-  claimLegacyAccount,
   completeOAuthCallback,
   createInvite,
   decideRoleRequest,
-  exchangeLegacySession,
   issueQr,
   linkByUsername,
   migrationReport,
@@ -33,13 +31,9 @@ import {
   revokeQr,
   revokeRelationship,
   saveStudent,
-  savedAccounts,
   setRelationshipPermissions,
-  signOutAccount,
-  signOutAll,
   studentActivity,
   studentRelationships,
-  switchToAccount,
   transferStudent,
   updatePassword,
   type ActivitySummary,
@@ -49,7 +43,6 @@ import {
   type PendingInvite,
   type Relationship,
   type RoleRequest,
-  type SavedAccount,
   type StudentActivity,
   type V2Notification,
   type V2Role,
@@ -73,6 +66,8 @@ const emptyUpgrade = {
   role: "teacher" as "teacher" | "guardian",
   fullName: "",
   username: "",
+  password: "",
+  confirm: "",
   phone: "",
   birthDate: "",
   note: "",
@@ -80,7 +75,6 @@ const emptyUpgrade = {
 
 export default function AccountCenter({ account }: { account: Account }) {
   const [data, setData] = useState<Bootstrap | null>(null);
-  const [accounts, setAccounts] = useState<SavedAccount[]>(savedAccounts());
   const [activity, setActivity] = useState<ActivitySummary | null>(null);
   const [report, setReport] = useState<MigrationReport | null>(null);
   const [busy, setBusy] = useState("");
@@ -119,7 +113,6 @@ export default function AccountCenter({ account }: { account: Account }) {
       const session = await completeOAuthCallback();
       const boot = session ?? (await bootstrap());
       setData(boot);
-      setAccounts(savedAccounts());
       if (boot) {
         setInvites(await pendingRelationships().catch(() => []));
         setActivity(await activitySummary().catch(() => null));
@@ -141,7 +134,7 @@ export default function AccountCenter({ account }: { account: Account }) {
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [refresh, account.id]);
 
   async function run(label: string, task: () => Promise<unknown>) {
     setBusy(label);
@@ -149,7 +142,6 @@ export default function AccountCenter({ account }: { account: Account }) {
     setNotice("");
     try {
       await task();
-      setAccounts(savedAccounts());
       const boot = await bootstrap().catch(() => null);
       setData(boot);
       setInvites(await pendingRelationships().catch(() => []));
@@ -196,29 +188,41 @@ export default function AccountCenter({ account }: { account: Account }) {
 
   const roles = (data?.roles ?? []).filter((role) => role.status === "active").map((role) => role.role as V2Role);
   const students = data?.students ?? [];
-  const current = activeSavedAccount();
   const isAdmin = roles.includes("admin");
   const pendingRequest = myRequests.find((item) => item.status === "pending");
 
   if (!data) {
     return (
-      <SectionCard title="الحساب" subtitle="نظام الحسابات الجديد (Supabase Auth)">
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <SectionCard title="الحساب" subtitle="التطبيق يعمل بدون تسجيل دخول">
         <p className="muted">
-          لم يُسجَّل دخول بنظام الحسابات الجديد على هذا الجهاز بعد. يمكنك إنشاء حساب أو الدخول
-          بـGoogle/Facebook/البريد من صفحة الدخول، أو ربط حسابك الحالي <strong>@{account.username}</strong> بعد
-          إثبات كلمة المرور.
+          أنت تستخدم ثمار الآن كزائر: كل الصفحات متاحة، وعند الحفظ أو الألغاز أو التحديات نطلب
+          منك تسجيل الدخول لربط تغييراتك ونتائجك بحسابك. يمكنك الدخول بجوجل أو فيسبوك أو
+          البريد أو باسم المستخدم وكلمة المرور، وإضافة أكثر من حساب على هذا الجهاز والتبديل بينها.
         </p>
         {error ? <div className="alert" role="alert">{error}</div> : null}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-          <button type="button" className="primary-button" onClick={() => void run("google", () => beginOAuth("google"))}>
-            الدخول بـGoogle
-          </button>
-          <button type="button" className="ghost-button" onClick={() => void run("facebook", () => beginOAuth("facebook"))}>
-            الدخول بـFacebook
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => {
+              if (typeof window !== "undefined") {
+                window.dispatchEvent(
+                  new CustomEvent("thimar:require-auth", {
+                    detail: { reason: "سجّل الدخول لحفظ تغييراتك وتقدّمك في حسابك." },
+                  }),
+                );
+              }
+            }}
+          >
+            تسجيل الدخول / إنشاء حساب
           </button>
         </div>
+      </SectionCard>
 
-        <hr style={{ opacity: 0.2, margin: "16px 0" }} />
+      <AccountsPanel account={account} onChanged={refresh} />
+
+      <SectionCard title="ربط الحساب القديم" subtitle="للعودة إلى حسابك السابق على هذا الجهاز">
         <h4>ربط الحساب القديم</h4>
         <p className="muted">
           الربط يتطلب اسم المستخدم وكلمة المرور القديمة. لا يتم الدمج لمجرد تطابق البريد.
@@ -243,15 +247,20 @@ export default function AccountCenter({ account }: { account: Account }) {
           disabled={Boolean(busy)}
           onClick={() =>
             void run("legacy", async () => {
-              await claimLegacyAccount(legacy.username, legacy.password);
-              setNotice("تم ربط الحساب القديم دون تغيير معرّفاته أو حذف بياناته.");
+              const result = await login(legacy.username, legacy.password, true);
+              if (!result.account) throw new Error(result.message || "LOGIN_FAILED");
+              window.dispatchEvent(
+                new CustomEvent("thimar:switch-account", { detail: result.account }),
+              );
               setLegacy({ username: "", password: "" });
+              setNotice("تم الدخول بحسابك القديم مع الاحتفاظ بكل بياناتك.");
             })
           }
         >
           ربط الحساب
         </button>
       </SectionCard>
+      </div>
     );
   }
 
@@ -334,6 +343,28 @@ export default function AccountCenter({ account }: { account: Account }) {
                   />
                 </label>
                 <label>
+                  <span>البريد الإلكتروني (من الحساب)</span>
+                  <input dir="ltr" value={data.profile.email ?? ""} readOnly />
+                </label>
+                <label>
+                  <span>كلمة المرور للدخول باسم المستخدم</span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    value={upgrade.password}
+                    onChange={(event) => setUpgrade({ ...upgrade, password: event.target.value })}
+                  />
+                </label>
+                <label>
+                  <span>تأكيد كلمة المرور</span>
+                  <input
+                    type="password"
+                    autoComplete="new-password"
+                    value={upgrade.confirm}
+                    onChange={(event) => setUpgrade({ ...upgrade, confirm: event.target.value })}
+                  />
+                </label>
+                <label>
                   <span>ملاحظة للمسؤول (اختياري)</span>
                   <input
                     value={upgrade.note}
@@ -343,7 +374,9 @@ export default function AccountCenter({ account }: { account: Account }) {
               </div>
               <p className="muted" style={{ fontSize: 12 }}>
                 تُرسل بياناتك كاملة إلى المسؤول: الاسم، البريد، الصورة، الهاتف، تاريخ الميلاد،
-                واسم المستخدم. لا يمكن طلب الصفة بعد تفعيلها، ولا تُحذف أي بيانات أثناء الترقية.
+                واسم المستخدم. تُحفظ كلمة المرور في الدخول فقط (لا تُخزَّن في جداول التطبيق)،
+                فتستطيع بعد الترقية الدخول باسم المستخدم وكلمة المرور أو بطريقة تسجيلك الأصلية.
+                لا تُحذف أي بيانات أثناء الترقية.
               </p>
               <button
                 type="button"
@@ -351,10 +384,16 @@ export default function AccountCenter({ account }: { account: Account }) {
                 disabled={
                   Boolean(busy) ||
                   upgrade.fullName.trim().length < 3 ||
-                  !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(upgrade.username)
+                  !/^[a-z0-9][a-z0-9._-]{2,31}$/.test(upgrade.username) ||
+                  upgrade.password.length < 8 ||
+                  upgrade.password !== upgrade.confirm
                 }
                 onClick={() =>
                   void run("upgrade", async () => {
+                    await provisionProfileLogin({
+                      username: upgrade.username,
+                      password: upgrade.password,
+                    });
                     await requestRoleUpgrade({
                       role: upgrade.role,
                       fullName: upgrade.fullName.trim(),
@@ -364,7 +403,9 @@ export default function AccountCenter({ account }: { account: Account }) {
                       note: upgrade.note || undefined,
                     });
                     setUpgrade(emptyUpgrade);
-                    setNotice("أُرسل طلب الترقية إلى المسؤول. ستجد الرد في الإشعارات.");
+                    setNotice(
+                      "أُرسل طلب الترقية إلى المسؤول، ويمكنك الآن الدخول باسم المستخدم وكلمة المرور. ستجد الرد في الإشعارات.",
+                    );
                   })
                 }
               >
@@ -519,88 +560,7 @@ export default function AccountCenter({ account }: { account: Account }) {
         </SectionCard>
       ) : null}
 
-      <SectionCard title="الحسابات المحفوظة" subtitle="جلسات مستقلة لكل حساب على هذا الجهاز">
-        {accounts.length === 0 ? (
-          <EmptyState title="لا حسابات محفوظة" body="أضف حسابًا جديدًا للبدء." />
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {accounts.map((saved) => (
-              <div
-                key={saved.profileId}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 8,
-                  padding: "10px 12px",
-                  border: `1px solid ${saved.profileId === current?.profileId ? "var(--primary)" : "var(--border)"}`,
-                  borderRadius: 12,
-                }}
-              >
-                <div>
-                  <strong>{saved.displayName}</strong>
-                  <div className="muted" style={{ fontSize: 12 }}>
-                    {saved.email || "—"} · {providerLabel(saved.provider)}
-                    {saved.profileId === current?.profileId ? " · الحساب الحالي" : ""}
-                  </div>
-                </div>
-                <div style={{ display: "flex", gap: 6 }}>
-                  {saved.profileId !== current?.profileId ? (
-                    <button
-                      type="button"
-                      className="ghost-button"
-                      disabled={Boolean(busy)}
-                      onClick={() => void run("switch", async () => {
-                        await switchToAccount(saved.profileId);
-                        const bridged = await exchangeLegacySession();
-                        if (bridged) {
-                          window.dispatchEvent(
-                            new CustomEvent("thimar:switch-account", { detail: bridged.account }),
-                          );
-                        }
-                        setNotice(`تم التبديل إلى ${saved.displayName}.`);
-                      })}
-                    >
-                      تبديل
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    className="ghost-button"
-                    disabled={Boolean(busy)}
-                    onClick={() => void run("signout", async () => {
-                      await signOutAccount(saved.profileId);
-                      setNotice("تم تسجيل الخروج من هذا الحساب.");
-                    })}
-                  >
-                    خروج
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-          <button type="button" className="ghost-button" onClick={() => void run("google-add", () => beginOAuth("google"))}>
-            إضافة حساب Google
-          </button>
-          <button type="button" className="ghost-button" onClick={() => void run("facebook-add", () => beginOAuth("facebook"))}>
-            إضافة حساب Facebook
-          </button>
-          <button
-            type="button"
-            className="ghost-button"
-            disabled={Boolean(busy)}
-            onClick={() => void run("signout-all", async () => {
-              await signOutAll();
-              setData(null);
-              setNotice("تم تسجيل الخروج من جميع الحسابات على هذا الجهاز.");
-            })}
-          >
-            خروج من جميع الحسابات
-          </button>
-        </div>
-      </SectionCard>
+      <AccountsPanel account={account} onChanged={refresh} />
 
       {invites.length > 0 ? (
         <SectionCard title="طلبات ربط واردة" subtitle="لا تُفعَّل أي علاقة قبل موافقتك">
@@ -1331,13 +1291,6 @@ function relationshipStatus(status: Relationship["status"]): string {
   if (status === "pending" || status === "invited") return "بانتظار الموافقة";
   if (status === "revoked") return "ملغاة";
   return "مرفوضة";
-}
-
-function providerLabel(provider: SavedAccount["provider"]): string {
-  if (provider === "google") return "Google";
-  if (provider === "facebook") return "Facebook";
-  if (provider === "student") return "طالب";
-  return "بريد إلكتروني";
 }
 
 function requestStatusLabel(status: RoleRequest["status"]): string {
