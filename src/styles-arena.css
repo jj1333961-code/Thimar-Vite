@@ -1457,3 +1457,24 @@ html[data-theme="dark"] .arena-resume {
 html[data-theme="dark"] .arena-resume span {
   color: #d9c59a;
 }
+
+.arena-juz-square {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111827;
+  font-weight: 700;
+  cursor: pointer;
+}
+.arena-juz-square.on {
+  background: #16a34a;
+  color: #fff;
+  border-color: #15803d;
+}
+.arena-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}

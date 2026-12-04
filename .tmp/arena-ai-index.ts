@@ -7,8 +7,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const AI_KEY = Deno.env.get("OPENAI_API_KEY") || Deno.env.get("FREEBUFF_API_KEY") || "";
-const AI_BASE = Deno.env.get("AI_BASE_URL") || "https://freebuff.com/api/v1/paid";
+const AI_KEY = Deno.env.get("GEMINI_API_KEY") || Deno.env.get("OPENAI_API_KEY") || Deno.env.get("FREEBUFF_API_KEY") || "";
+const AI_BASE = Deno.env.get("GEMINI_BASE_URL") || Deno.env.get("AI_BASE_URL") || "https://generativelanguage.googleapis.com/v1beta/openai";
 
 const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
 
@@ -108,23 +108,25 @@ async function handleValidate(body: any) {
 }
 
 async function handleGenerate(body: any) {
-  if (!AI_KEY) return { error: "AI_KEY_MISSING", hint: "Set OPENAI_API_KEY or FREEBUFF_API_KEY as a Supabase secret." };
+  if (!AI_KEY) return { error: "AI_KEY_MISSING", hint: "Set GEMINI_API_KEY (or OPENAI_API_KEY/FREEBUFF_API_KEY) as a Supabase secret." };
   const count = Math.min(20, Math.max(1, Number(body.count) || 5));
   const category = body.category || "islamic";
   const difficulty = Number(body.difficulty) || 2;
   const context = body.context || "أسئلة إسلامية عامة";
   const prompt = `أنت مولّد أسئلة لتطبيق ثمار. أنتج ${count} أسئلة من فئة ${category} بمستوى صعوبة ${difficulty} (1-5). أرجع JSON array: [{"category":"${category}","subcategory":"","difficulty":${difficulty},"qtype":"mcq","prompt":"...","options":["...","...","...","..."],"answer":"...","explanation":"...","reference":"...","source_kind":"generated","source_ref":"ai","tags":[],"surah":null,"ayah":null,"juz":null}]. ${context}`;
   try {
+    const model = AI_BASE.includes("generativelanguage") ? "gemini-1.5-flash" : "gpt-4o-mini";
     const r = await fetch(`${AI_BASE}/chat/completions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${AI_KEY}` },
-      body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "user", content: prompt }], temperature: 0.7, max_tokens: 2000 }),
+      body: JSON.stringify({ model, messages: [{ role: "user", content: prompt }], temperature: 0.7, max_tokens: 2000 }),
     });
     const j = await r.json();
-    const content = j?.choices?.[0]?.message?.content || "";
+    const rawContent = j?.choices?.[0]?.message?.content || "";
+    const content = rawContent.replace(/```json/gi, "").replace(/```/g, "");
     const start = content.indexOf("[");
     const end = content.lastIndexOf("]");
-    if (start === -1 || end <= start) return { error: "PARSE_FAIL" };
+    if (start === -1 || end <= start) return { error: "PARSE_FAIL", detail: rawContent.slice(0, 500) };
     const candidates = JSON.parse(content.slice(start, end + 1));
     return await handleValidate({ questions: candidates });
   } catch (e) {

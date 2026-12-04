@@ -13,7 +13,7 @@ import {
 } from "../../lib/arenaGuest";
 import { Icon } from "./ui";
 import { surahs as SURAH_LIST } from "../../data/surahs";
-import { juzRangeLabel } from "../../data/juzSurahs";
+
 import {
   ARENA_CATEGORIES,
   ARENA_COUNTS,
@@ -252,14 +252,13 @@ function JuzMultiPicker({ selected, onChange }: { selected: number[]; onChange: 
     <div className="arena-scope-picker">
       <div className="arena-scope-grid">
         {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => (
-          <button
+                      <button
             key={j}
             type="button"
-            className={`arena-scope-juz ${selected.includes(j) ? "on" : ""}`}
+            className={`arena-juz-square ${selected.includes(j) ? "on" : ""}`}
             onClick={() => toggle(j)}
           >
-            <strong>{j}</strong>
-            <small>{juzRangeLabel(j)}</small>
+            {j}
           </button>
         ))}
       </div>

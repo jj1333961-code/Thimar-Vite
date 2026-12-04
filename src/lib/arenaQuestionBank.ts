@@ -573,6 +573,17 @@ export async function fetchArenaQuestionsFromBank(
   return Array.isArray(qs) ? qs : [];
 }
 
+export async function generateArenaQuestionsWithAi(params: { count?: number; category?: string; difficulty?: number; context?: string } = {}) {
+  const { SUPABASE_URL, SUPABASE_ANON_KEY } = await import("./cloud");
+  const r = await fetch(`${SUPABASE_URL}/functions/v1/thimar-arena-ai`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
+    body: JSON.stringify({ action: "generate", count: params.count ?? 5, category: params.category ?? "islamic", difficulty: params.difficulty ?? 2, context: params.context }),
+  });
+  if (!r.ok) throw new Error(`ai ${r.status}: ${await r.text()}`);
+  return r.json();
+}
+
 export const BANK_ARCHITECTURE_NOTES = {
   maxQuestions: "unbounded",
   batching: "offset/limit per provider",
