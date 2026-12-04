@@ -9,6 +9,7 @@ import { loadHafsSurah } from "./mushafText";
 import { surahs } from "../data/surahs";
 import { tuhfaSections } from "../data/tuhfa";
 import { ISLAMIC_BANK } from "./challenges";
+import { surahsForJuzs } from "../data/juzSurahs";
 
 export type ArenaCategory = "quran" | "tuhfa" | "islamic";
 export type ArenaDifficulty = "beginner" | "easy" | "intermediate" | "advanced" | "expert";
@@ -216,23 +217,12 @@ type Seed = {
 const QURAN_SURAHS = Array.from({ length: 114 }, (_, index) => index + 1);
 const QURAN_BATCH = 40;
 
-/* تعيين تقريبي: كل جزء → قائمة السور (للتصفية). */
-const JUZ_SURAHS: number[][] = [
-  [1, 2], [2], [2, 3], [3, 4], [4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9],
-  [9, 10, 11], [11, 12], [12, 13], [13, 14, 15], [15, 16], [16, 17], [17, 18], [18], [18, 19, 20], [20, 21],
-  [21, 22], [22, 23, 24], [24, 25], [25, 26, 27], [27, 28], [28, 29], [29, 30, 31, 32, 33], [33, 34, 35, 36], [36, 37, 38, 39], [39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78],
-];
-
 function surahsInScope(scope: QuranScope | undefined): number[] | null {
   if (!scope || scope.kind === "all") return null;
   if (scope.kind === "surah") return scope.surahs.length ? scope.surahs : null;
   if (scope.kind === "juz") {
-    const set = new Set<number>();
-    for (const j of scope.juzs) {
-      const list = JUZ_SURAHS[j - 1];
-      if (list) for (const s of list) set.add(s);
-    }
-    return set.size ? Array.from(set) : null;
+    const list = surahsForJuzs(scope.juzs);
+    return list.length ? list : null;
   }
   if (scope.kind === "range") {
     const out: number[] = [];

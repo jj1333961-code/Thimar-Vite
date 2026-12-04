@@ -12,6 +12,8 @@ import {
   type ArenaGuestProfile,
 } from "../../lib/arenaGuest";
 import { Icon } from "./ui";
+import { surahs as SURAH_LIST } from "../../data/surahs";
+import { juzRangeLabel } from "../../data/juzSurahs";
 import {
   ARENA_CATEGORIES,
   ARENA_COUNTS,
@@ -55,7 +57,7 @@ type Screen =
   | "wifiMatch"
   | "wifiResult";
 
-type Panel = "private" | "join" | "config" | "identity" | null;
+type Panel = "private" | "join" | "config" | "identity" | "publicConfig" | null;
 type OnlineAction = "public" | "private" | "join" | null;
 
 type ModelPlayer = {
@@ -204,6 +206,68 @@ function GuestIdentityForm({
   );
 }
 
+function SurahMultiPicker({ selected, onChange }: { selected: number[]; onChange: (ids: number[]) => void }) {
+  const [query, setQuery] = useState("");
+  const filtered = useMemo(() => {
+    const q = query.trim();
+    if (!q) return SURAH_LIST;
+    return SURAH_LIST.filter((s) => s.name.includes(q) || String(s.n).includes(q));
+  }, [query]);
+  const toggle = (n: number) => {
+    if (selected.includes(n)) onChange(selected.filter((x) => x !== n));
+    else onChange([...selected, n].sort((a, b) => a - b));
+  };
+  return (
+    <div className="arena-scope-picker">
+      <input
+        type="text"
+        className="arena-input"
+        placeholder="ابحث عن سورة بالاسم أو الرقم"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+      />
+      <div className="arena-scope-chips">
+        {filtered.map((s) => (
+          <button
+            key={s.n}
+            type="button"
+            className={`arena-chip ${selected.includes(s.n) ? "on" : ""}`}
+            onClick={() => toggle(s.n)}
+          >
+            {s.n}. {s.name}
+          </button>
+        ))}
+      </div>
+      <p className="muted">المحدد: {selected.length} سورة</p>
+    </div>
+  );
+}
+
+function JuzMultiPicker({ selected, onChange }: { selected: number[]; onChange: (ids: number[]) => void }) {
+  const toggle = (n: number) => {
+    if (selected.includes(n)) onChange(selected.filter((x) => x !== n));
+    else onChange([...selected, n].sort((a, b) => a - b));
+  };
+  return (
+    <div className="arena-scope-picker">
+      <div className="arena-scope-grid">
+        {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => (
+          <button
+            key={j}
+            type="button"
+            className={`arena-scope-juz ${selected.includes(j) ? "on" : ""}`}
+            onClick={() => toggle(j)}
+          >
+            <strong>{j}</strong>
+            <small>{juzRangeLabel(j)}</small>
+          </button>
+        ))}
+      </div>
+      <p className="muted">المحدد: {selected.length} جزء</p>
+    </div>
+  );
+}
+
 function ConfigEditor({
   value,
   onChange,
@@ -244,49 +308,27 @@ function ConfigEditor({
             className="arena-select"
             value={value.quranScope?.kind ?? "all"}
             onChange={(e) => {
-              const kind = e.target.value as "all" | "surah" | "juz" | "range";
+              const kind = e.target.value as "all" | "surah" | "juz";
               if (kind === "all") onChange({ ...value, quranScope: { kind: "all" } });
               else if (kind === "surah") onChange({ ...value, quranScope: { kind: "surah", surahs: [1] } });
-              else if (kind === "juz") onChange({ ...value, quranScope: { kind: "juz", juzs: [1] } });
-              else onChange({ ...value, quranScope: { kind: "range", fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 } });
+              else onChange({ ...value, quranScope: { kind: "juz", juzs: [1] } });
             }}
           >
             <option value="all">القرآن كاملاً</option>
-            <option value="surah">سورة محددة</option>
-            <option value="juz">جزء محدد</option>
-            <option value="range">نطاق مخصص (سورة/آية)</option>
+            <option value="surah">سور محددة (اختيار متعدد + بحث)</option>
+            <option value="juz">أجزاء محددة (اختيار متعدد)</option>
           </select>
           {value.quranScope?.kind === "surah" && (
-            <input
-              type="text"
-              className="arena-input"
-              placeholder="أرقام السور (مفصولة بفواصل)"
-              value={(value.quranScope.surahs ?? []).join(",")}
-              onChange={(e) => {
-                const surahs = e.target.value.split(",").map((x) => Number(x.trim())).filter((n) => n >= 1 && n <= 114);
-                onChange({ ...value, quranScope: { kind: "surah", surahs: surahs.length ? surahs : [1] } });
-              }}
+            <SurahMultiPicker
+              selected={value.quranScope.surahs ?? []}
+              onChange={(surahs) => onChange({ ...value, quranScope: { kind: "surah", surahs: surahs.length ? surahs : [1] } })}
             />
           )}
           {value.quranScope?.kind === "juz" && (
-            <input
-              type="text"
-              className="arena-input"
-              placeholder="أرقام الأجزاء (1-30، مفصولة بفواصل)"
-              value={(value.quranScope.juzs ?? []).join(",")}
-              onChange={(e) => {
-                const juzs = e.target.value.split(",").map((x) => Number(x.trim())).filter((n) => n >= 1 && n <= 30);
-                onChange({ ...value, quranScope: { kind: "juz", juzs: juzs.length ? juzs : [1] } });
-              }}
+            <JuzMultiPicker
+              selected={value.quranScope.juzs ?? []}
+              onChange={(juzs) => onChange({ ...value, quranScope: { kind: "juz", juzs: juzs.length ? juzs : [1] } })}
             />
-          )}
-          {value.quranScope?.kind === "range" && (
-            <div className="arena-scope-range">
-              <input type="number" min={1} max={114} value={value.quranScope.kind === "range" ? value.quranScope.fromSurah : 1} onChange={(e) => { const s = value.quranScope?.kind === "range" ? value.quranScope : { kind: "range" as const, fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 }; onChange({ ...value, quranScope: { ...s, fromSurah: Number(e.target.value) || 1 } }); } } placeholder="سورة البداية" />
-              <input type="number" min={1} value={value.quranScope.kind === "range" ? value.quranScope.fromAyah : 1} onChange={(e) => { const s = value.quranScope?.kind === "range" ? value.quranScope : { kind: "range" as const, fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 }; onChange({ ...value, quranScope: { ...s, fromAyah: Number(e.target.value) || 1 } }); } } placeholder="آية البداية" />
-              <input type="number" min={1} max={114} value={value.quranScope.kind === "range" ? value.quranScope.toSurah : 1} onChange={(e) => { const s = value.quranScope?.kind === "range" ? value.quranScope : { kind: "range" as const, fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 }; onChange({ ...value, quranScope: { ...s, toSurah: Number(e.target.value) || 1 } }); } } placeholder="سورة النهاية" />
-              <input type="number" min={1} value={value.quranScope.kind === "range" ? value.quranScope.toAyah : 1} onChange={(e) => { const s = value.quranScope?.kind === "range" ? value.quranScope : { kind: "range" as const, fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 }; onChange({ ...value, quranScope: { ...s, toAyah: Number(e.target.value) || 1 } }); } } placeholder="آية النهاية" />
-            </div>
           )}
         </div>
       )}
@@ -851,7 +893,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
             existing = profile;
             if (action === "public") {
               setConfig({ ...DEFAULT_CONFIG });
-              void createRoom("public", profile);
+              setPanel("publicConfig");
             } else if (action === "private") {
               setConfig({ ...DEFAULT_CONFIG });
               setPanel("private");
@@ -867,7 +909,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
       setGuest(existing);
       if (action === "public") {
         setConfig({ ...DEFAULT_CONFIG });
-        void createRoom("public", existing);
+        setPanel("publicConfig");
         return;
       }
       if (action === "private") {
@@ -880,7 +922,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
     }
     if (action === "public") {
       setConfig({ ...DEFAULT_CONFIG });
-      void createRoom("public");
+      setPanel("publicConfig");
     } else if (action === "private") {
       setConfig({ ...DEFAULT_CONFIG });
       setPanel("private");
@@ -934,11 +976,14 @@ export default function ChallengeArena({ account }: { account: Account }) {
     setBusy(true);
     setError("");
     try {
+      const qPlayerId = guestMode ? profile?.id ?? guest?.id ?? account.id : account.id;
+      const questions = await buildArenaQuestions(config, config.count, qPlayerId);
       const next = await arenaApi("create", {
         mode,
         name: profile?.name ?? displayName,
         avatar: profile?.avatar ?? "star",
         config: { ...config, questionCount: config.count } as any,
+        questions,
         useBank: true,
       }, token);
       onlineTokenRef.current = token ?? null;
@@ -972,7 +1017,9 @@ export default function ChallengeArena({ account }: { account: Account }) {
           saveArenaGuest(recovered);
           const retryToken = recovered.token;
           onlineTokenRef.current = retryToken;
-          const next = await arenaApi("create", { mode, name: recovered.name, avatar: recovered.avatar, config: { ...config, questionCount: config.count } as any, useBank: true }, retryToken);
+          const qPlayerId = recovered?.id ?? guest?.id ?? account.id;
+          const retryQuestions = await buildArenaQuestions(config, config.count, qPlayerId);
+          const next = await arenaApi("create", { mode, name: recovered.name, avatar: recovered.avatar, config: { ...config, questionCount: config.count } as any, questions: retryQuestions, useBank: true }, retryToken);
           onlineTokenRef.current = retryToken;
           try { localStorage.setItem("thimar.arena.lastRoom.v1", next.room.code); setLastRoomCode(next.room.code); } catch { /* ignore */ }
           setOnlineMode(mode);
@@ -1132,7 +1179,9 @@ export default function ChallengeArena({ account }: { account: Account }) {
     setBusy(true);
     setError("");
     try {
-      await arenaApi("questions", { code: room.room.code, useBank: true }, onlineRequestToken);
+      const qPlayerId = guestMode ? guest?.id ?? account.id : account.id;
+      const questions = await buildArenaQuestions(nextConfig, nextConfig.count, qPlayerId);
+      await arenaApi("questions", { code: room.room.code, questions }, onlineRequestToken);
       const next = await arenaApi("config", { code: room.room.code, config: nextConfig }, onlineRequestToken);
       setConfig(nextConfig);
       setRoom(next);
@@ -2117,6 +2166,26 @@ export default function ChallengeArena({ account }: { account: Account }) {
           <ConfigEditor value={config} onChange={setConfig} />
           <button type="button" className="arena-primary" disabled={busy} onClick={() => void saveHostConfig(config)}>
             {busy ? "جارٍ الحفظ…" : "حفظ الإعدادات وإعادة بناء الأسئلة"}
+          </button>
+          {error && <p className="arena-error">{error}</p>}
+        </div>
+      </div>
+    );
+  }
+
+  if (panel === "publicConfig") {
+    return (
+      <div className="page arena-page">
+        <div className="arena-top">
+          <button type="button" className="ghost-button" onClick={() => setPanel(null)}>
+            <Icon name="arrow-right" size={16} /> رجوع
+          </button>
+          <span className="arena-eyebrow">إعدادات المباراة العامة</span>
+        </div>
+        <div className="arena-card">
+          <ConfigEditor value={config} onChange={setConfig} />
+          <button type="button" className="arena-primary" disabled={busy} onClick={() => void createRoom("public")}>
+            {busy ? "جارٍ البحث عن مباراة…" : "بحث عن مباراة عامة"}
           </button>
           {error && <p className="arena-error">{error}</p>}
         </div>
