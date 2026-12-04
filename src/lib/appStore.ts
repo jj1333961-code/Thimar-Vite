@@ -248,7 +248,8 @@ export function ensureDirectConversation(a: Account, b: Account): string | null 
   );
   if (existing) return existing.id;
   const conversation: Conversation = {
-    id: id("conv"),
+    /* معرّف ثابت للطرفين: الطالب والمعلم يصلان إلى المحادثة نفسها من أي جهاز. */
+    id: `dm-${[a.id, b.id].sort().join("--")}`,
     title: b.fullName || b.username,
     isGroup: false,
     memberIds: [a.id, b.id],

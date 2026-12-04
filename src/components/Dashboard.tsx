@@ -6,8 +6,8 @@ const NotificationsPage = lazy(() => import("./dashboard/NotificationsPage"));
 const HomeworkPage = lazy(() => import("./dashboard/HomeworkPage"));
 const ReportsPage = lazy(() => import("./dashboard/ReportsPage"));
 const ChildrenPage = lazy(() => import("./dashboard/ChildrenPage"));
-const GamesPage = lazy(() => import("./dashboard/GamesPage"));
-const OnlineChallenge = lazy(() => import("./dashboard/OnlineChallenge"));
+const ChallengesPage = lazy(() => import("./dashboard/ChallengesPage"));
+const ChallengeArena = lazy(() => import("./dashboard/ChallengeArena"));
 const SettingsPage = lazy(() => import("./dashboard/SettingsPage"));
 const RecitationCoach = lazy(() => import("./dashboard/RecitationCoach"));
 const FatwaPage = lazy(() => import("./dashboard/FatwaPage"));
@@ -24,13 +24,13 @@ const AdhanNotifier = lazy(() => import("./dashboard/AdhanNotifier"));
 const IncomingCallHost = lazy(() => import("./dashboard/IncomingCallHost"));
 const DailyReminder = lazy(() => import("./dashboard/DailyReminder"));
 const AdhanLogPage = lazy(() => import("./dashboard/AdhanLogPage"));
-const MemorizationPathPage = lazy(() => import("./dashboard/MemorizationPathPage"));
+const MemoHome = lazy(() => import("./dashboard/MemoHome"));
 import { applyLanguage, applyTheme, childrenOfGuardian, loadChats, loadSettings, migrateLegacyGameProgress, recordLoginDay, resolveLanguage, unreadCount, type LanguagePref } from "../lib/appStore";
 import { t } from "../lib/i18n";
 import { applyVibrationSetting, installVibrationGate, playNotificationSound, primeNotificationSound } from "../lib/sound";
 import { showSystemNotification } from "../lib/notify";
 import { ensureChatSeeds, ensureHomeworkSeeds, ensureNotificationSeeds, logLogin, sendAbsenceFollowUp } from "../lib/appStore";
-import { loadAccounts } from "../lib/auth";
+import { loadAccounts, isGuestAccount } from "../lib/auth";
 import { requireAuth, setGateAccount } from "../lib/authGate";
 import { CLOUD_EVENT } from "../lib/cloud";
 import { syncPushSubscription } from "../lib/push";
@@ -49,10 +49,8 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
   const [openConversation, setOpenConversation] = useState<string | null>(null);
 
   /* كل ما يحتاج حفظًا في الحساب يطلب الدخول أولًا بدل منع الزائر من التطبيق. */
-  const gatedReasons: Record<string, string> = {
-    games: "سجّل الدخول لحفظ نتائج الألغاز وتقدّمك في حسابك.",
-    challenge: "سجّل الدخول لحفظ التحديات ونتائجها في حسابك.",
-  };
+  /* التحديات متاحة للضيف بالكامل: جلسة ضيف خادمية تحفظ النتائج محليًا. */
+  const gatedReasons: Record<string, string> = {};
 
   /* كل صفحة تُفتح تُضاف إلى سجل الهاتف، فرجوع الجهاز يعيد للصفحة السابقة. */
   const navigate = (tab: string) => {
@@ -66,6 +64,18 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     window.history.pushState({ thimarTab: tab }, "");
     setActive(tab);
   };
+
+  /* «مراسلة» من بطاقة الطالب أو صفحة الحساب تفتح المحادثة مباشرة. */
+  useEffect(() => {
+    const openChat = (event: Event) => {
+      const conversationId = (event as CustomEvent<{ conversationId?: string }>).detail?.conversationId;
+      if (!conversationId) return;
+      setOpenConversation(conversationId);
+      setActive("messages");
+    };
+    window.addEventListener("thimar:open-chat", openChat);
+    return () => window.removeEventListener("thimar:open-chat", openChat);
+  }, []);
 
   useEffect(() => {
     const onPop = () => {
@@ -169,7 +179,6 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       return [
         { id: "home", label: t(L, "nav.home"), icon: "home" as const },
         { id: "messages", label: t(L, "nav.messages"), icon: "chat" as const },
-                { id: "notifications", label: t(L, "nav.notifications"), icon: "bell" as const, badge: 0 },
                 { id: "path", label: t(L, "nav.path"), icon: "book" as const },
         { id: "challenge", label: t(L, "nav.challenge"), icon: "chart" as const },
         { id: "settings", label: t(L, "nav.settings"), icon: "settings" as const },
@@ -201,7 +210,8 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     return [
       { id: "home", label: t(L, "nav.home"), icon: "home" as const },
       { id: "messages", label: t(L, "nav.messages"), icon: "chat" as const },
-            { id: "homework", label: t(L, "nav.homework"), icon: "clipboard" as const },
+      { id: "homework", label: t(L, "nav.homework"), icon: "clipboard" as const },
+      { id: "reports", label: t(L, "nav.reports"), icon: "chart" as const },
       { id: "path", label: t(L, "nav.path"), icon: "book" as const },
       { id: "games", label: t(L, "nav.games"), icon: "sparkles" as const },
       { id: "challenge", label: t(L, "nav.challenge"), icon: "chart" as const },
@@ -220,10 +230,6 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     if (account.type === "student") sendAbsenceFollowUp(account);
     recordLoginDay(account.id);
   }, [account.id]);
-
-  const linkedToTeacher =
-    account.type === "student" &&
-    Boolean(account.student?.teacherAccountId || account.student?.teacherId);
 
   /* ولي الأمر: صفحة المهمات تظهر فقط عند وجود أبناء مرتبطين. */
   const [accountsTick, setAccountsTick] = useState(0);
@@ -249,19 +255,15 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     return childrenOfGuardian(fresh).length > 0;
   }, [account, accountsTick]);
 
-  // المهمات تظهر للطالب المرتبط بمعلم، ولولي الأمر الذي أضاف أبناء.
+  // المهمات والتقارير تظهر للطالب دائمًا، ولولي الأمر الذي أضاف أبناء.
   const visibleNav = nav.filter((item) => {
-    /* التحدي لم يعد في الشريط السفلي: يُفتح من صفحة الحفظ فقط. */
-    if (item.id === "challenge") return false;
+    /* الزائر: لا نعرض المهمات والتقارير في الشريط السفلي. */
+    if (isGuestAccount(account) && (item.id === "homework" || item.id === "reports")) return false;
     if (item.id !== "homework") return true;
-    if (account.type === "student") return linkedToTeacher;
-    if (account.type === "guardian") return guardianHasChildren;
-    return true;
+    return account.type !== "guardian" || guardianHasChildren;
   });
 
-  const homeworkHidden =
-    (account.type === "student" && !linkedToTeacher) ||
-    (account.type === "guardian" && !guardianHasChildren);
+  const homeworkHidden = account.type === "guardian" && !guardianHasChildren;
 
   useEffect(() => {
     if (active === "homework" && homeworkHidden) navigate("home");
@@ -384,11 +386,11 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       case "children":
         return <ChildrenPage account={account} />;
       case "games":
-        return <GamesPage account={account} />;
+        return <ChallengesPage account={account} />;
       case "path":
-        return <MemorizationPathPage account={account} />;
+        return <MemoHome account={account} />;
       case "challenge":
-        return <OnlineChallenge account={{ id: account.id, fullName: account.fullName }} />;
+        return <ChallengeArena account={account} />;
       case "quran":
         return <QuranPage onBack={() => navigate("home")} onOpenSettings={() => navigate("settings")} />;
       case "quran-circle":
@@ -415,7 +417,6 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
         return (
           <SettingsPage
             account={account}
-            onLogout={onLogout}
             onOpenAdhanLog={() => navigate("adhan-log")}
           />
         );

@@ -8,6 +8,7 @@ import {
   restoreArenaGuest,
   ensureArenaGuest,
   saveArenaGuest,
+  isArenaGuestValid,
   type ArenaGuestProfile,
 } from "../../lib/arenaGuest";
 import { Icon } from "./ui";
@@ -838,23 +839,43 @@ export default function ChallengeArena({ account }: { account: Account }) {
 
   const openOnline = (action: Exclude<OnlineAction, null>) => {
     if (guestMode) {
-      const existing = restoreArenaGuest();
-      if (existing) {
-        setGuest(existing);
-        if (action === "public") {
-          setConfig({ ...DEFAULT_CONFIG });
-          void createRoom("public", existing);
-          return;
-        }
-        if (action === "private") {
-          setConfig({ ...DEFAULT_CONFIG });
-          setPanel("private");
-          return;
-        }
-        setPanel("join");
+      let existing = restoreArenaGuest();
+      if (!existing) {
+        // إنشاء هوية ضيف تلقائيًا (بدون صفحة منفصلة) للمتابعة.
+        const safeName = (displayName || "ضيف").trim().slice(0, 24) || "ضيف";
+        void (async () => {
+          try {
+            const profile = await ensureArenaGuest(safeName, guest?.avatar ?? "star", guest, false);
+            setGuest(profile);
+            saveArenaGuest(profile);
+            existing = profile;
+            if (action === "public") {
+              setConfig({ ...DEFAULT_CONFIG });
+              void createRoom("public", profile);
+            } else if (action === "private") {
+              setConfig({ ...DEFAULT_CONFIG });
+              setPanel("private");
+            } else {
+              setPanel("join");
+            }
+          } catch (reason) {
+            setErr(reason);
+          }
+        })();
         return;
       }
-      openGuestIdentity(action);
+      setGuest(existing);
+      if (action === "public") {
+        setConfig({ ...DEFAULT_CONFIG });
+        void createRoom("public", existing);
+        return;
+      }
+      if (action === "private") {
+        setConfig({ ...DEFAULT_CONFIG });
+        setPanel("private");
+        return;
+      }
+      setPanel("join");
       return;
     }
     if (action === "public") {
@@ -888,10 +909,26 @@ export default function ChallengeArena({ account }: { account: Account }) {
   };
 
   const createRoom = async (mode: "public" | "private", profileOverride?: ArenaGuestProfile | null) => {
-    const profile = profileOverride ?? guest;
-    if (guestMode && !profile) {
-      openGuestIdentity(mode);
-      return;
+    let profile = profileOverride ?? guest;
+    if (guestMode) {
+      if (!profile || !isArenaGuestValid(profile)) {
+        try {
+          const safeName = (profile?.name || identityName || displayName || "ضيف").trim().slice(0, 24) || "ضيف";
+          profile = await ensureArenaGuest(safeName, identityAvatar || profile?.avatar || guest?.avatar || "star", profile ?? guest, false);
+          if (!isArenaGuestValid(profile)) {
+            profile = await ensureArenaGuest("ضيف", identityAvatar || profile?.avatar || "star", null, true);
+          }
+          setGuest(profile);
+          saveArenaGuest(profile);
+        } catch (reason) {
+          setErr(reason);
+          return;
+        }
+      }
+      if (!profile) {
+        openGuestIdentity(mode);
+        return;
+      }
     }
     const token = guestMode ? profile?.token ?? null : undefined;
     setBusy(true);
@@ -901,7 +938,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
         mode,
         name: profile?.name ?? displayName,
         avatar: profile?.avatar ?? "star",
-        config,
+        config: { ...config, questionCount: config.count } as any,
         useBank: true,
       }, token);
       onlineTokenRef.current = token ?? null;
@@ -935,7 +972,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
           saveArenaGuest(recovered);
           const retryToken = recovered.token;
           onlineTokenRef.current = retryToken;
-          const next = await arenaApi("create", { mode, name: recovered.name, avatar: recovered.avatar, config, useBank: true }, retryToken);
+          const next = await arenaApi("create", { mode, name: recovered.name, avatar: recovered.avatar, config: { ...config, questionCount: config.count } as any, useBank: true }, retryToken);
           onlineTokenRef.current = retryToken;
           try { localStorage.setItem("thimar.arena.lastRoom.v1", next.room.code); setLastRoomCode(next.room.code); } catch { /* ignore */ }
           setOnlineMode(mode);
@@ -960,10 +997,26 @@ export default function ChallengeArena({ account }: { account: Account }) {
       setError("أدخل رمز الغرفة.");
       return;
     }
-    const profile = profileOverride ?? guest;
-    if (guestMode && !profile) {
-      openGuestIdentity("join");
-      return;
+    let profile = profileOverride ?? guest;
+    if (guestMode) {
+      if (!profile || !isArenaGuestValid(profile)) {
+        try {
+          const safeName = (profile?.name || identityName || displayName || "ضيف").trim().slice(0, 24) || "ضيف";
+          profile = await ensureArenaGuest(safeName, identityAvatar || profile?.avatar || guest?.avatar || "star", profile ?? guest, false);
+          if (!isArenaGuestValid(profile)) {
+            profile = await ensureArenaGuest("ضيف", identityAvatar || profile?.avatar || "star", null, true);
+          }
+          setGuest(profile);
+          saveArenaGuest(profile);
+        } catch (reason) {
+          setErr(reason);
+          return;
+        }
+      }
+      if (!profile) {
+        openGuestIdentity("join");
+        return;
+      }
     }
     const token = guestMode ? profile?.token ?? null : undefined;
     setBusy(true);
@@ -986,6 +1039,26 @@ export default function ChallengeArena({ account }: { account: Account }) {
       setScreen("lobby");
       setPanel(null);
     } catch (reason) {
+      const codeErr = reason instanceof Error ? (reason as any).code : undefined;
+      if (guestMode && (codeErr === "UNAUTHENTICATED" || String(reason).includes("UNAUTHENTICATED"))) {
+        try {
+          const recovered = await ensureArenaGuest("ضيف", identityAvatar || profile?.avatar || "star", null, true);
+          setGuest(recovered);
+          saveArenaGuest(recovered);
+          const retryToken = recovered.token;
+          const next = await arenaApi("join", { code, name: recovered.name, avatar: recovered.avatar }, retryToken);
+          onlineTokenRef.current = retryToken;
+          try { localStorage.setItem("thimar.arena.lastRoom.v1", next.room.code); setLastRoomCode(next.room.code); } catch { /* ignore */ }
+          setOnlineMode("private");
+          setRoom(next);
+          setScreen("lobby");
+          setPanel(null);
+          setBusy(false);
+          return;
+        } catch (retryReason) {
+          setErr(retryReason);
+        }
+      }
       setErr(reason);
     } finally {
       setBusy(false);

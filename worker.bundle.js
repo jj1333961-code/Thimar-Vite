@@ -1464,6 +1464,76 @@ async function handleAuth(request, env, url) {
   return json2(404, { error: "NOT_FOUND" });
 }
 
+// freebuff-sites-build/chat.js
+var SUPABASE_URL3 = "https://jbsvmpiwdwowizzfzlqr.supabase.co";
+function legacyId(profileId) {
+  return profileId ? `acc-v2-${String(profileId).replace(/-/g, "")}` : "";
+}
+async function rest2(env, path) {
+  const key = await serviceKey(env);
+  if (!key) return null;
+  try {
+    const response = await fetch(`${SUPABASE_URL3}/rest/v1/${path}`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}`, Accept: "application/json" }
+    });
+    if (!response.ok) return null;
+    return await response.json().catch(() => null);
+  } catch {
+    return null;
+  }
+}
+async function handleChat(request, env, url) {
+  if (url.pathname !== "/api/chat/peers") return null;
+  if (request.method !== "POST") return json2(405, { error: "METHOD_NOT_ALLOWED" });
+  const verified = await verifiedUser(request, env);
+  if (!verified) return json2(401, { error: "UNAUTHENTICATED" });
+  const uid = verified.user.id;
+  if (!await serviceKey(env)) return json2(503, { error: "PEERS_UNAVAILABLE" });
+  const mine = await rest2(env, `thimar_profiles?id=eq.${uid}&select=id,display_name,legacy_account_id`);
+  const profile = Array.isArray(mine) ? mine[0] : null;
+  const me = {
+    profileId: uid,
+    fullName: profile?.display_name || verified.user.user_metadata?.full_name || "",
+    chatAccountId: profile?.legacy_account_id || legacyId(uid)
+  };
+  const students = await rest2(env, `thimar_students?owner_profile_id=eq.${uid}&select=id,full_name,username`) || [];
+  const studentIds = students.map((student) => student.id).filter(Boolean);
+  const credentials = studentIds.length ? await rest2(env, `thimar_student_credentials?student_id=in.(${studentIds.join(",")})&select=student_id,auth_user_id,username`) || [] : [];
+  const authIds = credentials.map((row) => row.auth_user_id).filter(Boolean);
+  const profiles = authIds.length ? await rest2(env, `thimar_profiles?id=in.(${authIds.join(",")})&select=id,display_name,legacy_account_id`) || [] : [];
+  const rows = students.map((student) => {
+    const credential = credentials.find((row) => row.student_id === student.id);
+    const linked = credential ? profiles.find((row) => row.id === credential.auth_user_id) : null;
+    return {
+      studentId: student.id,
+      role: "student",
+      username: student.username,
+      fullName: student.full_name,
+      hasLogin: Boolean(credential?.auth_user_id),
+      chatAccountId: linked ? linked.legacy_account_id || legacyId(linked.id) : ""
+    };
+  });
+  let teacher = null;
+  const self = await rest2(env, `thimar_student_credentials?auth_user_id=eq.${uid}&select=student_id`) || [];
+  if (self[0]?.student_id) {
+    const row = await rest2(env, `thimar_students?id=eq.${self[0].student_id}&select=id,full_name,owner_profile_id`);
+    const ownerId = Array.isArray(row) ? row[0]?.owner_profile_id : null;
+    if (ownerId) {
+      const owner = await rest2(env, `thimar_profiles?id=eq.${ownerId}&select=id,display_name,legacy_account_id`);
+      const record = Array.isArray(owner) ? owner[0] : null;
+      teacher = {
+        profileId: ownerId,
+        role: "teacher",
+        fullName: record?.display_name || "\u0627\u0644\u0645\u0639\u0644\u0645",
+        username: "",
+        hasLogin: true,
+        chatAccountId: record?.legacy_account_id || legacyId(ownerId)
+      };
+    }
+  }
+  return json2(200, { me, students: rows, teacher });
+}
+
 // freebuff-sites-build/worker.js
 var worker_default = {
   async fetch(request, env, ctx) {
@@ -1474,6 +1544,8 @@ var worker_default = {
     }
     const authResponse = await handleAuth(request, env, url);
     if (authResponse) return authResponse;
+    const chatResponse = await handleChat(request, env, url);
+    if (chatResponse) return chatResponse;
     const pushResponse = await handlePush(request, env, url);
     if (pushResponse) return pushResponse;
     const fatwaResponse = await handleFatwa(request, url);

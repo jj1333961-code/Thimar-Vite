@@ -1,0 +1,26 @@
+CONSOLE warning Error with Permissions-Policy header: Unrecognized feature: 'bluetooth'.
+CONSOLE error Refused to load the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' because it violates the following Content Security Policy directive: "sc
+REQFAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294 csp
+REQFAILED https://thimar.freebuff.page/quran/pages.json net::ERR_ABORTED
+REQFAILED https://thimar.freebuff.page/quran/tajweed.json net::ERR_ABORTED
+REQFAILED https://thimar.freebuff.page/api/ai/health net::ERR_ABORTED
+REQFAILED https://thimar.freebuff.page/quran/lines/1-10.json net::ERR_ABORTED
+REQFAILED https://fonts.gstatic.com/s/arefruqaa/v26/WwkYxPW1E165rajQKDulKDwNQNUY2Q.woff2 net::ERR_ABORTED
+REQFAILED https://fonts.gstatic.com/s/tajawal/v12/Iurf6YBj_oCad4k1l4qkHrRpiYlJ.woff2 net::ERR_ABORTED
+REQFAILED https://fonts.gstatic.com/s/tajawal/v12/Iura6YBj_oCad4k1nzGBCw.woff2 net::ERR_ABORTED
+REQFAILED https://fonts.gstatic.com/s/arefruqaa/v26/WwkYxPW1E165rajQKDulKDwNQNAY2e_7.woff2 net::ERR_ABORTED
+REQFAILED https://fonts.gstatic.com/s/tajawal/v12/Iurf6YBj_oCad4k1l4qkHrFpiQ.woff2 net::ERR_ABORTED
+REQFAILED https://fonts.gstatic.com/s/tajawal/v12/Iura6YBj_oCad4k1nzSBC45I.woff2 net::ERR_ABORTED
+REQFAILED https://fonts.gstatic.com/s/reemkufi/v28/2sDcZGJLip7W2J7v7wQzbWW5O7w.woff2 net::ERR_ABORTED
+CONSOLE warning Error with Permissions-Policy header: Unrecognized feature: 'bluetooth'.
+CONSOLE error Refused to load the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' because it violates the following Content Security Policy directive: "sc
+REQFAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294 csp
+REQFAILED https://thimar.freebuff.page/quran/tajweed.json net::ERR_ABORTED
+REQFAILED https://thimar.freebuff.page/api/ai/health net::ERR_ABORTED
+CONSOLE warning Error with Permissions-Policy header: Unrecognized feature: 'bluetooth'.
+CONSOLE error Refused to load the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' because it violates the following Content Security Policy directive: "sc
+REQFAILED https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294 csp
+RESP 200 thimar-session {"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhY2MtMTc5NTk4ODQzNTI0NyIsImp0aSI6Ijc5OWQyOTMxLWE1MzgtNGNmYy1hYzAzLTdlM2RlYzNlNjcwNCIsImlhdCI6MTc5NjAwODkwMSwiZXhwIjoxNzk2MDE5NzAxLCJzY29wZSI6I
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+LOGGED IN? true

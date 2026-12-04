@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Account } from "../lib/auth";
+import { login } from "../lib/auth";
 import {
   exchangeLegacySession,
   signInWithUsername,
@@ -8,12 +9,16 @@ import {
   provisionProfileLogin,
   type Bootstrap,
 } from "../lib/accountsV2";
+import PasswordInput from "./PasswordInput";
+import PhoneField from "./PhoneField";
+import { phoneRule, validateNationalPhone } from "../lib/phone";
 
 type Mode = "signup" | "username";
 
 /**
  * نافذة الدخول/إنشاء الحساب التي تُعرض عند طلب حفظ تغييرات أو فتح الألغاز
- * والتحديات. التسجيل بكتابة البيانات كاملة واسم مستخدم وكلمة مرور فقط.
+ * والتحديات. التسجيل بكتابة البيانات كاملة واسم مستخدم وكلمة مرور فقط،
+ * وبالدولة وكود الاتصال ورقم الهاتف المضبوط لكل بلد.
  */
 export default function AuthGate({
   reason,
@@ -22,11 +27,12 @@ export default function AuthGate({
 }: {
   reason: string;
   onClose: () => void;
-  onAuthed: (result: { account: Account; bootstrap: Bootstrap }) => void;
+  onAuthed: (result: { account: Account; bootstrap?: Bootstrap }) => void;
 }) {
   const [mode, setMode] = useState<Mode>("signup");
   const [fullName, setFullName] = useState("");
   const [birthDate, setBirthDate] = useState("");
+  const [country, setCountry] = useState("SA");
   const [phone, setPhone] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -34,18 +40,37 @@ export default function AuthGate({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
 
-  async function finish(action: () => Promise<Bootstrap>) {
+  async function finish(action: () => Promise<{ account: Account; bootstrap?: Bootstrap }>) {
     setBusy(true);
     setMessage("");
     try {
       const outcome = await action();
-      const bridged = await exchangeLegacySession();
-      if (!bridged) throw new Error("SESSION_FAILED");
-      onAuthed({ account: bridged.account, bootstrap: outcome });
+      onAuthed(outcome);
     } catch (cause) {
       setMessage(gateError(cause));
     } finally {
       setBusy(false);
+    }
+  }
+
+  /** يفتح جلسة التطبيق لحساب أنشأه المسؤول (اسم مستخدم وكلمة مرور). */
+  async function signInByPassword(): Promise<{ account: Account; bootstrap?: Bootstrap }> {
+    try {
+      const boot = await signInWithUsername(username.trim(), password);
+      const bridged = await exchangeLegacySession();
+      if (!bridged) throw new Error("SESSION_FAILED");
+      return { account: bridged.account, bootstrap: boot };
+    } catch (cause) {
+      const raw = cause instanceof Error ? cause.message : String(cause);
+      if (!/INVALID_CREDENTIALS|MISSING_CREDENTIALS|TOO_MANY|ACCOUNT_NOT_ACTIVE|SESSION_FAILED/i.test(raw)) {
+        throw cause;
+      }
+      /* حساب أُنشئ من لوحة المسؤول: ندخله عبر حساب الخادم بنفس اسم المستخدم. */
+      const local = await login(username.trim(), password, true);
+      if (local.status !== "ok" || !local.account) {
+        throw new Error(local.status === "pending" ? "ACCOUNT_NOT_ACTIVE" : local.message || "INVALID_CREDENTIALS");
+      }
+      return { account: local.account };
     }
   }
 
@@ -85,8 +110,9 @@ export default function AuthGate({
                 setMessage("اختر تاريخ الميلاد.");
                 return;
               }
-              if (!/\d{7,}/.test(phone.replace(/[^\d]/g, ""))) {
-                setMessage("اكتب رقم هاتف صحيحًا.");
+              const phoneError = validateNationalPhone(country, phone);
+              if (phoneError) {
+                setMessage(phoneError);
                 return;
               }
               if (!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(username)) {
@@ -101,15 +127,18 @@ export default function AuthGate({
                 setMessage("تأكيد كلمة المرور غير مطابق.");
                 return;
               }
-              void finish(() =>
-                signUpWithCredentials({
+              void finish(async () => {
+                const boot = await signUpWithCredentials({
                   username,
                   password,
                   fullName: fullName.trim(),
                   birthDate,
-                  phone: phone.trim(),
-                }),
-              );
+                  phone: `${phoneRule(country).dial}${phone}`,
+                });
+                const bridged = await exchangeLegacySession();
+                if (!bridged) throw new Error("SESSION_FAILED");
+                return { account: bridged.account, bootstrap: boot };
+              });
             }}
           >
             <label>
@@ -118,23 +147,20 @@ export default function AuthGate({
             </label>
             <label>
               <span>تاريخ الميلاد</span>
-              <input type="date" value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
+              <input type="date" max={new Date().toISOString().slice(0, 10)} value={birthDate} onChange={(event) => setBirthDate(event.target.value)} />
             </label>
-            <label>
-              <span>رقم الهاتف</span>
-              <input inputMode="tel" dir="ltr" autoComplete="tel" value={phone} onChange={(event) => setPhone(event.target.value)} placeholder="+9665xxxxxxxx" />
-            </label>
+            <PhoneField country={country} phone={phone} onCountryChange={setCountry} onPhoneChange={setPhone} />
             <label>
               <span>اسم المستخدم</span>
               <input dir="ltr" autoComplete="username" value={username} onChange={(event) => setUsername(event.target.value.toLowerCase())} placeholder="abdullah_1" />
             </label>
             <label>
               <span>كلمة المرور</span>
-              <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+              <PasswordInput autoComplete="new-password" value={password} onChange={setPassword} />
             </label>
             <label>
               <span>تأكيد كلمة المرور</span>
-              <input type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} />
+              <PasswordInput autoComplete="new-password" value={confirm} onChange={setConfirm} />
             </label>
             <button type="submit" className="primary-button" disabled={busy}>إنشاء الحساب والدخول</button>
           </form>
@@ -147,7 +173,7 @@ export default function AuthGate({
                 setMessage("أدخل اسم المستخدم وكلمة المرور.");
                 return;
               }
-              void finish(() => signInWithUsername(username, password));
+              void finish(signInByPassword);
             }}
           >
             <label>
@@ -156,7 +182,7 @@ export default function AuthGate({
             </label>
             <label>
               <span>كلمة المرور</span>
-              <input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+              <PasswordInput autoComplete="current-password" value={password} onChange={setPassword} />
             </label>
             <button type="submit" className="primary-button" disabled={busy}>دخول</button>
           </form>
@@ -169,8 +195,7 @@ export default function AuthGate({
         </div>
         <p className="muted" style={{ fontSize: 12, marginBottom: 0 }}>
           التطبيق يعمل كاملًا بدون حساب. الدخول مطلوب فقط لربط تقدّمك ونتائجك
-          وتغييراتك بحسابك، وبعد التسجيل يمكنك طلب الترقية إلى معلم أو ولي أمر
-          من الإعدادات.
+          وتغييراتك بحسابك، ويتيح لك مراسلة معلمك ومتابعة مهماتك وتقاريرك.
         </p>
       </div>
     </div>
@@ -242,11 +267,11 @@ export function ProfileSetupModal({
           </label>
           <label>
             <span>كلمة المرور</span>
-            <input type="password" autoComplete="new-password" value={password} onChange={(event) => setPassword(event.target.value)} />
+            <PasswordInput autoComplete="new-password" value={password} onChange={setPassword} />
           </label>
           <label>
             <span>تأكيد كلمة المرور</span>
-            <input type="password" autoComplete="new-password" value={confirm} onChange={(event) => setConfirm(event.target.value)} />
+            <PasswordInput autoComplete="new-password" value={confirm} onChange={setConfirm} />
           </label>
           {message ? <p className="muted">{message}</p> : null}
           <div className="form-actions">
@@ -267,6 +292,7 @@ function gateError(cause: unknown): string {
     INVALID_USERNAME: "اسم المستخدم من 3 إلى 32 حرفًا لاتينيًا.",
     WEAK_PASSWORD: "كلمة المرور قصيرة؛ استخدم 8 أحرف على الأقل.",
     INVALID_FIELDS: "أكمل الاسم وتاريخ الميلاد ورقم الهاتف.",
+    INVALID_PHONE: "رقم الهاتف غير صحيح للدولة المختارة.",
     TOO_MANY_ATTEMPTS: "محاولات كثيرة. انتظر ربع ساعة ثم أعد المحاولة.",
     AUTH_CREATE_FAILED: "تعذّر إنشاء الحساب. أعد المحاولة.",
     SESSION_FAILED: "تعذّر فتح الجلسة. أعد المحاولة.",

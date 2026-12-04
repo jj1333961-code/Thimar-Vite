@@ -650,6 +650,27 @@ export function requestRoleUpgrade(input: {
   });
 }
 
+/** ترقية ذاتية: تُمنح الصفة فورًا ويصل المسؤول إشعار بالبيانات فقط. */
+export function upgradeRoleSelfService(input: {
+  role: "teacher" | "guardian";
+  fullName: string;
+  username: string;
+  phone?: string;
+  birthDate?: string;
+  avatarUrl?: string;
+  note?: string;
+}): Promise<{ ok: boolean; role: string; username: string; status: string }> {
+  return rpc("thimar_v2_role_upgrade_self", {
+    p_role: input.role,
+    p_full_name: input.fullName,
+    p_username: input.username.toLowerCase(),
+    p_phone: input.phone ?? null,
+    p_birth_date: input.birthDate || null,
+    p_avatar_url: input.avatarUrl ?? null,
+    p_note: input.note ?? null,
+  });
+}
+
 export function myRoleRequests(): Promise<RoleRequest[]> {
   return rpc<RoleRequest[]>("thimar_v2_my_role_requests");
 }
@@ -704,6 +725,41 @@ export type StudentActivity = {
 
 export function studentActivity(studentId: string): Promise<StudentActivity> {
   return rpc<StudentActivity>("thimar_v2_student_activity", { p_student: studentId });
+}
+
+/**
+ * طلاب المعلم المسجّلون في قاعدة البيانات بصيغة حساب التطبيق، لتظهر أسماؤهم
+ * في صفحة المهمات والتقارير مباشرة بعد إضافتهم من الإعدادات.
+ */
+export async function teacherStudentsAsAccounts(): Promise<import("./auth").Account[]> {
+  const boot = await bootstrap().catch(() => null);
+  if (!boot) return [];
+  const allowed = boot.roles.some(
+    (role) => role.status === "active" && (role.role === "teacher" || role.role === "admin"),
+  );
+  if (!allowed) return [];
+  return boot.students.map((student) => ({
+    id: student.id,
+    type: "student" as const,
+    fullName: student.fullName,
+    username: student.username,
+    countryCode: "SA",
+    phone: student.contact ?? "",
+    email: "",
+    createdAt: student.startedAt ? Date.parse(student.startedAt) : Date.now(),
+    status: "active" as const,
+    student: {
+      track: student.tuhfaEnabled ? ("tuhfa" as const) : ("quran" as const),
+      tuhfaLastVerse: student.tuhfaVerse ?? null,
+      surahs: student.currentSurah ? [student.currentSurah] : [],
+      juz: student.currentJuz ? [student.currentJuz] : [],
+      level: student.level ?? "—",
+      needsTeacher: false,
+      teacherId: null,
+      teacherAccountId: boot.profile.id,
+      birthDate: student.birthDate ?? null,
+    },
+  }));
 }
 
 /* -------------------------------------------------------- account switch --- */

@@ -9,8 +9,16 @@ type Scope = "selected" | "page" | "surah";
 type TimingReciter = { id: number; name: string; rewaya?: string; folder_url: string; soar_count?: number };
 type AyahTiming = { ayah: number; start_time: number; end_time: number };
 const AYAH_RECITERS = reciters;
-/* سرعات التلاوة المتاحة — ١× هي الأصلية. */
-const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+/* مفتاح تفضيل تحديد الكلمة المقروءة — يُلغى من صفحة الاستماع والتكرار. */
+const WORD_HIGHLIGHT_KEY = "thimar.quran.wordHighlight";
+
+function readWordHighlight(): boolean {
+  try {
+    return localStorage.getItem(WORD_HIGHLIGHT_KEY) !== "0";
+  } catch {
+    return true;
+  }
+}
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => window.setTimeout(resolve, ms));
@@ -21,11 +29,14 @@ export default function AyahAudioSheet({
   page,
   onClose,
   onCompactChange,
+  onStart,
 }: {
   ayahs: HafsAyah[];
   page: number;
   onClose: () => void;
   onCompactChange?: (compact: boolean) => void;
+  /** يُنادى عند بدء التشغيل لإخفاء تحديد الآيات الأصفر من الصفحة. */
+  onStart?: () => void;
 }) {
   const [reciterId, setReciterId] = useState(() => {
     const saved = loadSettings().reciter;
@@ -39,13 +50,16 @@ export default function AyahAudioSheet({
   const [repeat, setRepeat] = useState(2);
   /* تكرار كل آية على حِدة داخل الفقرة (1 = بلا تكرار). */
   const [ayahRepeat, setAyahRepeat] = useState(1);
-  const [rate, setRate] = useState(1);
+  /* سرعة التلاوة ثابتة على الأصلية: خانة التغيير أُزيلت من نافذة الاستماع والتكرار. */
+  const rate = 1;
   const [scopeAyahs, setScopeAyahs] = useState<HafsAyah[]>(ayahs);
   const [scopeLoading, setScopeLoading] = useState(false);
   const [paused, setPaused] = useState(false);
   const [compact, setCompact] = useState(false);
   const [miniVisible, setMiniVisible] = useState(true);
   const [error, setError] = useState("");
+  const [wordHighlight, setWordHighlight] = useState<boolean>(() => readWordHighlight());
+  const wordHighlightRef = useRef(wordHighlight);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const rateRef = useRef(1);
   const stopResolverRef = useRef<(() => void) | null>(null);
@@ -78,6 +92,102 @@ export default function AyahAudioSheet({
     setCompact(value);
     setMiniVisible(true);
     onCompactChange?.(value);
+  };
+
+  useEffect(() => {
+    wordHighlightRef.current = wordHighlight;
+    try {
+      localStorage.setItem(WORD_HIGHLIGHT_KEY, wordHighlight ? "1" : "0");
+    } catch {
+      /* التخزين غير متاح */
+    }
+  }, [wordHighlight]);
+
+  /*
+   * الصندوق المصغّر مؤقت: يظهر لحظات قليلة ثم يختفي، ولمس الصفحة يعيده.
+   * هذا يترك صفحة المصحف مكشوفة أثناء التلاوة.
+   */
+  useEffect(() => {
+    if (!compact || !miniVisible) return;
+    const timer = window.setTimeout(() => setMiniVisible(false), 6000);
+    return () => window.clearTimeout(timer);
+  }, [compact, miniVisible, paused]);
+
+  /* متابعة الصفحة تلقائيًا مع القارئ: حدث منفصل يعمل حتى مع إيقاف تحديد الكلمة. */
+  const emitFollow = useCallback((ayah: HafsAyah | null) => {
+    try {
+      window.dispatchEvent(
+        new CustomEvent("thimar:quran-follow", {
+          detail: ayah ? { surah: ayah.surah, ayah: ayah.ayah } : null,
+        }),
+      );
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  /* يبلّغ صفحة المصحف بالكلمة المنطوقة حاليًا (أو يمسحها عند السكون). */
+  const emitWord = useCallback((ayah: HafsAyah | null, word: number) => {
+    try {
+      window.dispatchEvent(
+        new CustomEvent("thimar:quran-word", {
+          detail: ayah && word >= 0 ? { surah: ayah.surah, ayah: ayah.ayah, word } : null,
+        }),
+      );
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  /*
+   * فهرس الكلمة من موضع الصوت داخل مدة الآية، مع تقديم يسير للتحديد (تحديد أسرع
+   * من الصوت قليلًا) حتى تنطبع الكلمة قبل سماعها، وحتى القراءة السريعة.
+   */
+  const wordIndexAt = (audio: HTMLAudioElement, startAt: number, endAt: number, text: string): number => {
+    const parts = text.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return -1;
+    const span = endAt - startAt;
+    if (!Number.isFinite(span) || span <= 0) return -1;
+    /* وزن كل كلمة بعدد حروفها: الكلمة الأطول تُقرأ في زمن أطول. الحساب محلي
+       بالكامل بلا أي طلب شبكة، فالتحديد سريع ولا يحتاج الإنترنت. */
+    const weights = parts.map((part) => Math.max(1, part.replace(/[^\u0621-\u064A]/g, "").length));
+    const total = weights.reduce((sum, value) => sum + value, 0);
+    const elapsed = Math.max(0, Math.min(span, audio.currentTime - startAt));
+    const position = (elapsed / span) * total;
+    let acc = 0;
+    for (let index = 0; index < weights.length; index += 1) {
+      acc += weights[index];
+      if (position < acc) return index;
+    }
+    return parts.length - 1;
+  };
+
+  /*
+   * متابعة الكلمة المنطوقة عبر إطارات العرض بدل حدث timeupdate (كل ~250ms):
+   * ينتقل التحديد إلى الكلمة فور بدء القارئ بقراءتها بلا بطء أو تأخير.
+   */
+  const startWordWatch = (
+    audio: HTMLAudioElement,
+    compute: () => { ayah: HafsAyah; word: number } | null,
+  ) => {
+    let frame = 0;
+    let lastWord = -2;
+    const tick = () => {
+      if (audio.paused || stopRef.current) {
+        frame = window.requestAnimationFrame(tick);
+        return;
+      }
+      const next = compute();
+      if (next && next.word !== lastWord) {
+        lastWord = next.word;
+        if (wordHighlightRef.current) emitWord(next.ayah, next.word);
+        emitFollow(next.ayah);
+      }
+      frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   };
 
   /*
@@ -157,7 +267,9 @@ export default function AyahAudioSheet({
       audio.currentTime = 0;
     }
     setPaused(false);
-  }, []);
+    emitWord(null, -1);
+    emitFollow(null);
+  }, [emitWord, emitFollow]);
 
   useEffect(() => () => {
     stopRef.current = true;
@@ -198,15 +310,23 @@ export default function AyahAudioSheet({
     if (!selectedTimingReciter) {
       return new Promise((resolve) => {
         audio.src = ayahAudioUrl(reciterId, ayah.global);
+        let stopWatch: () => void = () => undefined;
         const finish = (ok: boolean) => {
+          stopWatch();
           stopResolverRef.current = null;
           audio.onended = null;
           audio.onerror = null;
+          audio.ontimeupdate = null;
+          emitWord(null, -1);
           resolve(ok);
         };
         stopResolverRef.current = () => finish(false);
         audio.onended = () => finish(true);
         audio.onerror = () => finish(false);
+        stopWatch = startWordWatch(audio, () => ({
+          ayah,
+          word: wordIndexAt(audio, 0, audio.duration, ayah.text),
+        }));
         void audio.play().then(() => undefined, () => finish(false));
       });
     }
@@ -214,7 +334,10 @@ export default function AyahAudioSheet({
     let timings = timingCache.current.get(cacheKey);
     if (!timings) {
       try {
-        const response = await fetch(`https://mp3quran.net/api/v3/ayat_timing?surah=${ayah.surah}&read=${selectedTimingReciter.id}`);
+        const response = await fetch(
+          `https://mp3quran.net/api/v3/ayat_timing?surah=${ayah.surah}&read=${selectedTimingReciter.id}`,
+          { signal: AbortSignal.timeout(6000) },
+        );
         if (!response.ok) return false;
         const payload = await response.json();
         if (!Array.isArray(payload)) return false;
@@ -231,13 +354,16 @@ export default function AyahAudioSheet({
     if (!timing) return false;
     return new Promise((resolve) => {
       let settled = false;
+      let stopWatch: () => void = () => undefined;
       const finish = (ok: boolean) => {
         if (settled) return;
         settled = true;
+        stopWatch();
         audio.ontimeupdate = null;
         audio.onended = null;
         audio.onerror = null;
         stopResolverRef.current = null;
+        emitWord(null, -1);
         resolve(ok);
       };
       stopResolverRef.current = () => finish(false);
@@ -248,12 +374,15 @@ export default function AyahAudioSheet({
         if (stopRef.current) { finish(false); return; }
         applyRate(audio);
         audio.currentTime = startAt;
-        audio.ontimeupdate = () => {
+        /* التحديد ينتقل بإطارات العرض مع الصوت، ونهاية الآية تُكتشف في الإطار نفسه. */
+        stopWatch = startWordWatch(audio, () => {
           if (audio.currentTime >= endAt) {
             audio.pause();
             finish(true);
+            return null;
           }
-        };
+          return { ayah, word: wordIndexAt(audio, startAt, endAt, ayah.text) };
+        });
         void audio.play().catch(() => finish(false));
       };
       audio.onended = () => finish(true);
@@ -272,7 +401,10 @@ export default function AyahAudioSheet({
     stopRef.current = false;
     pausedRef.current = false;
     setPaused(false);
+    /* التحديد الأصفر للآيات يختفي مع بدء التشغيل. */
+    onStart?.();
     setCompactMode(true);
+    // التكرار يعمل مع تحديد الكلمة: يُعاد المقطع في كل مرة ويبدأ التحديد من أوله.
     // ‎repeat === 0 يعني تكرارًا مستمرًا حتى الإيقاف.
     const passes = repeat > 0 ? repeat : Number.POSITIVE_INFINITY;
     // تكرار الفقرة يقرأ المجموعة كاملة، وتكرار الآية يعيد كل آية وحدها.
@@ -296,6 +428,7 @@ export default function AyahAudioSheet({
       }
     }
     setPaused(false);
+    emitWord(null, -1);
     setCompactMode(false);
     onClose();
   };
@@ -311,6 +444,7 @@ export default function AyahAudioSheet({
       pausedRef.current = true;
       setPaused(true);
       audio.pause();
+      emitWord(null, -1);
     }
   };
 
@@ -349,7 +483,7 @@ export default function AyahAudioSheet({
           <select value={scope} onChange={(event) => { stop(); setScope(event.target.value as Scope); }}>
             <option value="selected">الآيات المحددة</option>
             <option value="page">الصفحة الحالية</option>
-            <option value="surah">السورة كاملة (سورة أول آية محددة)</option>
+            <option value="surah">السورة كاملة</option>
           </select>
         </label>
         <label className="ayah-audio-field">
@@ -451,21 +585,14 @@ export default function AyahAudioSheet({
                 ? `تُكرَّر ${scope === "selected" ? "الآيات المحددة" : scope === "page" ? "الصفحة" : "السورة"} ${arabicNumber(repeat)} ${repeat === 1 ? "مرة" : repeat === 2 ? "مرتين" : "مرات"} ثم يتوقف المشغّل.`
                 : "يتكرر المقطع بلا توقف حتى تضغط زر الإيقاف في الشريط المصغّر."}
         </p>
-        <label className="ayah-audio-field">
-          <span>سرعة القارئ</span>
-          <select value={rate} onChange={(event) => setRate(Number(event.target.value))}>
-            {PLAYBACK_RATES.map((option) => (
-              <option key={option} value={option}>
-                {option === 1 ? "السرعة الأصلية (١×)" : `${arabicNumber(option)}×`}
-              </option>
-            ))}
-          </select>
+        <label className="ayah-audio-repeat-endless" style={{ marginTop: 4 }}>
+          <input
+            type="checkbox"
+            checked={wordHighlight}
+            onChange={(event) => setWordHighlight(event.target.checked)}
+          />
+          <span>تحديد الكلمة أثناء التلاوة</span>
         </label>
-        {rate !== 1 ? (
-          <button type="button" className="ghost-button ayah-audio-rate-reset" onClick={() => setRate(1)}>
-            إعادة السرعة الأصلية
-          </button>
-        ) : null}
         {surahOnly ? <p className="mushaf-ayah-sheet-note">هذا القارئ متاح بتسجيل السورة كاملة فقط؛ تشغيل نطاق آيات محدد يحتاج قارئًا يدعم ملفات الآيات.</p> : null}
         {scopeLoading ? <p className="mushaf-ayah-sheet-note">جارٍ تجهيز الآيات…</p> : null}
         <div className="ayah-audio-actions">

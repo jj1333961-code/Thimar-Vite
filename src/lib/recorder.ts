@@ -18,12 +18,15 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 
 export function useRecorder() {
   const [recording, setRecording] = useState(false);
+  const [paused, setPaused] = useState(false);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const tickRef = useRef<number | null>(null);
   const startedRef = useRef(0);
+  const pausedAtRef = useRef(0);
+  const pausedTotalRef = useRef(0);
 
   const stopTicker = useCallback(() => {
     if (tickRef.current !== null) {
@@ -52,11 +55,14 @@ export function useRecorder() {
       recorder.start();
       recorderRef.current = recorder;
       startedRef.current = Date.now();
+      pausedAtRef.current = 0;
+      pausedTotalRef.current = 0;
       setSeconds(0);
+      setPaused(false);
       setRecording(true);
       stopTicker();
       tickRef.current = window.setInterval(() => {
-        setSeconds(Math.floor((Date.now() - startedRef.current) / 1000));
+        setSeconds(Math.floor((Date.now() - startedRef.current - pausedTotalRef.current) / 1000));
       }, 1000);
       return true;
     } catch (error) {
@@ -68,11 +74,13 @@ export function useRecorder() {
   const stop = useCallback(async (): Promise<RecordingResult | null> => {
     const recorder = recorderRef.current;
     if (!recorder) return null;
-    const duration = Math.max(1, Math.round((Date.now() - startedRef.current) / 1000));
+    const duration = Math.max(1, Math.round((Date.now() - startedRef.current - pausedTotalRef.current) / 1000));
     return new Promise((resolve) => {
       recorder.onstop = async () => {
         stopTicker();
         setRecording(false);
+        setPaused(false);
+        pausedTotalRef.current = 0;
         const blob = new Blob(chunksRef.current, {
           type: recorder.mimeType || "audio/webm",
         });
@@ -89,5 +97,22 @@ export function useRecorder() {
     });
   }, [stopTicker]);
 
-  return { recording, seconds, error, start, stop };
+  const pause = useCallback(() => {
+    const recorder = recorderRef.current;
+    if (!recorder || recorder.state !== "recording") return;
+    recorder.pause();
+    pausedAtRef.current = Date.now();
+    setPaused(true);
+  }, []);
+
+  const resume = useCallback(() => {
+    const recorder = recorderRef.current;
+    if (!recorder || recorder.state !== "paused") return;
+    recorder.resume();
+    if (pausedAtRef.current) pausedTotalRef.current += Date.now() - pausedAtRef.current;
+    pausedAtRef.current = 0;
+    setPaused(false);
+  }, []);
+
+  return { recording, paused, seconds, error, start, stop, pause, resume };
 }

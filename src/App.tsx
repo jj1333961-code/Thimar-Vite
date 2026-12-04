@@ -3,6 +3,7 @@ import Celebration from "./components/Celebration";
 import Dashboard from "./components/Dashboard";
 import FeedbackPage from "./components/FeedbackPage";
 import InternetStatusIndicator from "./components/InternetStatusIndicator";
+import FloatingToast from "./components/FloatingToast";
 import { clearGuestSession, isGuestAccount, loadGuestAccount, restoreRememberedAccount, signOut, startGuestSession, type Account } from "./lib/auth";
 import { loadSessionToken, startSessionKeepAlive } from "./lib/sessionStore";
 import { preloadMushaf } from "./lib/mushafPreload";
@@ -183,12 +184,12 @@ export default function App() {
   }
 
   /* بعد الدخول: نفتح التطبيق بالحساب الجديد ونكمل بيانات الدخول إن لزم. */
-  async function handleAuthed(result: { account: Account; bootstrap: Bootstrap }) {
+  async function handleAuthed(result: { account: Account; bootstrap?: Bootstrap }) {
     setAccount(result.account);
     setAuthPrompt(null);
     setView("app");
     celebrateOnce(`login.${result.account.id}`, "login");
-    if (!result.bootstrap.profile.username) {
+    if (result.bootstrap && !result.bootstrap.profile.username) {
       setSetupName(result.bootstrap.profile.displayName || "");
       setSetupOpen(true);
     }
@@ -235,6 +236,7 @@ export default function App() {
   return (
     <>
       <InternetStatusIndicator />
+      <FloatingToast />
       {content}
       {namePrompt ? (
         <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label="الاسم الكامل">

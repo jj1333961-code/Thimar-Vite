@@ -1,5 +1,6 @@
 import { useState, type CSSProperties, type FormEvent } from "react";
 import { findAccountByUsername, login, type Account } from "../lib/auth";
+import { showFloatingToast } from "../lib/floatingToast";
 import {
   beginOAuth,
   exchangeLegacySession,
@@ -10,7 +11,7 @@ import {
 import { requestPasswordReset, resetPasswordWithDevice } from "../lib/cloud";
 import { loadSettings, resolveLanguage } from "../lib/appStore";
 import { t } from "../lib/i18n";
-import { BrandMark, EyeIcon, EyeOffIcon, LockIcon, UserIcon } from "./ui";
+import { BrandMark, EyeIcon, LockIcon, UserIcon } from "./ui";
 
 export default function LoginPage({
   onLoggedIn,
@@ -65,7 +66,10 @@ export default function LoginPage({
       if (result.account) onPending(result.account);
       return;
     }
-    if (result.account) onLoggedIn(result.account);
+    if (result.account) {
+      showFloatingToast(`تم تسجيل الدخول — أهلًا ${result.account.fullName}`, "success");
+      onLoggedIn(result.account);
+    }
   }
 
   /* جهاز موثوق: السر محفوظ من تفويض سابق على هذا الجهاز نفسه. */
@@ -110,6 +114,7 @@ export default function LoginPage({
       }
       const bridged = await exchangeLegacySession();
       if (!bridged) throw new Error("SESSION_FAILED");
+      showFloatingToast(`تم تسجيل الدخول — أهلًا ${bridged.account.fullName}`, "success");
       onLoggedIn(bridged.account);
     } catch (cause) {
       setV2Message(v2Error(cause));
@@ -232,11 +237,12 @@ export default function LoginPage({
                 />
                 <button
                   type="button"
-                  className="input-action"
+                  className={`input-action${showPassword ? " is-shown" : ""}`}
                   aria-label={showPassword ? L("login.hidePassword") : L("login.showPassword")}
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => setShowPassword((prev) => !prev)}
                 >
-                  {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                  <EyeIcon />
                 </button>
               </div>
             </div>
@@ -255,7 +261,29 @@ export default function LoginPage({
             </label>
 
             {error && (
-              <div className="alert" role="alert">
+              <div
+                role="alert"
+                aria-live="assertive"
+                style={{
+                  position: "fixed",
+                  top: "calc(12px + env(safe-area-inset-top))",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  zIndex: 10000,
+                  width: "max-content",
+                  maxWidth: "calc(100vw - 32px)",
+                  padding: "12px 20px",
+                  borderRadius: 14,
+                  background: "rgba(180, 72, 60, 0.96)",
+                  color: "#fff",
+                  fontSize: 14,
+                  fontWeight: 700,
+                  lineHeight: 1.6,
+                  textAlign: "center",
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.18)",
+                  direction: "rtl",
+                }}
+              >
                 {error}
               </div>
             )}
@@ -268,6 +296,7 @@ type="submit"
               {L("login.submit")}
             </button>
           </form>
+
 
           <div
             className="login-circles"
@@ -456,12 +485,12 @@ type="submit"
             {v2Message ? <p className="muted">{v2Message}</p> : null}
 
             <p className="muted" style={{ marginTop: 10 }}>
-              الدخول مباشر بجوجل أو فيسبوك أو البريد. لا تحتاج اختيار صفة عند التسجيل؛ تُرقّى
-              حسابك إلى معلم أو ولي أمر من الإعدادات بعد موافقة المسؤول.
+              الدخول مباشر بجوجل أو فيسبوك أو البريد. حساب المعلم يُضيف طلابه من الإعدادات ← الحساب.
             </p>
           </div>
         </div>
       ) : null}
+
 
       {resetOpen ? (
         <div className="modal-backdrop" onClick={() => setResetOpen(false)}>

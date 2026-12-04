@@ -306,6 +306,35 @@ export async function createAccount(input: {
   return account;
 }
 
+/**
+ * حساب جهة تواصل (طالب/معلم) يصل من الخادم ليظهر في المحادثات على هذا الجهاز.
+ * لا كلمة مرور له: الدخول يبقى بحسابه المستقل، وهذه بطاقة مراسلة فقط.
+ */
+export function registerChatPeerAccount(input: {
+  id: string;
+  type: AccountType;
+  fullName: string;
+  username?: string;
+}): Account {
+  const accounts = loadAccounts();
+  const existing = accounts.find((account) => account.id === input.id);
+  if (existing) return existing;
+  const account: Account = {
+    id: input.id,
+    type: input.type,
+    fullName: input.fullName || (input.type === "teacher" ? "المعلم" : "طالب"),
+    username: input.username ?? "",
+    countryCode: "SA",
+    phone: "",
+    email: "",
+    createdAt: Date.now(),
+    status: "active",
+  };
+  accounts.push(account);
+  saveToLocalStorage(accounts);
+  return account;
+}
+
 export function updateAccount(id: string, patch: Partial<Account>): Account | null {
   const accounts = loadAccounts();
   const idx = accounts.findIndex((a) => a.id === id);
@@ -462,7 +491,36 @@ async function issueSessionToken(username: string, password: string, accountId?:
 }
 
 export async function login(username: string, password: string, remember = false): Promise<{ status: "ok" | "pending" | "error"; account?: Account; message?: string }> {
-  /* التحقق على الخادم (RPC) — محاولة أولًا (لا يُعطل الدخول إذا كانت الدالة غير منشورة). */
+  /* الدخول السريع: الحساب المحفوظ على هذا الجهاز يُتحقق محليًا فورًا بلا انتظار
+     الشبكة. الخادم يُجرَّب فقط إن لم يكن الحساب محفوظًا هنا أو تغيّرت كلمة المرور. */
+  const localAccount = loadAccounts().find(
+    (item) => item.username.trim().toLowerCase() === username.trim().toLowerCase(),
+  );
+  if (localAccount && (localAccount.passwordHash || localAccount.password !== undefined)) {
+    const valid = localAccount.passwordHash && localAccount.passwordSalt
+      ? await verifyPassword(password, localAccount.passwordSalt, localAccount.passwordHash)
+      : localAccount.password === password;
+    if (valid) {
+      if (localAccount.status === "pending") {
+        return { status: "pending", account: localAccount, message: "حسابك قيد المراجعة." };
+      }
+      if (localAccount.banned) return { status: "error", message: "تم حظر حسابك من قبل المسؤول." };
+      if (localAccount.status === "rejected") {
+        return { status: "error", message: "تم رفض حسابك من قبل المسؤول." };
+      }
+      if (remember) rememberThisDevice(localAccount.id);
+      else clearRememberedDevice();
+      const nativeDeviceId = (window as any)?.ThimarNative?.deviceId?.();
+      if (typeof nativeDeviceId === "string" && nativeDeviceId) {
+        void authorizeDevice(localAccount.id, password);
+      }
+      await issueSessionToken(username, password, localAccount.id);
+      announceSignedIn(localAccount);
+      return { status: "ok", account: localAccount };
+    }
+  }
+
+  /* التحقق على الخادم (RPC) — للحسابات غير المحفوظة أو كلمة المرور المعدّلة. */
   const viaRpc = await loginViaRpc(username, password);
   if (viaRpc.status === "error") return { status: "error", message: viaRpc.message };
   if (viaRpc.status === "ok") {

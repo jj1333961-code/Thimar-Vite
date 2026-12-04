@@ -6775,7 +6775,8 @@ html, body { max-width: 100%; overflow-x: hidden; }
   color: #111018;
   font-family: "Hafs", "Amiri Quran", serif;
   font-size: var(--qp-fs, 22px);
-  line-height: 1.86;
+  /* سطر أقرب: يسمح للخط بالكبر ليملأ الفراغ بين الأسطر بدل تركه فارغًا. */
+  line-height: 1.55;
   -webkit-touch-callout: none;
 }
 /* لا إطار ولا صندوق حول الصفحة أو الآيات. */
@@ -6806,7 +6807,8 @@ html, body { max-width: 100%; overflow-x: hidden; }
   text-align: justify;
   text-align-last: auto;
   text-justify: inter-word;
-  line-height: 1.86;
+  line-height: 1.55;
+  word-spacing: var(--qp-line-ws, 0);
   white-space: normal;
   overflow: visible;
 }
@@ -7668,3 +7670,244 @@ p, li, h1, h2, h3, h4, h5, h6, a, label, input, select, textarea, .page, .app-ma
   .settings-page select,
   .settings-page input { font-size: calc(14px * var(--app-font-scale, 1)); }
 }
+
+/* ================= حقل كلمة المرور مع زر إظهار/إخفاء ================= */
+.password-field {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+
+.password-field > input {
+  width: 100%;
+  padding-inline-end: 44px;
+}
+
+.password-toggle {
+  position: absolute;
+  inset-inline-end: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.password-toggle:hover,
+.password-toggle:focus-visible {
+  background: rgba(127, 127, 127, 0.16);
+  color: var(--text);
+}
+
+/* ================= حقل الهاتف مع الدولة وكود الاتصال ================= */
+.phone-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.phone-field-label {
+  font-size: calc(13px * var(--app-font-scale, 1));
+  font-weight: 600;
+  color: var(--text);
+}
+
+.phone-field-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.phone-field-row .combo {
+  flex: 1 1 190px;
+  min-width: 0;
+}
+
+.phone-dial {
+  flex: 0 0 auto;
+  font-weight: 700;
+  direction: ltr;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.phone-field-row input[inputmode="tel"] {
+  flex: 1 1 130px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+}
+
+.phone-hint {
+  font-size: calc(12px * var(--app-font-scale, 1));
+  color: var(--muted);
+}
+
+.phone-error {
+  font-size: calc(12px * var(--app-font-scale, 1));
+  color: #b42318;
+  font-weight: 600;
+}
+
+@media (max-width: 520px) {
+  .phone-field-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    width: 100%;
+  }
+
+  .phone-field-row .combo,
+  .phone-field-row input[inputmode="tel"] {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+}
+
+/* حساب: أقسام قابلة للفتح بسهم */
+.account-disclosure > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;font-weight:700;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--card);color:var(--text)}
+.account-disclosure > summary::-webkit-details-marker{display:none}
+.account-disclosure[open] > summary{border-color:var(--primary);color:var(--primary)}
+.account-disclosure-arrow{font-size:14px;line-height:1;transition:transform .2s ease}
+.account-disclosure[open] .account-disclosure-arrow{transform:rotate(180deg)}
+
+/* عين كلمة المرور: ثابتة، يُضاف عليها خط عند الإظهار */
+.password-toggle.is-shown,
+.input-action.is-shown {
+  color: var(--text);
+}
+.password-toggle.is-shown::after,
+.input-action.is-shown::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 50%;
+  width: 18px;
+  height: 1.5px;
+  background: currentColor;
+  transform: translate(-50%, -50%) rotate(-45deg);
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+/* الكلمة التي ينطقها القارئ الآن أثناء التلاوة في صفحات المصحف.
+   لا حشو ولا حدود ولا حجم: التحديد لا يغيّر مقاس الآية ولا ترتيبها ولا شكلها. */
+.mushaf-recited-word {
+  background: rgba(47, 92, 74, 0.2);
+  border-radius: 3px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  box-shadow: 0 0 0 1px rgba(47, 92, 74, 0.28);
+  transition: background 60ms linear;
+}
+
+/* صفحة التحديث العائمة: تُسحب للأسفل لإغلاقها. */
+.update-floating-sheet {
+  position: relative;
+  touch-action: pan-x;
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+}
+
+/* ===== شريط سفلي زجاجي ثابت، وتحفيز الأسئلة، وهوية صفحة الحفظ ===== */
+.bottom-nav {
+  background: color-mix(in srgb, var(--card) 68%, transparent) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  backdrop-filter: blur(20px) saturate(170%);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent) !important;
+  box-shadow: 0 10px 30px rgba(28, 20, 6, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+[data-theme="dark"] .bottom-nav {
+  background: color-mix(in srgb, #14120f 66%, transparent) !important;
+  border-color: rgba(212, 160, 23, 0.38) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+/* الشريط لا يتحرك من مكانه مطلقًا عند التنقل أو الضغط. */
+.bottom-nav .nav-item,
+.bottom-nav .nav-item.active,
+.bottom-nav .nav-item .nav-icon,
+.bottom-nav .nav-item.active .nav-icon,
+.bottom-nav .nav-item:active .nav-icon {
+  transform: none !important;
+  translate: none !important;
+}
+.bottom-nav .nav-item { transition: color 0.18s ease, background-color 0.18s ease; }
+
+/* تحفيز الذكاء الاصطناعي فوق كل سؤال */
+.ai-cheer {
+  display: flex; align-items: center; gap: 6px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 13px; font-weight: 700;
+  color: #0f5f4e;
+  background: linear-gradient(100deg, rgba(15, 95, 78, 0.10), rgba(212, 160, 23, 0.14));
+  border: 1px solid rgba(15, 95, 78, 0.15);
+}
+[data-theme="dark"] .ai-cheer {
+  color: #f5d98b;
+  background: linear-gradient(100deg, rgba(15, 95, 78, 0.35), rgba(212, 160, 23, 0.18));
+  border-color: rgba(212, 160, 23, 0.25);
+}
+.result-missing {
+  margin: 10px auto 0; max-width: 560px; padding: 10px 14px; border-radius: 14px;
+  font-size: 13px; line-height: 1.8;
+  background: rgba(220, 38, 38, 0.08); color: var(--text);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+}
+
+/* ===== صفحة الحفظ: هوية ثمار ===== */
+.mem-home { gap: 16px; }
+.mem-header {
+  text-align: right;
+  padding: 18px 18px 16px;
+  border-radius: 22px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 88% 12%, rgba(250, 204, 21, 0.30), transparent 42%),
+    linear-gradient(135deg, #0b4a3c 0%, #0f766e 55%, #14806f 100%);
+  box-shadow: 0 16px 34px rgba(11, 74, 60, 0.28);
+}
+.mem-header .page-title { margin: 0; color: #fff; font-size: clamp(22px, 6vw, 28px); }
+.mem-header .page-subtitle { margin: 6px 0 0; color: rgba(255, 255, 255, 0.86); font-size: 13px; }
+.mem-tiles { gap: 12px; }
+.mem-tile {
+  align-items: flex-start; text-align: right; gap: 6px;
+  padding: 16px 14px 18px; border-radius: 20px;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
+  background: linear-gradient(165deg, #ffffff 0%, #f6f1e4 100%);
+  box-shadow: 0 10px 24px rgba(31, 41, 36, 0.08);
+}
+[data-theme="dark"] .mem-tile { background: linear-gradient(165deg, #1b211e 0%, #151a17 100%); }
+.mem-tile:hover { transform: translateY(-3px); box-shadow: 0 16px 30px rgba(15, 95, 78, 0.18); border-color: var(--primary); }
+.mem-tile-icon {
+  width: 46px; height: 46px; border-radius: 14px;
+  background: linear-gradient(150deg, #0f766e, #0b4a3c);
+  color: #fff; box-shadow: 0 8px 18px rgba(15, 118, 110, 0.28);
+}
+.mem-tile:nth-child(2) .mem-tile-icon { background: linear-gradient(150deg, #b07d1a, #8a5a05); box-shadow: 0 8px 18px rgba(176, 125, 26, 0.3); }
+.mem-tile:nth-child(3) .mem-tile-icon { background: linear-gradient(150deg, #7c3aed, #4c1d95); box-shadow: 0 8px 18px rgba(124, 58, 237, 0.28); }
+.mem-tile strong { font-size: 15.5px; color: var(--text); }
+.mem-tile span { color: var(--muted); text-align: right; }
+.mem-plans {
+  padding: 14px; border-radius: 20px;
+  background: var(--card); border: 1px solid var(--border);
+  box-shadow: 0 8px 22px rgba(31, 41, 36, 0.06);
+}
+.mem-plan-row { border-radius: 14px; background: color-mix(in srgb, var(--primary) 5%, var(--card)); }
+.mem-plan-progress { height: 8px; background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.mem-plan-progress i { background: linear-gradient(90deg, #0f766e, #facc15); border-radius: 999px; }
