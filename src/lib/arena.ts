@@ -11,7 +11,7 @@ import { tuhfaSections } from "../data/tuhfa";
 import { ISLAMIC_BANK } from "./challenges";
 import { surahsForJuzs, juzOfSurah, surahAyahCounts, juzStarts } from "../data/juzSurahs";
 
-export type ArenaCategory = "quran" | "tuhfa" | "islamic";
+export type ArenaCategory = "quran" | "tuhfa" | "islamic" | "mutashabihat" | "tajweed" | "rulings" | "vocabulary" | "surahjuz";
 export type ArenaDifficulty = "beginner" | "easy" | "intermediate" | "advanced" | "expert";
 export type ArenaQuestionType = "mcq" | "truefalse" | "complete" | "order" | "rule" | "challenge";
 
@@ -106,6 +106,11 @@ export const ARENA_CATEGORIES: Array<{ id: ArenaCategory; title: string; short: 
   { id: "quran", title: "القرآن الكريم", short: "قرآن", icon: "book" },
   { id: "tuhfa", title: "تحفة الأطفال", short: "تحفة", icon: "file" },
   { id: "islamic", title: "المعلومات الإسلامية", short: "إسلاميات", icon: "globe" },
+  { id: "mutashabihat", title: "المتشابهات", short: "متشابهات", icon: "book" },
+  { id: "tajweed", title: "التجويد", short: "تجويد", icon: "book" },
+  { id: "rulings", title: "الأحكام القرآنية", short: "أحكام", icon: "book" },
+  { id: "vocabulary", title: "مفردات القرآن", short: "مفردات", icon: "book" },
+  { id: "surahjuz", title: "السور والأجزاء", short: "سور/أجزاء", icon: "book" },
 ];
 
 export const ARENA_DIFFICULTY: Array<{ id: ArenaDifficulty; title: string; hint: string }> = [
@@ -399,27 +404,71 @@ function surahFactSeeds(): Seed[] {
     const diff = (Math.ceil(n / 23) as 1 | 2 | 3 | 4 | 5) || 1;
     // name from number
     const nameOpts = shuffle(unique([name, ...shuffle(names.filter((x) => x !== name)).slice(0, 3)]));
-    seeds.push({ category: "quran", difficulty: diff, type: "mcq", prompt: `ما اسم السورة رقم ${n}؟`, options: nameOpts, answer: name, explanation: `السورة رقم ${n} هي ${name}.`, reference: "المصحف الشريف — ترتيب السور." });
+    seeds.push({ category: "surahjuz", difficulty: diff, type: "mcq", prompt: `ما اسم السورة رقم ${n}؟`, options: nameOpts, answer: name, explanation: `السورة رقم ${n} هي ${name}.`, reference: "المصحف الشريف — ترتيب السور." });
     // number from name
     const numOpts = shuffle(unique([n, ...shuffle(nums.filter((x) => x !== n)).slice(0, 3)]));
-    seeds.push({ category: "quran", difficulty: diff, type: "mcq", prompt: `ما رقم سورة ${name}؟`, options: numOpts.map(String), answer: String(n), explanation: `${name} هي السورة رقم ${n}.`, reference: "المصحف الشريف — ترتيب السور." });
+    seeds.push({ category: "surahjuz", difficulty: diff, type: "mcq", prompt: `ما رقم سورة ${name}؟`, options: numOpts.map(String), answer: String(n), explanation: `${name} هي السورة رقم ${n}.`, reference: "المصحف الشريف — ترتيب السور." });
     // ayah count
     if (count > 0) {
       const countOpts = shuffle(unique([count, ...shuffle(counts.filter((x) => x !== count && x > 0)).slice(0, 3)]));
-      seeds.push({ category: "quran", difficulty: diff, type: "mcq", prompt: `كم آية في سورة ${name}؟`, options: countOpts.map(String), answer: String(count), explanation: `سورة ${name} ${count} آية.`, reference: "المصحف الشريف — عدد الآيات." });
+      seeds.push({ category: "surahjuz", difficulty: diff, type: "mcq", prompt: `كم آية في سورة ${name}؟`, options: countOpts.map(String), answer: String(count), explanation: `سورة ${name} ${count} آية.`, reference: "المصحف الشريف — عدد الآيات." });
     }
     // juz
     const juzOpts = shuffle(unique([juz, ...shuffle(juzs.filter((x) => x !== juz)).slice(0, 3)]));
-    seeds.push({ category: "quran", difficulty: diff, type: "mcq", prompt: `في أي جزء تقع سورة ${name}؟`, options: juzOpts.map(String), answer: String(juz), explanation: `سورة ${name} في الجزء ${juz}.`, reference: "المصحف الشريف — الأجزاء." });
+    seeds.push({ category: "surahjuz", difficulty: diff, type: "mcq", prompt: `في أي جزء تقع سورة ${name}؟`, options: juzOpts.map(String), answer: String(juz), explanation: `سورة ${name} في الجزء ${juz}.`, reference: "المصحف الشريف — الأجزاء." });
   }
   /* حقائق عن الأجزاء */
   for (let j = 1; j <= 30; j += 1) {
     const start = juzStarts.find((x) => x.juz === j);
     if (!start) continue;
     const sName = surahName(start.surah);
-    seeds.push({ category: "quran", difficulty: 2, type: "mcq", prompt: `أي سورة يبدأ بها الجزء ${j}؟`, options: shuffle(unique([sName, ...shuffle(names.filter((x) => x !== sName)).slice(0, 3)])), answer: sName, explanation: `الجزء ${j} يبدأ بسورة ${sName} (آية ${start.ayah}).`, reference: "المصحف الشريف — الأجزاء." });
+    seeds.push({ category: "surahjuz", difficulty: 2, type: "mcq", prompt: `أي سورة يبدأ بها الجزء ${j}؟`, options: shuffle(unique([sName, ...shuffle(names.filter((x) => x !== sName)).slice(0, 3)])), answer: sName, explanation: `الجزء ${j} يبدأ بسورة ${sName} (آية ${start.ayah}).`, reference: "المصحف الشريف — الأجزاء." });
   }
   return seeds;
+}
+
+function mutashabihatSeeds(): Seed[] {
+  return [
+    { category: "mutashabihat", difficulty: 2, type: "mcq", prompt: "أي سورة contains «لَا إِلَهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ»؟", options: ["الأنبياء", "القصص", "يونس", "النمل"], answer: "الأنبياء", explanation: "دعاء يونس في الأنبياء (٨٧).", reference: "القرآن: الأنبياء ٨٧." },
+    { category: "mutashabihat", difficulty: 3, type: "mcq", prompt: "أي سورة contains «إِنَّ مَعَ الْعُسْرِ يُسْرًا»؟", options: ["الشرح", "الضحى", "الليل", "الفلق"], answer: "الشرح", explanation: "الشرح ٥-٦.", reference: "القرآن: الشرح ٥." },
+    { category: "mutashabihat", difficulty: 3, type: "mcq", prompt: "أي سورة contains «وَالضُّحَىٰ»؟", options: ["الضحى", "الليل", "الشرح", "العلق"], answer: "الضحى", explanation: "الضحى ١.", reference: "القرآن: الضحى ١." },
+    { category: "mutashabihat", difficulty: 4, type: "mcq", prompt: "أي سورة contains «فَأَيْنَ تَذْهَبُونَ»؟", options: ["التكوير", "الانفطار", "الانشقاق", "البروج"], answer: "التكوير", explanation: "التكوير ٢٦.", reference: "القرآن: التكوير ٢٦." },
+    { category: "mutashabihat", difficulty: 4, type: "mcq", prompt: "أي سورة contains «إِذَا السَّمَاءُ انشَقَّتْ»؟", options: ["الانشقاق", "الانفطار", "التكوير", "الزلزلة"], answer: "الانشقاق", explanation: "الانشقاق ١.", reference: "القرآن: الانشقاق ١." },
+    { category: "mutashabihat", difficulty: 5, type: "mcq", prompt: "أي سورة contains «إِذَا وَقَعَتِ الْوَاقِعَةُ»؟", options: ["الواقعة", "القمر", "الرحمن", "الحديد"], answer: "الواقعة", explanation: "الواقعة ١.", reference: "القرآن: الواقعة ١." },
+    { category: "mutashabihat", difficulty: 2, type: "truefalse", prompt: "سورة «قُلْ هُوَ اللَّهُ أَحَدٌ» تُسمّى الإخلاص.", options: ["صح", "خطأ"], answer: "صح", explanation: "الإخلاص.", reference: "القرآن: الإخلاص." },
+    { category: "mutashabihat", difficulty: 3, type: "mcq", prompt: "أي سورة contains «إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ»؟", options: ["القدر", "الدخان", "البقرة", "الإسراء"], answer: "القدر", explanation: "القدر ١.", reference: "القرآن: القدر ١." },
+  ];
+}
+
+function tajweedSeeds(): Seed[] {
+  return [
+    { category: "tajweed", difficulty: 1, type: "mcq", prompt: "ما حكم النون الساكنة قبل باء (ب)؟", options: ["إقلاب", "إدغام", "إظهار", "إخفاء"], answer: "إقلاب", explanation: "النون الساكنة/التنوين قبل باء يُقلّب ميمًا.", reference: "تحفة الأطفال — الإقلاب." },
+    { category: "tajweed", difficulty: 1, type: "mcq", prompt: "ما حكم النون الساكنة قبل ياء (ي)؟", options: ["إظهار", "إدغام", "إخفاء", "إقلاب"], answer: "إظهار", explanation: "قبل حروف الحلق (ء ه ع ح غ خ) إظهار.", reference: "تحفة الأطفال — الإظهار." },
+    { category: "tajweed", difficulty: 2, type: "mcq", prompt: "ما حكم الميم الساكنة قبل باء (ب)؟", options: ["إقلاب (شفوي)", "إدغام", "إظهار", "إخفاء"], answer: "إقلاب (شفوي)", explanation: "الميم الساكنة before باء: إقلاب شفوي.", reference: "تحفة الأطفال — ميم ساكنة." },
+    { category: "tajweed", difficulty: 2, type: "mcq", prompt: "ما هو القلقلة؟", options: ["اضطراب صوت عند سكون قطب جد", "مطالة صوت", "غلظة", "رقة"], answer: "اضطراب صوت عند سكون قطب جد", explanation: "القلقلة في حروف قطب جد.", reference: "تحفة الأطفال — القلقلة." },
+    { category: "tajweed", difficulty: 3, type: "mcq", prompt: "ما هي حروف المد (الأحرف المدية)؟", options: ["أ و ي", "ء ه ع ح غ خ", "ق ط ب ج د", "م ن و ي"], answer: "أ و ي", explanation: "حروف المد: الألف والواو والياء.", reference: "تحفة الأطفال — المد." },
+    { category: "tajweed", difficulty: 3, type: "mcq", prompt: "ما هو الغنة؟", options: ["صوت nasal في النون والميم", "تشديد", "تفخيم", "ترقيق"], answer: "صوت nasal في النون والميم", explanation: "الغنة في النون والميم مشدّدتين أو ساكنتين.", reference: "تحفة الأطفال — الغنة." },
+    { category: "tajweed", difficulty: 4, type: "mcq", prompt: "ما حكم النون الساكنة قبل جيم (ج)؟", options: ["إدغام ( بغنة )", "إخفاء", "إظهار", "إقلاب"], answer: "إدغام ( بغنة )", explanation: "قبل يرملون: إدغام بغنّة.", reference: "تحفة الأطفال — الإدغام." },
+    { category: "tajweed", difficulty: 5, type: "mcq", prompt: "ما الفرق بين المد العارض للسكون والمد Lazim?", options: ["العارض للسكون occurs before a sukun at word end; Lazim is permanent", "لا فرق", "العارض أطول", "Lazim أقصر"], answer: "العارض للسكون occurs before a sukun at word end; Lazim is permanent", explanation: "المد العارض للسكون عند وقف، والمد لازم دائم.", reference: "تحفة الأطفال — المدود." },
+  ];
+}
+
+function rulingsSeeds(): Seed[] {
+  return [
+    { category: "rulings", difficulty: 2, type: "mcq", prompt: "ما حكم قراءة الفاتحة في الصلاة؟", options: ["واجبة في كل ركعة", "سنة", "مكروهة", "مباحة"], answer: "واجبة في كل ركعة", explanation: "قراءة الفاتحة واجبة في كل ركعة.", reference: "البخاري — لا صلاة لمن لم يقرأ بفاتحة الكتاب." },
+    { category: "rulings", difficulty: 3, type: "mcq", prompt: "متى تجب سجدة التلاوة؟", options: ["عند قراءة/سماع آية سجدة", "في كل صلاة", "عند الوضوء", "عند النوم"], answer: "عند قراءة/سماع آية سجدة", explanation: "سجدة التلاوة عند آيات السجود.", reference: "علوم القرآن — سجدات التلاوة." },
+    { category: "rulings", difficulty: 3, type: "truefalse", prompt: "سجود التلاوة واجب على القارئ والمستمع.", options: ["صح", "خطأ"], answer: "صح", explanation: "السجود واجب على القارئ والمستمع (عند جمهور).", reference: "فقه worship." },
+    { category: "rulings", difficulty: 4, type: "mcq", prompt: "كم سجدة تلاوة في القرآن؟", options: ["١٠", "١٤", "١٥", "١٢"], answer: "١٤", explanation: "١٤ سجدة تلاوة.", reference: "علوم القرآن." },
+  ];
+}
+
+function vocabularySeeds(): Seed[] {
+  return [
+    { category: "vocabulary", difficulty: 2, type: "mcq", prompt: "ما معنى «الرَّحْمَنِ»؟", options: ["ذو الرحمة العامة", "الغفور", "العلیم", "الخالق"], answer: "ذو الرحمة العامة", explanation: "الرحمن: ذو الرحمة الواسعة.", reference: "القرآن: الفاتحة ٣." },
+    { category: "vocabulary", difficulty: 2, type: "mcq", prompt: "ما معنى «الرَّحِيمِ»؟", options: ["الراحم بعباده المؤمنين", "الخالق", "الرزاق", "السميع"], answer: "الراحم بعباده المؤمنين", explanation: "الرحيم: رحمة خاصة بالمؤمنين.", reference: "القرآن: الفاتحة ٣." },
+    { category: "vocabulary", difficulty: 3, type: "mcq", prompt: "ما معنى «الْعَالَمِينَ»؟", options: ["الخلق أجمعين", "الملائكة", "الأنبياء", "الجن"], answer: "الخلق أجمعين", explanation: "العالمين: جميع الخلق.", reference: "القرآن: الفاتحة ٢." },
+    { category: "vocabulary", difficulty: 3, type: "mcq", prompt: "ما معنى «مَالِكِ يَوْمِ الدِّينِ»؟", options: ["مالك يوم الجزاء", "خالق يوم القيامة", "رازق يوم القيامة", "حكم يوم القيامة"], answer: "مالك يوم الجزاء", explanation: "مالك يوم الدين: يوم الحساب.", reference: "القرآن: الفاتحة ٤." },
+  ];
 }
 
 function tuhfaSeeds(): Seed[] {
@@ -568,10 +617,14 @@ export async function buildArenaQuestions(configInput: Partial<ArenaConfig>, cou
   if (categories.includes("quran")) {
     const allowed = surahsInScope(config.quranScope);
     bank.push(...(await quranSeeds(allowed)));
-    bank.push(...surahFactSeeds());
   }
   if (categories.includes("tuhfa")) bank.push(...tuhfaSeeds());
   if (categories.includes("islamic")) bank.push(...islamicSeeds());
+  if (categories.includes("mutashabihat")) bank.push(...mutashabihatSeeds());
+  if (categories.includes("tajweed")) bank.push(...tajweedSeeds());
+  if (categories.includes("rulings")) bank.push(...rulingsSeeds());
+  if (categories.includes("vocabulary")) bank.push(...vocabularySeeds());
+  if (categories.includes("surahjuz")) bank.push(...surahFactSeeds());
 
   // تتبّع الأسئلة المُشاهدة مسبقًا (unseen-first).
   const seenKeys = playerId ? loadSeenQuestionKeys(playerId) : new Set<string>();

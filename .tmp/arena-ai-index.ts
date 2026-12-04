@@ -13,7 +13,7 @@ const AI_BASE = Deno.env.get("GEMINI_BASE_URL") || Deno.env.get("AI_BASE_URL") |
 const supabase = createClient(SUPABASE_URL, SERVICE_ROLE);
 
 const DIFFS = new Set([1, 2, 3, 4, 5]);
-const CATS = new Set(["quran", "tuhfa", "islamic"]);
+const CATS = new Set(["quran", "tuhfa", "islamic", "mutashabihat", "tajweed", "rulings", "vocabulary", "surahjuz"]);
 const QTYPES = new Set(["mcq", "truefalse", "complete", "order", "rule", "challenge"]);
 const SOURCES = new Set(["quran", "tuhfa", "islamic", "generated", "curated"]);
 
