@@ -9,7 +9,7 @@ import { loadHafsSurah } from "./mushafText";
 import { surahs } from "../data/surahs";
 import { tuhfaSections } from "../data/tuhfa";
 import { ISLAMIC_BANK } from "./challenges";
-import { surahsForJuzs } from "../data/juzSurahs";
+import { surahsForJuzs, juzOfSurah, surahAyahCounts, juzStarts } from "../data/juzSurahs";
 
 export type ArenaCategory = "quran" | "tuhfa" | "islamic";
 export type ArenaDifficulty = "beginner" | "easy" | "intermediate" | "advanced" | "expert";
@@ -385,6 +385,43 @@ async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
   return seeds;
 }
 
+function surahFactSeeds(): Seed[] {
+  const seeds: Seed[] = [];
+  const names = surahs.map((s) => s.name);
+  const nums = surahs.map((s) => s.n);
+  const counts = surahAyahCounts;
+  const juzs = Array.from({ length: 30 }, (_, i) => i + 1);
+  for (const s of surahs) {
+    const n = s.n;
+    const name = s.name;
+    const count = counts[n - 1] ?? 0;
+    const juz = juzOfSurah(n);
+    const diff = (Math.ceil(n / 23) as 1 | 2 | 3 | 4 | 5) || 1;
+    // name from number
+    const nameOpts = shuffle(unique([name, ...shuffle(names.filter((x) => x !== name)).slice(0, 3)]));
+    seeds.push({ category: "quran", difficulty: diff, type: "mcq", prompt: `ما اسم السورة رقم ${n}؟`, options: nameOpts, answer: name, explanation: `السورة رقم ${n} هي ${name}.`, reference: "المصحف الشريف — ترتيب السور." });
+    // number from name
+    const numOpts = shuffle(unique([n, ...shuffle(nums.filter((x) => x !== n)).slice(0, 3)]));
+    seeds.push({ category: "quran", difficulty: diff, type: "mcq", prompt: `ما رقم سورة ${name}؟`, options: numOpts.map(String), answer: String(n), explanation: `${name} هي السورة رقم ${n}.`, reference: "المصحف الشريف — ترتيب السور." });
+    // ayah count
+    if (count > 0) {
+      const countOpts = shuffle(unique([count, ...shuffle(counts.filter((x) => x !== count && x > 0)).slice(0, 3)]));
+      seeds.push({ category: "quran", difficulty: diff, type: "mcq", prompt: `كم آية في سورة ${name}؟`, options: countOpts.map(String), answer: String(count), explanation: `سورة ${name} ${count} آية.`, reference: "المصحف الشريف — عدد الآيات." });
+    }
+    // juz
+    const juzOpts = shuffle(unique([juz, ...shuffle(juzs.filter((x) => x !== juz)).slice(0, 3)]));
+    seeds.push({ category: "quran", difficulty: diff, type: "mcq", prompt: `في أي جزء تقع سورة ${name}؟`, options: juzOpts.map(String), answer: String(juz), explanation: `سورة ${name} في الجزء ${juz}.`, reference: "المصحف الشريف — الأجزاء." });
+  }
+  /* حقائق عن الأجزاء */
+  for (let j = 1; j <= 30; j += 1) {
+    const start = juzStarts.find((x) => x.juz === j);
+    if (!start) continue;
+    const sName = surahName(start.surah);
+    seeds.push({ category: "quran", difficulty: 2, type: "mcq", prompt: `أي سورة يبدأ بها الجزء ${j}؟`, options: shuffle(unique([sName, ...shuffle(names.filter((x) => x !== sName)).slice(0, 3)])), answer: sName, explanation: `الجزء ${j} يبدأ بسورة ${sName} (آية ${start.ayah}).`, reference: "المصحف الشريف — الأجزاء." });
+  }
+  return seeds;
+}
+
 function tuhfaSeeds(): Seed[] {
   const all = tuhfaSections.flatMap((section) =>
     section.verses.map((verse) => ({ ...verse, section: section.title })),
@@ -531,6 +568,7 @@ export async function buildArenaQuestions(configInput: Partial<ArenaConfig>, cou
   if (categories.includes("quran")) {
     const allowed = surahsInScope(config.quranScope);
     bank.push(...(await quranSeeds(allowed)));
+    bank.push(...surahFactSeeds());
   }
   if (categories.includes("tuhfa")) bank.push(...tuhfaSeeds());
   if (categories.includes("islamic")) bank.push(...islamicSeeds());
