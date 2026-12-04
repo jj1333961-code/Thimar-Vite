@@ -236,6 +236,60 @@ function ConfigEditor({
         </div>
       </div>
 
+      {value.categories.includes("quran") && (
+        <div className="arena-field">
+          <span className="arena-field-label">نطاق القرآن</span>
+          <select
+            className="arena-select"
+            value={value.quranScope?.kind ?? "all"}
+            onChange={(e) => {
+              const kind = e.target.value as "all" | "surah" | "juz" | "range";
+              if (kind === "all") onChange({ ...value, quranScope: { kind: "all" } });
+              else if (kind === "surah") onChange({ ...value, quranScope: { kind: "surah", surahs: [1] } });
+              else if (kind === "juz") onChange({ ...value, quranScope: { kind: "juz", juzs: [1] } });
+              else onChange({ ...value, quranScope: { kind: "range", fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 } });
+            }}
+          >
+            <option value="all">القرآن كاملاً</option>
+            <option value="surah">سورة محددة</option>
+            <option value="juz">جزء محدد</option>
+            <option value="range">نطاق مخصص (سورة/آية)</option>
+          </select>
+          {value.quranScope?.kind === "surah" && (
+            <input
+              type="text"
+              className="arena-input"
+              placeholder="أرقام السور (مفصولة بفواصل)"
+              value={(value.quranScope.surahs ?? []).join(",")}
+              onChange={(e) => {
+                const surahs = e.target.value.split(",").map((x) => Number(x.trim())).filter((n) => n >= 1 && n <= 114);
+                onChange({ ...value, quranScope: { kind: "surah", surahs: surahs.length ? surahs : [1] } });
+              }}
+            />
+          )}
+          {value.quranScope?.kind === "juz" && (
+            <input
+              type="text"
+              className="arena-input"
+              placeholder="أرقام الأجزاء (1-30، مفصولة بفواصل)"
+              value={(value.quranScope.juzs ?? []).join(",")}
+              onChange={(e) => {
+                const juzs = e.target.value.split(",").map((x) => Number(x.trim())).filter((n) => n >= 1 && n <= 30);
+                onChange({ ...value, quranScope: { kind: "juz", juzs: juzs.length ? juzs : [1] } });
+              }}
+            />
+          )}
+          {value.quranScope?.kind === "range" && (
+            <div className="arena-scope-range">
+              <input type="number" min={1} max={114} value={value.quranScope.kind === "range" ? value.quranScope.fromSurah : 1} onChange={(e) => { const s = value.quranScope?.kind === "range" ? value.quranScope : { kind: "range" as const, fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 }; onChange({ ...value, quranScope: { ...s, fromSurah: Number(e.target.value) || 1 } }); } } placeholder="سورة البداية" />
+              <input type="number" min={1} value={value.quranScope.kind === "range" ? value.quranScope.fromAyah : 1} onChange={(e) => { const s = value.quranScope?.kind === "range" ? value.quranScope : { kind: "range" as const, fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 }; onChange({ ...value, quranScope: { ...s, fromAyah: Number(e.target.value) || 1 } }); } } placeholder="آية البداية" />
+              <input type="number" min={1} max={114} value={value.quranScope.kind === "range" ? value.quranScope.toSurah : 1} onChange={(e) => { const s = value.quranScope?.kind === "range" ? value.quranScope : { kind: "range" as const, fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 }; onChange({ ...value, quranScope: { ...s, toSurah: Number(e.target.value) || 1 } }); } } placeholder="سورة النهاية" />
+              <input type="number" min={1} value={value.quranScope.kind === "range" ? value.quranScope.toAyah : 1} onChange={(e) => { const s = value.quranScope?.kind === "range" ? value.quranScope : { kind: "range" as const, fromSurah: 1, fromAyah: 1, toSurah: 1, toAyah: 7 }; onChange({ ...value, quranScope: { ...s, toAyah: Number(e.target.value) || 1 } }); } } placeholder="آية النهاية" />
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="arena-field">
         <span className="arena-field-label">الصعوبة</span>
         <div className="arena-segments">
@@ -865,8 +919,20 @@ export default function ChallengeArena({ account }: { account: Account }) {
       const code = reason instanceof Error ? (reason as any).code : undefined;
       if (guestMode && (code === "UNAUTHENTICATED" || String(reason).includes("UNAUTHENTICATED"))) {
         try {
-          const recovered = await ensureArenaGuest(identityName || guest?.name || displayName, identityAvatar || guest?.avatar || "star", null, true);
+          // أولاً: حاول استرجاع هوية ضيف سارية (بدون إنشاء جديدة)؛
+          // أنشئ هوية جديدة فقط إذا كانت القديمة منتهية/غير قابلة للاسترجاع.
+          let recovered: ArenaGuestProfile | null = restoreArenaGuest();
+          if (!recovered) {
+            const fallbackName = (guest?.name || identityName || displayName || "ضيف").trim().slice(0, 24);
+            const safeName = fallbackName.length >= 2 ? fallbackName : "ضيف";
+            recovered = await ensureArenaGuest(safeName, identityAvatar || guest?.avatar || "star", guest, false);
+          }
+          if (!recovered) {
+            const safeName = "ضيف";
+            recovered = await ensureArenaGuest(safeName, identityAvatar || guest?.avatar || "star", null, true);
+          }
           setGuest(recovered);
+          saveArenaGuest(recovered);
           const retryToken = recovered.token;
           onlineTokenRef.current = retryToken;
           const next = await arenaApi("create", { mode, name: recovered.name, avatar: recovered.avatar, config, useBank: true }, retryToken);
