@@ -1,10 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { AmbientScene, HeroScene, TrophyScene } from "./scenes";
 import { qualityFor, type QualityTier } from "../../lib/three/capability";
 
 type SceneKind = "hero" | "ambient" | "trophy";
+
+/**
+ * مضخة إطارات محدودة المعدل: الخلفية الزخرفية لا تحتاج 60 إطارًا،
+ * وتخفيضها يوفّر المعالج والبطارية على أجهزة أندرويد المتوسطة.
+ */
+function FramePump({ fps }: { fps: number }) {
+  const invalidate = useThree((state) => state.invalidate);
+  useEffect(() => {
+    if (fps <= 0) return;
+    const timer = window.setInterval(() => invalidate(), Math.round(1000 / fps));
+    return () => window.clearInterval(timer);
+  }, [fps, invalidate]);
+  return null;
+}
 
 /**
  * مضيف WebGL: يُحمَّل كسولًا في حزمة منفصلة حتى لا يدفع ثمن three.js
@@ -32,6 +46,9 @@ export default function SceneHost({
   }, []);
 
   const quality = useMemo(() => qualityFor(tier), [tier]);
+  /* الخلفية المحيطة زخرفية: 20 إطارًا/ث، وإطار واحد ساكن على الأجهزة الضعيفة. */
+  const passive = kind === "ambient" || (kind === "hero" && tier === "low");
+  const pumpFps = kind === "ambient" ? (tier === "low" ? 0 : 20) : 30;
   const camera = useMemo(() => {
     if (kind === "ambient") {
       return { position: [0, 0.4, 6.2] as [number, number, number], fov: 46 };
@@ -45,7 +62,7 @@ export default function SceneHost({
   return (
     <Canvas
       dpr={quality.dpr}
-      frameloop={!visible ? "never" : reduced ? "demand" : "always"}
+      frameloop={!visible || reduced || passive ? "demand" : "always"}
       camera={camera}
       gl={{
         alpha: true,
@@ -65,6 +82,7 @@ export default function SceneHost({
         else cam.lookAt(0, 0.7, 0);
       }}
     >
+      {passive && !reduced ? <FramePump fps={pumpFps} /> : null}
       {kind === "ambient" ? <AmbientScene tier={tier} reduced={reduced} /> : null}
       {kind === "hero" ? <HeroScene tier={tier} reduced={reduced} /> : null}
       {kind === "trophy" ? (
