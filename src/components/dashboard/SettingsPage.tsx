@@ -817,6 +817,13 @@ export default function SettingsPage({
             </select>
           </label>
           <label>
+            <span>صوت الاحتفال</span>
+            <select value={settings.celebrationSound ? "yes" : "no"} onChange={(event) => update("celebrationSound", event.target.value === "yes")}>
+              <option value="yes">مفعّل — عند الفوز والتقدم</option>
+              <option value="no">مكتوم</option>
+            </select>
+          </label>
+          <label>
             <span>تقليل الحركة</span>
             <select value={settings.reduceMotion ? "yes" : "no"} onChange={(event) => update("reduceMotion", event.target.value === "yes")}>
               <option value="no">لا</option>

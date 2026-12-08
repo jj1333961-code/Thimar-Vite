@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import AppShell from "./dashboard/AppShell";
 const HomePage = lazy(() => import("./dashboard/HomePage"));
 const MessagesPage = lazy(() => import("./dashboard/MessagesPage"));
@@ -174,51 +175,18 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
 
 
   const L = resolveLanguage(languagePref);
-  const nav = useMemo(() => {
-    if (account.type === "admin") {
-      return [
-        { id: "home", label: t(L, "nav.home"), icon: "home" as const },
-        { id: "messages", label: t(L, "nav.messages"), icon: "chat" as const },
-                { id: "path", label: t(L, "nav.path"), icon: "book" as const },
-        { id: "challenge", label: t(L, "nav.challenge"), icon: "chart" as const },
-        { id: "settings", label: t(L, "nav.settings"), icon: "settings" as const },
-
-      ];
-    }
-    if (account.type === "teacher") {
-      return [
-        { id: "home", label: t(L, "nav.home"), icon: "home" as const },
-        { id: "messages", label: t(L, "nav.messages"), icon: "chat" as const },
-        { id: "homework", label: t(L, "nav.homework"), icon: "clipboard" as const },
-        { id: "path", label: t(L, "nav.path"), icon: "book" as const },
-        { id: "reports", label: t(L, "nav.reports"), icon: "chart" as const },
-        { id: "challenge", label: t(L, "nav.challenge"), icon: "chart" as const },
-        { id: "settings", label: t(L, "nav.settings"), icon: "settings" as const },
-      ];
-    }
-    if (account.type === "guardian") {
-      return [
-        { id: "home", label: t(L, "nav.home"), icon: "home" as const },
-        { id: "messages", label: t(L, "nav.messages"), icon: "chat" as const },
-        { id: "children", label: t(L, "nav.children"), icon: "users" as const },
-        { id: "homework", label: t(L, "nav.homework"), icon: "clipboard" as const },
-        { id: "path", label: t(L, "nav.path"), icon: "book" as const },
-        { id: "challenge", label: t(L, "nav.challenge"), icon: "chart" as const },
-        { id: "settings", label: t(L, "nav.settings"), icon: "settings" as const },
-      ];
-    }
-    return [
+  /* الوجه الموحّد للضيف: تنقل واحد بلا أدوار مسؤول/معلم/ولي أمر. */
+  const nav = useMemo(
+    () => [
       { id: "home", label: t(L, "nav.home"), icon: "home" as const },
       { id: "messages", label: t(L, "nav.messages"), icon: "chat" as const },
-      { id: "homework", label: t(L, "nav.homework"), icon: "clipboard" as const },
-      { id: "reports", label: t(L, "nav.reports"), icon: "chart" as const },
       { id: "path", label: t(L, "nav.path"), icon: "book" as const },
       { id: "games", label: t(L, "nav.games"), icon: "sparkles" as const },
       { id: "challenge", label: t(L, "nav.challenge"), icon: "chart" as const },
       { id: "settings", label: t(L, "nav.settings"), icon: "settings" as const },
-
-    ];
-  }, [account.type, L]);
+    ],
+    [L],
+  );
 
   const [unreadBadge, setUnreadBadge] = useState(0);
   const [messageBadge, setMessageBadge] = useState(0);
@@ -343,14 +311,8 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     };
   }, [account.id]);
 
-  const roleLabel =
-    account.type === "admin"
-      ? t(L, "role.admin")
-      : account.type === "teacher"
-        ? t(L, "role.teacher")
-        : account.type === "guardian"
-          ? t(L, "role.guardian")
-          : t(L, "role.student");
+  /* الضيف هو الوجه الوحيد: لا أدوار إدارية في التطبيق. */
+  const roleLabel = "زائر";
 
   if (examOpen) {
     return (
@@ -425,6 +387,9 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     }
   }, [active, account.id, languagePref, openConversation]);
 
+  /* انتقال سينمائي بين الشاشات؛ يُلغى تلقائيًا مع تقليل الحركة. */
+  const reduceMotion = useReducedMotion();
+
   return (
     <AppShell
       accountName={account.fullName}
@@ -439,9 +404,20 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       onLogout={onLogout}
       onOpenSettings={() => navigate("settings")}
     >
-      <Suspense fallback={<div className="page"><p className="muted">جارٍ التحميل…</p></div>}>
-        {renderPage}
-      </Suspense>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={active}
+          className="page-transition"
+          initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.985, filter: "blur(6px)" }}
+          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.99, filter: "blur(4px)" }}
+          transition={{ duration: reduceMotion ? 0.12 : 0.34, ease: [0.22, 0.61, 0.36, 1] }}
+        >
+          <Suspense fallback={<div className="page"><p className="muted">جارٍ التحميل…</p></div>}>
+            {renderPage}
+          </Suspense>
+        </motion.div>
+      </AnimatePresence>
       <Suspense fallback={null}>
         <IncomingCallHost account={account} />
         <AdhanNotifier />

@@ -13,7 +13,7 @@ import { tuhfaSections } from "../data/tuhfa";
 
 export type TrackId = "quran" | "tuhfa" | "islamic";
 export type Difficulty = "beginner" | "elementary" | "intermediate" | "advanced" | "expert" | "master";
-export type QuestionType = "mcq" | "truefalse" | "complete" | "order" | "matching" | "challenge";
+export type QuestionType = "mcq" | "truefalse" | "complete" | "write" | "order" | "matching" | "challenge";
 
 export type ChallengeQuestion = {
   id: string;
@@ -100,6 +100,7 @@ export type TrackInfo = {
   objectives: string[];
 };
 
+/* نطاق التحديات محصور في القرآن الكريم فقط. */
 export const CHALLENGE_TRACKS: TrackInfo[] = [
   {
     id: "quran",
@@ -108,22 +109,6 @@ export const CHALLENGE_TRACKS: TrackInfo[] = [
     description:
       "أسئلة من نص المصحف الموثّق: تخمين السورة، إكمال الآية، صح أو خطأ، ترتيب الكلمات، ومعرفة عدد الآيات.",
     objectives: ["تعرف السور والآيات", "إكمال الآيات من الحفظ", "ترتيب الكلمات", "ضبط معلومات السور"],
-  },
-  {
-    id: "tuhfa",
-    title: "تحديات تحفة الأطفال",
-    short: "التحفة",
-    description:
-      "أسئلة من متن التحفة الموثّق: إكمال البيت، تحديد الحكم التجويدي، صح أو خطأ، وترتيب أبيات.",
-    objectives: ["إتمام الأبيات", "ربط البيت ببابه", "تمييز الأحكام", "ترتيب الكلمات"],
-  },
-  {
-    id: "islamic",
-    title: "الألغاز الإسلامية والدينية",
-    short: "إسلاميات",
-    description:
-      "أسئلة مُراجَعة في الأنبياء والسيرة والصحابة والعبادات والمعرفة الإسلامية، كل سؤال بمصدر صريح.",
-    objectives: ["معرفة السيرة والصحابة", "فهم العبادات", "المعرفة العامة", "الاستدلال بالمصادر"],
   },
 ];
 
@@ -356,12 +341,13 @@ async function buildQuranQuestions(level: ChallengeLevel, seen: string[]): Promi
   const fresh = pool.filter((item) => !seenSet.has(`q:${item.surah}:${item.ayah}`));
   const source = fresh.length >= level.count ? fresh : pool;
   const picks = shuffle(source).slice(0, Math.min(level.count, source.length));
+  /* الأنواع الأربعة فقط: اختر، أكمل، صح/خطأ، اكتب. */
   const types: QuestionType[] =
     level.number <= 2
-      ? ["mcq", "complete", "truefalse", "mcq", "complete"]
+      ? ["mcq", "complete", "truefalse", "write", "mcq"]
       : level.number <= 4
-        ? ["mcq", "complete", "truefalse", "order", "challenge"]
-        : ["complete", "order", "mcq", "challenge", "truefalse", "matching"];
+        ? ["mcq", "complete", "truefalse", "write", "complete"]
+        : ["complete", "write", "mcq", "truefalse", "write", "complete"];
   const nameOptionsPool = unique(picks.map((item) => surahName(item.surah)));
 
   return picks.map((ayah, index) => {
@@ -414,6 +400,20 @@ async function buildQuranQuestions(level: ChallengeLevel, seen: string[]): Promi
         explanation: isTrue
           ? `نعم، هي من ${surahName(ayah.surah)}.`
           : `لا، هي من ${surahName(ayah.surah)} لا من ${claimed}.`,
+      };
+    }
+
+    if (type === "write") {
+      const useStart = (ayah.ayah + index) % 2 === 1 && words.length >= 4;
+      return {
+        ...base,
+        type,
+        prompt: useStart
+          ? `اكتب اسم السورة التي تبدأ بهذه الكلمات:\n«${words.slice(0, Math.min(5, words.length)).join(" ")} …»`
+          : `اكتب اسم السورة التي وردت فيها هذه الآية:\n«${ayah.text}»`,
+        options: [],
+        answer: surahName(ayah.surah),
+        explanation: `الآية من سورة ${surahName(ayah.surah)} (${reference}).`,
       };
     }
 
@@ -1052,7 +1052,19 @@ export function recordAnswer(
 ): { attempt: ActiveAttempt; correct: boolean } {
   const question = attempt.questions[attempt.index];
   if (!question) return { attempt, correct: false };
-  const correct = chosen.trim() === question.answer.trim();
+  /* سؤال «اكتب»: تُقبل الإجابة بلا تشكيل ولا همزات ولا مسافات. */
+  const normalize = (value: string) =>
+    value
+      .toLowerCase()
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+      .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+      .replace(/\u0649/g, "\u064A")
+      .replace(/\u0629/g, "\u0647")
+      .replace(/[^a-z0-9\u0621-\u064A]+/g, "");
+  const correct =
+    question.type === "write"
+      ? normalize(chosen).length > 0 && normalize(chosen) === normalize(question.answer)
+      : chosen.trim() === question.answer.trim();
   const answers = [...attempt.answers, { questionId: question.id, chosen, correct }];
   return {
     attempt: {

@@ -1,0 +1,1037 @@
+/* ==========================================================================
+   ثمار — نظام التصميم ثلاثي الأبعاد (أسود فاخر + ذهب)
+   يُحمَّل بعد كل الأنماط السابقة ليمنح التطبيق كله هوية واحدة.
+   لا يغيّر الهندسة الوظيفية ولا محتوى المصحف؛ يغيّر السطح والعمق والضوء.
+   ========================================================================== */
+
+:root,
+[data-theme="light"],
+[data-theme="sepia"] {
+  color-scheme: dark;
+  --thimar-black: #080808;
+  --thimar-black-2: #111111;
+  --thimar-black-3: #17150f;
+  --gold: #d4af37;
+  --gold-light: #f4d77a;
+  --gold-dark: #8a6820;
+  --ivory: #f5f0e5;
+  --gold-grad: linear-gradient(135deg, #8a6820 0%, #d4af37 34%, #f4d77a 52%, #d4af37 70%, #8a6820 100%);
+  --gold-line: rgba(212, 175, 55, 0.24);
+  --gold-line-strong: rgba(244, 215, 122, 0.55);
+
+  --bg: #080808;
+  --bg-2: #111111;
+  --card: #13110c;
+  --surface: #13110c;
+  --text: #f5f0e5;
+  --ink: #f5f0e5;
+  --ink-soft: #d8cdb8;
+  --muted: #a89b84;
+  --primary: #d4af37;
+  --primary-2: #f4d77a;
+  --accent: #d4af37;
+  --border: rgba(212, 175, 55, 0.22);
+  --line: rgba(212, 175, 55, 0.22);
+  --line-soft: rgba(212, 175, 55, 0.12);
+  --cream: #100f0c;
+  --sage: #d4af37;
+  --sage-dark: #8a6820;
+  --sage-soft: #221c10;
+  --gold-soft: #241d0f;
+  --danger: #e0664f;
+  --danger-soft: #2a1310;
+  --success: #7fbf8f;
+  --warning: #e2a63c;
+  --shadow: 0 26px 60px -30px rgba(0, 0, 0, 0.95);
+  --shadow-soft: 0 18px 40px -28px rgba(0, 0, 0, 0.9);
+  --radius: 20px;
+}
+
+/* الوضع الداكن أعمق قليلًا وأكثر دفئًا في الذهب. */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #050505;
+  --bg-2: #0c0b09;
+  --card: #100e0a;
+  --surface: #100e0a;
+  --cream: #0c0b09;
+  --border: rgba(212, 175, 55, 0.26);
+  --shadow: 0 26px 60px -26px rgba(0, 0, 0, 1);
+}
+
+/* --------------------------------------------------------------------------
+   الخلفية والطبقات
+   -------------------------------------------------------------------------- */
+
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+body {
+  color: var(--text);
+  background:
+    radial-gradient(1200px 620px at 88% -10%, rgba(212, 175, 55, 0.16), transparent 62%),
+    radial-gradient(900px 600px at -12% 8%, rgba(138, 104, 32, 0.2), transparent 58%),
+    radial-gradient(1000px 700px at 50% 118%, rgba(212, 175, 55, 0.1), transparent 64%),
+    linear-gradient(180deg, #080808 0%, #0a0906 48%, #060606 100%);
+  background-attachment: fixed;
+}
+
+#root {
+  position: relative;
+  isolation: isolate;
+}
+
+.app-shell,
+.app-main {
+  background: transparent !important;
+  position: relative;
+  z-index: 1;
+}
+
+.page {
+  position: relative;
+  z-index: 1;
+}
+
+/* طبقة الخلفية ثلاثية الأبعاد */
+.thimar-ambient {
+  position: fixed !important;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none !important;
+  opacity: 0.9;
+  mask-image: radial-gradient(120% 100% at 50% 40%, #000 40%, transparent 100%);
+}
+
+.thimar-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.5;
+  background-image:
+    radial-gradient(circle at 20% 30%, rgba(244, 215, 122, 0.05), transparent 42%),
+    radial-gradient(circle at 80% 70%, rgba(212, 175, 55, 0.05), transparent 46%);
+  mix-blend-mode: screen;
+}
+
+/* --------------------------------------------------------------------------
+   مسرح WebGL
+   -------------------------------------------------------------------------- */
+
+.scene3d {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.scene3d canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  outline: none;
+}
+
+.scene3d-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.scene3d-fallback-arch {
+  width: 46%;
+  height: 74%;
+  border-radius: 50% 50% 12px 12px / 62% 62% 6px 6px;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-bottom-color: rgba(212, 175, 55, 0.12);
+  background:
+    radial-gradient(60% 50% at 50% 20%, rgba(244, 215, 122, 0.22), transparent 70%),
+    linear-gradient(180deg, rgba(212, 175, 55, 0.12), rgba(8, 8, 8, 0) 70%);
+  box-shadow:
+    inset 0 0 60px rgba(212, 175, 55, 0.16),
+    0 0 80px rgba(212, 175, 55, 0.12);
+}
+
+.scene3d-fallback-glow {
+  position: absolute;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(244, 215, 122, 0.16), transparent 62%);
+  filter: blur(6px);
+}
+
+/* --------------------------------------------------------------------------
+   الشريط العلوي وشريط التنقل
+   -------------------------------------------------------------------------- */
+
+.topbar,
+.app-topbar {
+  background: linear-gradient(180deg, rgba(12, 11, 8, 0.94), rgba(8, 8, 8, 0.72)) !important;
+  border-bottom: 1px solid var(--gold-line) !important;
+  box-shadow: 0 18px 40px -34px rgba(0, 0, 0, 0.9);
+  backdrop-filter: blur(14px) saturate(120%);
+}
+
+.topbar-brand,
+.wordmark,
+.section-head h2,
+.page-head h1,
+.welcome-strip h1,
+.login-cta-title {
+  color: var(--ivory) !important;
+  font-family: var(--font-display);
+  letter-spacing: 0.2px;
+}
+
+.brand-mark {
+  background: var(--gold-grad) !important;
+  color: #16120a !important;
+  border: 1px solid rgba(244, 215, 122, 0.6);
+  box-shadow:
+    0 10px 24px -12px rgba(212, 175, 55, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.bottom-nav {
+  background: linear-gradient(180deg, rgba(17, 16, 12, 0.92), rgba(6, 6, 6, 0.97)) !important;
+  border-top: 1px solid var(--gold-line) !important;
+  box-shadow:
+    0 -20px 48px -28px rgba(212, 175, 55, 0.35),
+    0 -1px 0 rgba(244, 215, 122, 0.16) inset;
+  backdrop-filter: blur(16px) saturate(130%);
+}
+
+.nav-item {
+  color: var(--muted) !important;
+  border-radius: 14px;
+  transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1), color 0.25s ease;
+}
+
+.nav-item .nav-icon {
+  transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.nav-item.active {
+  color: #fdf3d5 !important;
+  background: radial-gradient(90% 120% at 50% 130%, rgba(212, 175, 55, 0.26), transparent 72%);
+}
+
+.nav-item.active .nav-icon {
+  color: var(--gold-light);
+  transform: translateY(-2px) scale(1.08);
+  filter: drop-shadow(0 4px 10px rgba(244, 215, 122, 0.45));
+}
+
+.nav-item:active .nav-icon {
+  transform: scale(0.92);
+}
+
+.nav-badge {
+  background: var(--gold-grad) !important;
+  color: #17120a !important;
+  box-shadow: 0 4px 12px rgba(212, 175, 55, 0.5);
+}
+
+/* --------------------------------------------------------------------------
+   الأسطح والبطاقات — عمق زجاجي داكن بحواف ذهبية
+   -------------------------------------------------------------------------- */
+
+.section-card,
+.stat-card,
+.hero-card,
+.prayer-hero,
+.games-hero,
+.challenge-hero,
+.game-card,
+.mem-tile,
+.level-card,
+.hadith-card,
+.fatwa-card,
+.fatwa-item,
+.notification-card,
+.conversation-item,
+.homework-card,
+.student-row,
+.match-card,
+.timeline-item,
+.accordion-item,
+.report-homework-card,
+.settings-grid > *,
+.ayah-panel,
+.mushaf-sheet,
+.modal,
+.sheet,
+.release-details-sheet,
+.challenge-modal,
+.submission-area,
+.audio-download-card,
+.login-card,
+.auth-card {
+  background:
+    linear-gradient(160deg, rgba(28, 25, 18, 0.92) 0%, rgba(13, 12, 9, 0.96) 62%, rgba(9, 9, 8, 0.98) 100%) !important;
+  border: 1px solid var(--gold-line) !important;
+  box-shadow:
+    0 26px 54px -34px rgba(0, 0, 0, 0.95),
+    0 1px 0 rgba(244, 215, 122, 0.1) inset,
+    0 -18px 40px -34px rgba(212, 175, 55, 0.5) inset !important;
+  color: var(--text);
+  backdrop-filter: blur(10px);
+}
+
+.section-card::after,
+.stat-card::after,
+.game-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(120deg, rgba(244, 215, 122, 0.08), transparent 38%, transparent 62%, rgba(212, 175, 55, 0.06));
+  opacity: 0.9;
+}
+
+.section-card,
+.stat-card,
+.game-card {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+.section-head .section-title,
+.section-card h2,
+.section-card h3,
+.stat-value,
+.game-card h3,
+.hadith-title,
+.fatwa-question,
+.level-card h3,
+.mem-tile strong {
+  color: var(--ivory);
+}
+
+.muted,
+.section-sub,
+.stat-label,
+.hint,
+.welcome-date {
+  color: var(--muted) !important;
+}
+
+/* فواصل ونقوش ذهبية رقيقة */
+.section-head,
+.widget-head,
+.page-head,
+.chat-sidebar-head,
+.thread-head,
+.games-section-head {
+  border-color: var(--gold-line) !important;
+}
+
+.section-head::after,
+.widget-head::after {
+  content: "";
+  display: block;
+  height: 1px;
+  margin-top: 8px;
+  background: linear-gradient(90deg, transparent, rgba(244, 215, 122, 0.55), transparent);
+}
+
+/* --------------------------------------------------------------------------
+   الأزرار — ذهب مصقول بلمعة معدنية
+   -------------------------------------------------------------------------- */
+
+.primary-button,
+.success-button,
+.send-button,
+.login-cta-button {
+  background: var(--gold-grad) !important;
+  color: #16120a !important;
+  border: 1px solid rgba(244, 215, 122, 0.55) !important;
+  font-weight: 700;
+  border-radius: 14px !important;
+  box-shadow:
+    0 14px 30px -16px rgba(212, 175, 55, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 6px rgba(90, 62, 8, 0.35) !important;
+  transition: transform 0.22s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.primary-button:hover,
+.success-button:hover,
+.send-button:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow:
+    0 18px 36px -16px rgba(244, 215, 122, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+.primary-button:active,
+.success-button:active,
+.send-button:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.ghost-button,
+.icon-button,
+.back-button,
+.chip,
+.link-button,
+.option-button,
+.juz-chip,
+.surah-chip,
+.tab,
+.timer,
+.repeat-pill,
+.dialect-badge,
+.role-pill,
+.badge {
+  background: rgba(20, 18, 13, 0.85) !important;
+  color: var(--ivory) !important;
+  border: 1px solid var(--gold-line) !important;
+  box-shadow: inset 0 1px 0 rgba(244, 215, 122, 0.08);
+}
+
+.ghost-button:hover,
+.icon-button:hover,
+.chip:hover,
+.option-button:hover,
+.juz-chip:hover,
+.surah-chip:hover,
+.tab:hover {
+  border-color: var(--gold-line-strong) !important;
+  color: var(--gold-light) !important;
+}
+
+.option-button.selected,
+.option-button.active,
+.tab.active,
+.juz-chip.active,
+.surah-chip.active,
+.chip.active {
+  background: linear-gradient(140deg, rgba(212, 175, 55, 0.28), rgba(138, 104, 32, 0.16)) !important;
+  border-color: var(--gold-line-strong) !important;
+  color: #fdf3d5 !important;
+}
+
+.danger-button {
+  background: linear-gradient(160deg, #3a1611, #210c09) !important;
+  color: #ffd9d0 !important;
+  border: 1px solid rgba(224, 102, 79, 0.5) !important;
+}
+
+/* --------------------------------------------------------------------------
+   الحقول
+   -------------------------------------------------------------------------- */
+
+input,
+select,
+textarea,
+.composer-input,
+.phone-dial,
+.fatwa-search,
+.quran-search-bar,
+.hadith-search-box,
+.adhkar-search,
+.tasbih-library-search {
+  background-color: rgba(10, 10, 8, 0.9) !important;
+  color: var(--ivory) !important;
+  border: 1px solid var(--gold-line) !important;
+  border-radius: 13px;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8d816c !important;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--gold-line-strong) !important;
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+}
+
+/* --------------------------------------------------------------------------
+   بطاقات الرئيسية — ألواح ذهبية ثلاثية الأبعاد
+   -------------------------------------------------------------------------- */
+
+.home-hub {
+  perspective: 1100px;
+}
+
+.hub-tile {
+  background:
+    linear-gradient(160deg, rgba(32, 27, 17, 0.95), rgba(12, 11, 8, 0.98)) !important;
+  border: 1px solid var(--gold-line) !important;
+  border-radius: 20px !important;
+  box-shadow:
+    0 20px 34px -26px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(244, 215, 122, 0.18) !important;
+  transform-style: preserve-3d;
+  transition: transform 0.34s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.34s ease, border-color 0.3s ease;
+}
+
+.hub-tile:hover {
+  transform: perspective(900px) translateZ(16px) rotateX(7deg) rotateY(-7deg) translateY(-5px);
+  border-color: var(--gold-line-strong) !important;
+  box-shadow:
+    0 30px 50px -26px rgba(0, 0, 0, 0.98),
+    0 18px 40px -30px rgba(212, 175, 55, 0.75) !important;
+}
+
+.hub-tile:active {
+  transform: perspective(900px) translateZ(2px) scale(0.96);
+}
+
+.hub-tile strong {
+  color: var(--ivory) !important;
+}
+
+.hub-tile .hub-icon {
+  background: var(--gold-grad) !important;
+  color: #17120a !important;
+  box-shadow:
+    0 12px 24px -12px rgba(212, 175, 55, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5) !important;
+  transform: translateZ(10px);
+}
+
+.hub-tile .hub-hint {
+  color: var(--muted) !important;
+}
+
+/* --------------------------------------------------------------------------
+   شريط الترحيب وبطاقة الصلاة (كانت خضراء فاتحة)
+   -------------------------------------------------------------------------- */
+
+.welcome-strip {
+  background:
+    radial-gradient(circle at 82% 20%, rgba(244, 215, 122, 0.18), transparent 30%),
+    linear-gradient(125deg, #16130b 0%, #0b0a07 55%, #191408 100%) !important;
+  border-color: var(--gold-line) !important;
+  color: var(--ivory) !important;
+  box-shadow:
+    0 26px 60px -38px #000,
+    inset 0 1px 0 rgba(244, 215, 122, 0.16) !important;
+}
+
+.welcome-strip::before {
+  border-color: rgba(244, 215, 122, 0.28) !important;
+  box-shadow:
+    0 0 0 18px rgba(244, 215, 122, 0.04),
+    0 0 0 38px rgba(244, 215, 122, 0.03) !important;
+}
+
+.welcome-strip::after {
+  color: rgba(244, 215, 122, 0.14) !important;
+}
+
+.welcome-strip h1 {
+  color: #fdf6e4 !important;
+}
+
+.welcome-strip p,
+.welcome-strip .welcome-date {
+  color: #c8bda6 !important;
+}
+
+.welcome-strip .chip {
+  background: rgba(212, 175, 55, 0.1) !important;
+  border-color: var(--gold-line) !important;
+  color: var(--ivory) !important;
+}
+
+.welcome-strip .chip svg {
+  color: var(--gold-light) !important;
+}
+
+.prayer-hero {
+  background:
+    radial-gradient(120% 100% at 90% 0%, rgba(212, 175, 55, 0.22), transparent 55%),
+    linear-gradient(150deg, #171309 0%, #0b0a07 60%, #120f08 100%) !important;
+  color: var(--ivory) !important;
+  border-color: var(--gold-line) !important;
+  box-shadow:
+    0 26px 60px -36px #000,
+    inset 0 1px 0 rgba(244, 215, 122, 0.14) !important;
+}
+
+.prayer-eyebrow,
+.prayer-next-big > span {
+  color: var(--gold-light) !important;
+}
+
+.prayer-city {
+  color: #e8d9a8 !important;
+}
+
+.prayer-date,
+.prayer-next-big small {
+  color: #b6aa92 !important;
+}
+
+.prayer-next-big > strong {
+  color: var(--gold-light) !important;
+  text-shadow: 0 10px 30px rgba(212, 175, 55, 0.35) !important;
+}
+
+.prayer-countdown {
+  color: var(--ivory) !important;
+}
+
+.prayer-time-card {
+  background: rgba(24, 21, 14, 0.82) !important;
+  border-color: var(--gold-line) !important;
+  backdrop-filter: blur(8px);
+}
+
+.prayer-time-card span {
+  color: #b0a48c !important;
+}
+
+.prayer-time-card strong {
+  color: var(--ivory) !important;
+}
+
+.prayer-time-card.next {
+  background: linear-gradient(160deg, rgba(212, 175, 55, 0.32), rgba(138, 104, 32, 0.14)) !important;
+  border-color: var(--gold-line-strong) !important;
+}
+
+.prayer-error {
+  background: rgba(20, 17, 12, 0.9) !important;
+  border-color: var(--gold-line) !important;
+  color: var(--ivory) !important;
+}
+
+.prayer-skeleton {
+  background: rgba(212, 175, 55, 0.12) !important;
+}
+
+.prayer-warning {
+  color: var(--gold-light) !important;
+}
+
+/* --------------------------------------------------------------------------
+   البطولة والرئيسية: لوحة 3D
+   -------------------------------------------------------------------------- */
+
+.thimar-hero3d {
+  position: relative;
+  min-height: 300px;
+  border-radius: 26px;
+  overflow: hidden;
+  margin: 4px 0 16px;
+  border: 1px solid var(--gold-line);
+  background:
+    radial-gradient(120% 120% at 50% 0%, rgba(212, 175, 55, 0.2), transparent 55%),
+    linear-gradient(180deg, #0d0c09 0%, #070707 100%);
+  box-shadow:
+    0 34px 70px -40px rgba(0, 0, 0, 1),
+    inset 0 1px 0 rgba(244, 215, 122, 0.18);
+}
+
+.thimar-hero3d-stage {
+  position: absolute !important;
+  inset: 0;
+  z-index: 0;
+}
+
+.thimar-hero3d-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(5, 5, 5, 0.86) 0%, rgba(5, 5, 5, 0.35) 42%, rgba(5, 5, 5, 0.05) 70%, rgba(5, 5, 5, 0.5) 100%),
+    linear-gradient(0deg, rgba(5, 5, 5, 0.9) 0%, transparent 46%);
+}
+
+html[dir="rtl"] .thimar-hero3d-veil {
+  background:
+    linear-gradient(270deg, rgba(5, 5, 5, 0.9) 0%, rgba(5, 5, 5, 0.4) 44%, rgba(5, 5, 5, 0.04) 72%, rgba(5, 5, 5, 0.45) 100%),
+    linear-gradient(0deg, rgba(5, 5, 5, 0.9) 0%, transparent 46%);
+}
+
+.thimar-hero3d-copy {
+  position: relative;
+  z-index: 2;
+  max-width: 62%;
+  padding: 26px 24px;
+  display: grid;
+  gap: 10px;
+  align-content: center;
+  min-height: 300px;
+}
+
+.thimar-hero3d-kicker {
+  font-size: 12px;
+  letter-spacing: 4px;
+  color: var(--gold-light);
+  text-transform: uppercase;
+}
+
+.thimar-hero3d-copy h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, 4.6vw, 34px);
+  line-height: 1.35;
+  color: #fdf6e4;
+  text-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+}
+
+.thimar-hero3d-copy p {
+  margin: 0;
+  color: #cfc3a9;
+  font-size: 14px;
+  line-height: 1.8;
+}
+
+.thimar-hero3d-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.thimar-hero3d-actions .primary-button,
+.thimar-hero3d-actions .ghost-button {
+  padding: 10px 18px;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  .thimar-hero3d {
+    min-height: 330px;
+  }
+  .thimar-hero3d-copy {
+    max-width: 100%;
+    padding: 20px 16px 18px;
+    min-height: 330px;
+    align-content: end;
+    gap: 6px;
+  }
+  .thimar-hero3d-copy h2 {
+    font-size: 23px;
+  }
+  .thimar-hero3d-copy p {
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+  .thimar-hero3d-veil {
+    background:
+      linear-gradient(0deg, #050505 0%, rgba(5, 5, 5, 0.94) 38%, rgba(5, 5, 5, 0.62) 56%, rgba(5, 5, 5, 0.16) 82%, rgba(5, 5, 5, 0) 100%);
+  }
+  .thimar-hero3d-copy h2,
+  .thimar-hero3d-copy p {
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   انتقال الصفحات
+   -------------------------------------------------------------------------- */
+
+.page-transition {
+  position: relative;
+  z-index: 1;
+  min-height: 100%;
+  /* الشبكة في app-main تمنع تصغير هذا العنصر افتراضيًا فتتسع الصفحة
+     لعرض شريط الدوائر الأفقي. min-width:0 يُعيده لعرض الشاشة. */
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  transform-origin: 50% 0%;
+  will-change: opacity, transform, filter;
+}
+
+/* --------------------------------------------------------------------------
+   الساحة والتحدي — كأس WebGL
+   -------------------------------------------------------------------------- */
+
+.arena-trophy3d {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.arena-trophy3d .scene3d {
+  width: 100%;
+  height: 240px;
+}
+
+.arena-trophy3d .arena-cup-scene {
+  display: none;
+}
+
+.arena-trophy3d [data-engine="fallback"] ~ .arena-cup-scene,
+.arena-trophy3d .scene3d[data-engine="fallback"] + .arena-cup-scene {
+  display: block;
+}
+
+.arena-question-card,
+.question-card,
+.arena-answer,
+.arena-player-row,
+.arena-result-hero,
+.arena-chat-panel,
+.arena-room-card {
+  background:
+    linear-gradient(160deg, rgba(30, 26, 16, 0.94), rgba(10, 9, 7, 0.98)) !important;
+  border-color: var(--gold-line) !important;
+  box-shadow:
+    0 30px 60px -40px rgba(0, 0, 0, 1),
+    inset 0 1px 0 rgba(244, 215, 122, 0.12) !important;
+}
+
+.arena-answer:hover {
+  border-color: var(--gold-line-strong) !important;
+  box-shadow: 0 18px 40px -26px rgba(212, 175, 55, 0.6) !important;
+}
+
+/* --------------------------------------------------------------------------
+   صفحات التحديات والألعاب والتسميع (كانت فاتحة بدرجات خضراء)
+   -------------------------------------------------------------------------- */
+
+.challenge-page,
+.games-page,
+.mem-home {
+  color: var(--text) !important;
+}
+
+.ch-hero,
+.ch-card,
+.ch-track,
+.ch-level,
+.ch-resume,
+.ch-board,
+.ch-history,
+.game-mode-card,
+.game-card,
+.match-card,
+.level-card,
+.mem-tile,
+.mem-plan-row,
+.quiz-level,
+.challenge-mode,
+.question-card {
+  background:
+    linear-gradient(160deg, rgba(30, 26, 17, 0.94), rgba(11, 10, 8, 0.98)) !important;
+  border-color: var(--gold-line) !important;
+  color: var(--text) !important;
+  box-shadow:
+    0 22px 44px -34px rgba(0, 0, 0, 0.95),
+    inset 0 1px 0 rgba(244, 215, 122, 0.12) !important;
+}
+
+.ch-hero {
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(212, 175, 55, 0.22), transparent 58%),
+    linear-gradient(150deg, #171309, #0a0906 62%, #120e07) !important;
+}
+
+.ch-hero h2,
+.ch-card-head h3,
+.ch-track-copy strong,
+.ch-level-copy strong,
+.ch-level-score strong,
+.ch-hero-stats strong,
+.ch-grid-4 strong,
+.game-card h3,
+.game-mode-card strong,
+.level-card h3,
+.mem-tile strong {
+  color: var(--ivory) !important;
+}
+
+.ch-hero p,
+.ch-track-copy small,
+.ch-level-copy small,
+.ch-muted,
+.ch-note,
+.ch-resume small,
+.game-card p,
+.game-mode-card small {
+  color: var(--muted) !important;
+}
+
+.ch-eyebrow,
+.ch-level-note,
+.ch-level-cta,
+.ch-track-go,
+.ch-track-meta span,
+.ch-hero-stats span,
+.ch-grid-4 span {
+  color: var(--gold-light) !important;
+}
+
+.ch-hero-stats > div,
+.ch-grid-4 > div,
+.ch-resume,
+.ch-track-meta span {
+  background: rgba(20, 18, 12, 0.72) !important;
+  border-color: var(--gold-line) !important;
+}
+
+.ch-track-icon,
+.ch-level-num {
+  background: linear-gradient(150deg, rgba(212, 175, 55, 0.28), rgba(138, 104, 32, 0.12)) !important;
+  border-color: var(--gold-line) !important;
+  color: var(--gold-light) !important;
+}
+
+.ch-level.is-done {
+  border-color: var(--gold-line-strong) !important;
+  background: linear-gradient(160deg, rgba(42, 34, 18, 0.95), rgba(14, 12, 8, 0.98)) !important;
+}
+
+.ch-bar {
+  background: rgba(212, 175, 55, 0.12) !important;
+}
+
+.ch-bar > span {
+  background: var(--gold-grad) !important;
+}
+
+.ch-note-error {
+  color: #ff9d88 !important;
+}
+
+/* --------------------------------------------------------------------------
+   المصحف: نحافظ على ورق المصحف فاتحًا ومقروءًا
+   -------------------------------------------------------------------------- */
+
+.mushaf-page,
+.mushaf-page-flow,
+.mushaf-page-image,
+.mushaf-frame,
+.qp-page,
+.hafs-frame,
+.tajweed-page,
+.tuhfa-full {
+  color: #241f16;
+}
+
+.mushaf-frame,
+.mushaf-page-image,
+.qp-page,
+.hafs-frame,
+.tajweed-page {
+  box-shadow:
+    0 30px 60px -40px rgba(0, 0, 0, 0.9),
+    0 0 0 1px rgba(212, 175, 55, 0.22);
+}
+
+/* إطار ذهبي حول صفحة المصحف دون لمس النص أو التخطيط */
+.qp-page,
+.hafs-frame,
+.mushaf-frame {
+  border-radius: 14px;
+}
+
+/* --------------------------------------------------------------------------
+   اللمسات النهائية: نقش، أشرطة تمرير، إشعارات
+   -------------------------------------------------------------------------- */
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.7), rgba(138, 104, 32, 0.55));
+  border-radius: 99px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #f4d77a, #d4af37);
+}
+
+::selection {
+  background: rgba(212, 175, 55, 0.35);
+  color: #fff8e6;
+}
+
+.internet-status-toast,
+.floating-toast,
+.ayah-toast,
+.mushaf-toast {
+  background: rgba(14, 12, 8, 0.95) !important;
+  border: 1px solid var(--gold-line) !important;
+  color: var(--ivory) !important;
+  box-shadow: 0 20px 44px -28px rgba(0, 0, 0, 0.95);
+}
+
+.modal-backdrop,
+.fatwa-sheet-backdrop,
+.mushaf-sheet-backdrop,
+.ayah-panel-backdrop,
+.release-details-overlay,
+.challenge-modal {
+  background: rgba(4, 4, 4, 0.72) !important;
+  backdrop-filter: blur(6px);
+}
+
+/* التبويبات النشطة */
+.tab.active,
+.adhkar-kind-tabs .tab.active,
+.quran-hub-tab.active {
+  color: #fdf3d5 !important;
+  border-color: var(--gold-line-strong) !important;
+  background: linear-gradient(140deg, rgba(212, 175, 55, 0.24), rgba(20, 17, 10, 0.9)) !important;
+}
+
+/* أشرطة التقدم */
+.progress-fill,
+.update-progress-fill,
+.mem-plan-progress > span,
+.tasbih-ring,
+.accuracy-circle {
+  background: var(--gold-grad) !important;
+}
+
+/* روابط ورموز */
+a {
+  color: inherit;
+}
+
+.link-button {
+  color: var(--gold-light) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+/* --------------------------------------------------------------------------
+   تقليل الحركة — تجربة ثابتة ومقروءة بالكامل
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .hub-tile:hover,
+  .hub-tile:active,
+  .primary-button:hover,
+  .nav-item.active .nav-icon {
+    transform: none !important;
+  }
+}
+
+/* الأجهزة الضعيفة: نُخفّف الزجاج والظلال الكبيرة */
+@media (max-width: 380px) {
+  .section-card,
+  .stat-card,
+  .hub-tile {
+    backdrop-filter: none;
+  }
+}

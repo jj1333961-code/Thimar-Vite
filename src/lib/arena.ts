@@ -12,8 +12,79 @@ import { ISLAMIC_BANK } from "./challenges";
 import { surahsForJuzs, juzOfSurah, surahAyahCounts, juzStarts } from "../data/juzSurahs";
 
 export type ArenaCategory = "quran" | "tuhfa" | "islamic" | "mutashabihat" | "tajweed" | "rulings" | "vocabulary" | "surahjuz";
-export type ArenaDifficulty = "beginner" | "easy" | "intermediate" | "advanced" | "expert";
-export type ArenaQuestionType = "mcq" | "truefalse" | "complete" | "order" | "rule" | "challenge";
+/* عشرة مستويات صعوبة حقيقية (l1..l10). الأسماء القديمة تبقى مقروءة
+ * للإعدادات المحفوظة وتُترجم تلقائيًا إلى مستواها المقابل. */
+export type ArenaDifficulty =
+  | "beginner"
+  | "easy"
+  | "intermediate"
+  | "advanced"
+  | "expert"
+  | "l1"
+  | "l2"
+  | "l3"
+  | "l4"
+  | "l5"
+  | "l6"
+  | "l7"
+  | "l8"
+  | "l9"
+  | "l10";
+
+/* الأنواع الستة المعتمدة في الساحة (كلها من نص المصحف).
+ * truefalse/write/numbers تبقى للتوافق مع المحاولات المحفوظة ولأسئلة الأرقام الاختيارية. */
+export type ArenaQuestionType =
+  | "mcq"
+  | "truefalse"
+  | "complete"
+  | "write"
+  | "numbers"
+  | "order"
+  | "mutashabihat"
+  | "tafsir"
+  | "error"
+  | "rule"
+  | "challenge";
+
+export const ARENA_QUESTION_TYPES: ArenaQuestionType[] = [
+  "mcq",
+  "complete",
+  "mutashabihat",
+  "order",
+  "tafsir",
+  "error",
+];
+
+export type ArenaLevelSpec = {
+  id: ArenaDifficulty;
+  level: number;
+  title: string;
+  hint: string;
+  /** الأنواع المسموحة في هذا المستوى (لا يُعرض نوع من مستوى أعلى في مستوى أدنى). */
+  types: ArenaQuestionType[];
+  timer: 10 | 15 | 20 | 30;
+  choices: number;
+  /** مستوى الذكاء الاصطناعي المقابل (1..10). */
+  ai: number;
+};
+
+export const ARENA_LEVELS: ArenaLevelSpec[] = [
+  { id: "l1", level: 1, title: "مبتدئ", hint: "تعرف واضح على السور والآيات القصيرة", types: ["mcq", "complete"], timer: 30, choices: 3, ai: 1 },
+  { id: "l2", level: 2, title: "أساسي", hint: "آيات قصيرة مألوفة وإكمال يسير", types: ["mcq", "complete", "order"], timer: 30, choices: 3, ai: 2 },
+  { id: "l3", level: 3, title: "سهل", hint: "إكمال آيات مألوفة وترتيب كلماتها", types: ["mcq", "complete", "order"], timer: 30, choices: 4, ai: 3 },
+  { id: "l4", level: 4, title: "متوسط", hint: "تمييز مراجع الآيات ومتشابهاتها الأولى", types: ["mcq", "complete", "order", "mutashabihat"], timer: 20, choices: 4, ai: 4 },
+  { id: "l5", level: 5, title: "متوسط+", hint: "إكمال وترتيب أدق مع متشابهات", types: ["mcq", "complete", "order", "mutashabihat", "tafsir"], timer: 20, choices: 4, ai: 5 },
+  { id: "l6", level: 6, title: "متقدم", hint: "متشابهات بفروق دقيقة واكتشاف الكلمة الدخيلة", types: ["mcq", "complete", "mutashabihat", "tafsir", "error"], timer: 20, choices: 4, ai: 6 },
+  { id: "l7", level: 7, title: "متقدم+", hint: "علاقات الآيات ومفردات القرآن ومعانيه", types: ["mcq", "complete", "mutashabihat", "tafsir", "error", "order"], timer: 20, choices: 5, ai: 7 },
+  { id: "l8", level: 8, title: "خبير", hint: "متشابهات مركّبة وترتيب دقيق", types: ["mcq", "complete", "mutashabihat", "tafsir", "error", "order"], timer: 15, choices: 5, ai: 8 },
+  { id: "l9", level: 9, title: "محترف", hint: "تفاصيل قرآنية دقيقة وتمييز عالٍ", types: ["mcq", "complete", "mutashabihat", "tafsir", "error", "order"], timer: 15, choices: 5, ai: 9 },
+  { id: "l10", level: 10, title: "نخبة", hint: "أعلى درجات الدقة في المتشابهات والمعاني", types: ["mcq", "complete", "mutashabihat", "tafsir", "error", "order"], timer: 15, choices: 6, ai: 10 },
+];
+
+const LEGACY_LEVEL: Record<string, number> = { beginner: 1, easy: 3, intermediate: 5, advanced: 7, expert: 10 };
+
+/** حجم المباراة العامة التلقائي: لا يختاره المستخدم. */
+export const PUBLIC_CAPACITY = 50;
 
 export type QuranScope =
   | { kind: "all" }
@@ -28,6 +99,14 @@ export type ArenaConfig = {
   timer: 10 | 15 | 20 | 30;
   capacity: number;
   special: boolean;
+  /** أنواع الأسئلة التي يختارها منشئ الغرفة (صح/خطأ، أكمل، اختر، اكتب، رتّب). */
+  types?: ArenaQuestionType[];
+  /** أسئلة الأرقام (عدد الآيات…) متاحة في الغرفة الخاصة فقط، لا في المباراة العامة. */
+  allowNumbers?: boolean;
+  /** «اصنع الإجابة» محليًا: تُعرض الأسئلة للجميع بلا إجابة ثم تُكشف الإجابات الصحيحة. */
+  makeAnswer?: boolean;
+  /** «اصنع الإجابة» في الغرفة الخاصة: كل لاعب يصنع إجابة مموّهة ثم يختار الجميع. */
+  craft?: boolean;
   quranScope?: QuranScope;
 };
 
@@ -43,6 +122,11 @@ export type ArenaQuestion = {
   reference: string;
   words?: string[];
   special?: boolean;
+  numeric?: boolean;
+  /** بصمة موحّدة لمنع التكرار (نص السؤال + الإجابة + المرجع). */
+  fingerprint?: string;
+  /** وقت السؤال المحسوب تلقائيًا حسب طول الآيات (يُحترم على الخادم أيضًا). */
+  seconds?: number;
 };
 
 export type ArenaPlayer = {
@@ -70,6 +154,22 @@ export type ArenaResultRow = {
   answered: boolean;
 };
 
+export type ArenaCraft = {
+  userId: string;
+  name: string;
+  text: string;
+  mine: boolean;
+};
+
+export type ArenaChatMessage = {
+  id: string;
+  userId: string;
+  name: string;
+  avatar?: string;
+  text: string;
+  at: string;
+};
+
 export type ArenaRoomState = {
   room: {
     id: string;
@@ -87,6 +187,10 @@ export type ArenaRoomState = {
     serverNow: number;
     question: ArenaQuestion | null;
     results: ArenaResultRow[];
+    chat?: ArenaChatMessage[];
+    /** وضع «اصنع الإجابة»: كتابة إجابة مموّهة ثم اختيار من إجابات الجميع. */
+    phase?: "craft" | "answer";
+    crafts?: ArenaCraft[];
     ranking: Array<{
       id: string;
       name: string;
@@ -102,35 +206,28 @@ export type ArenaRoomState = {
   players: ArenaPlayer[];
 };
 
+/* نطاق تحدّي الجماعة محصور في القرآن الكريم فقط. */
 export const ARENA_CATEGORIES: Array<{ id: ArenaCategory; title: string; short: string; icon: "book" | "file" | "globe" }> = [
   { id: "quran", title: "القرآن الكريم", short: "قرآن", icon: "book" },
-  { id: "tuhfa", title: "تحفة الأطفال", short: "تحفة", icon: "file" },
-  { id: "islamic", title: "المعلومات الإسلامية", short: "إسلاميات", icon: "globe" },
-  { id: "mutashabihat", title: "المتشابهات", short: "متشابهات", icon: "book" },
-  { id: "tajweed", title: "التجويد", short: "تجويد", icon: "book" },
-  { id: "rulings", title: "الأحكام القرآنية", short: "أحكام", icon: "book" },
-  { id: "vocabulary", title: "مفردات القرآن", short: "مفردات", icon: "book" },
-  { id: "surahjuz", title: "السور والأجزاء", short: "سور/أجزاء", icon: "book" },
 ];
 
 export const ARENA_DIFFICULTY: Array<{ id: ArenaDifficulty; title: string; hint: string }> = [
-  { id: "beginner", title: "مبتدئ", hint: "أسئلة مباشرة وحقائق أساسية" },
-  { id: "easy", title: "سهل", hint: "سور قصيرة وأبواب أولى" },
-  { id: "intermediate", title: "متوسط", hint: "خيارات أوسع وآيات أطول" },
-  { id: "advanced", title: "متقدم", hint: "أسئلة مركّبة من المتن والمصحف" },
-  { id: "expert", title: "خبير", hint: "تفاصيل دقيقة وتراكيب معقدة" },
+  ...ARENA_LEVELS,
 ];
 
 export const ARENA_TIMERS = [10, 15, 20, 30] as const;
 export const ARENA_COUNTS = [5, 7, 10, 12, 15] as const;
 
 export const DEFAULT_CONFIG: ArenaConfig = {
-  categories: ["quran", "tuhfa", "islamic"],
+  categories: ["quran"],
   difficulty: "intermediate",
   count: 7,
   timer: 20,
   capacity: 6,
   special: true,
+  types: [...ARENA_QUESTION_TYPES],
+  allowNumbers: true,
+  makeAnswer: false,
   quranScope: { kind: "all" },
 };
 
@@ -140,11 +237,20 @@ export function normalizeConfig(input: Partial<ArenaConfig> | undefined): ArenaC
     : [];
   return {
     categories: categories.length ? categories : [...DEFAULT_CONFIG.categories],
-    difficulty: ARENA_DIFFICULTY.some((item) => item.id === input?.difficulty) ? (input!.difficulty as ArenaDifficulty) : DEFAULT_CONFIG.difficulty,
+    difficulty: normalizeDifficultyId(input?.difficulty),
     count: Math.max(3, Math.min(20, Number(input?.count) || DEFAULT_CONFIG.count)),
     timer: (ARENA_TIMERS as readonly number[]).includes(Number(input?.timer)) ? (Number(input?.timer) as ArenaConfig["timer"]) : DEFAULT_CONFIG.timer,
-    capacity: Math.max(2, Math.min(10, Number(input?.capacity) || DEFAULT_CONFIG.capacity)),
+    capacity: Math.max(2, Math.min(PUBLIC_CAPACITY, Number(input?.capacity) || DEFAULT_CONFIG.capacity)),
     special: input?.special !== false,
+    types: (() => {
+      const chosen = Array.isArray(input?.types)
+        ? input!.types!.filter((type): type is ArenaQuestionType => (ARENA_QUESTION_TYPES as string[]).includes(type))
+        : [];
+      return chosen.length ? chosen : [...ARENA_QUESTION_TYPES];
+    })(),
+    allowNumbers: input?.allowNumbers !== false,
+    makeAnswer: input?.makeAnswer === true,
+    craft: input?.craft === true,
     quranScope: input?.quranScope ?? DEFAULT_CONFIG.quranScope,
   };
 }
@@ -153,8 +259,46 @@ export function categoryTitle(id: ArenaCategory): string {
   return ARENA_CATEGORIES.find((item) => item.id === id)?.title ?? "مختلط";
 }
 
+export function normalizeDifficultyId(input: ArenaDifficulty | string | undefined): ArenaDifficulty {
+  if (!input) return "l5";
+  if (ARENA_LEVELS.some((item) => item.id === input)) return input as ArenaDifficulty;
+  const level = LEGACY_LEVEL[String(input)];
+  return level ? (`l${level}` as ArenaDifficulty) : "l5";
+}
+
+export function difficultyLevel(id: ArenaDifficulty | string | undefined): number {
+  if (!id) return 5;
+  const direct = ARENA_LEVELS.find((item) => item.id === id)?.level;
+  if (direct) return direct;
+  return LEGACY_LEVEL[String(id)] ?? 5;
+}
+
+export function arenaLevelSpec(id: ArenaDifficulty | string | undefined): ArenaLevelSpec {
+  const level = difficultyLevel(id);
+  return ARENA_LEVELS[level - 1] ?? ARENA_LEVELS[4];
+}
+
 export function difficultyTitle(id: ArenaDifficulty): string {
-  return ARENA_DIFFICULTY.find((item) => item.id === id)?.title ?? "متوسط";
+  return arenaLevelSpec(id).title;
+}
+
+/** توحيد نص الإجابة: بلا تشكيل ولا همزات/تطويل ولا مسافات ولا علامات. */
+export function normalizeAnswerText(input: string | null | undefined): string {
+  return String(input ?? "")
+    .toLowerCase()
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+    .replace(/[\u0640\u064B-\u065F]/g, "")
+    .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+    .replace(/\u0649/g, "\u064A")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/[^a-z0-9\u0621-\u064A]+/g, "");
+}
+
+/** مقارنة إجابتين مكتوبتين مع تجاهل التشكيل والمسافات وصيغ الحروف. */
+export function answersMatch(given: string | null | undefined, expected: string | null | undefined): boolean {
+  const a = normalizeAnswerText(given);
+  const b = normalizeAnswerText(expected);
+  return a.length > 0 && a === b;
 }
 
 export function makeArenaCode(): string {
@@ -195,14 +339,92 @@ function surahName(number: number): string {
 
 /** نقاط متسقة مع الخادم: ١٠٠ أساس + مكافأة سرعة حتى ٥٠، ونصف الوقت للجولات السريعة. */
 export function scoreFor(question: ArenaQuestion, elapsedMs: number, timer: number): number {
-  const seconds = question.special ? Math.max(5, Math.floor(timer / 2)) : timer;
+  /* نفس وقت السؤال الفعلي (الممتد حسب طول الآيات) حتى لا يُحرم من أجاب في وقته. */
+  const seconds = effectiveTimer(question, timer);
   if (elapsedMs > seconds * 1000) return 0;
   const speed = 50 * Math.max(0, 1 - elapsedMs / (seconds * 1000));
   return Math.round((100 + speed) * (question.special ? 1.5 : 1));
 }
 
-export function effectiveTimer(question: { special?: boolean } | null | undefined, timer: number): number {
-  return question?.special ? Math.max(5, Math.floor(timer / 2)) : timer;
+const wordCount = (text?: string) => (text ? text.split(/\s+/).filter(Boolean).length : 0);
+
+/** وقت السؤال: يزيد تلقائيًا حسب طول الآيات/الكلمات، ويقل في الجولات السريعة. */
+export function arenaSecondsFor(
+  question: { special?: boolean; words?: string[]; prompt?: string; answer?: string } | null | undefined,
+  timer: number,
+): number {
+  if (!question) return timer;
+  const quoted = /«([^»]+)»/.exec(question.prompt ?? "")?.[1] ?? "";
+  const words = Math.max(question.words?.length ?? 0, wordCount(quoted), wordCount(question.answer));
+  const extra = Math.max(0, Math.min(30, Math.ceil((words - 8) / 2)));
+  let seconds = Math.max(5, Math.min(90, timer + extra));
+  if (question.special) seconds = Math.max(5, Math.floor(seconds / 2));
+  return seconds;
+}
+
+export function effectiveTimer(
+  question: { special?: boolean; seconds?: number; words?: string[]; prompt?: string; answer?: string } | null | undefined,
+  timer: number,
+): number {
+  if (typeof question?.seconds === "number" && question.seconds > 0) return question.seconds;
+  return arenaSecondsFor(question, timer);
+}
+
+/** منافس الذكاء الاصطناعي: خمسة مستويات واقعية، لكل مستوى دقة وسرعة وتردّد بشري. */
+export type ArenaAiProfile = {
+  level: number;
+  label: string;
+  accuracy: number;
+  minMs: number;
+  maxMs: number;
+  /** احتمال تخطّي السؤال (كأنه لم يعرفه). */
+  skip: number;
+  /** احتمال التردّد: وقت أطول قبل الإجابة. */
+  hesitation: number;
+};
+
+export const ARENA_AI_LEVELS: ArenaAiProfile[] = [
+  { level: 1, label: "مبتدئ", accuracy: 0.33, minMs: 0.62, maxMs: 0.96, skip: 0.22, hesitation: 0.45 },
+  { level: 2, label: "أساسي", accuracy: 0.42, minMs: 0.55, maxMs: 0.92, skip: 0.18, hesitation: 0.42 },
+  { level: 3, label: "سهل", accuracy: 0.52, minMs: 0.48, maxMs: 0.86, skip: 0.14, hesitation: 0.38 },
+  { level: 4, label: "متوسط", accuracy: 0.61, minMs: 0.42, maxMs: 0.8, skip: 0.11, hesitation: 0.33 },
+  { level: 5, label: "متوسط+", accuracy: 0.69, minMs: 0.36, maxMs: 0.72, skip: 0.09, hesitation: 0.28 },
+  { level: 6, label: "متقدم", accuracy: 0.77, minMs: 0.3, maxMs: 0.63, skip: 0.07, hesitation: 0.23 },
+  { level: 7, label: "متقدم+", accuracy: 0.83, minMs: 0.25, maxMs: 0.56, skip: 0.05, hesitation: 0.18 },
+  { level: 8, label: "خبير", accuracy: 0.89, minMs: 0.2, maxMs: 0.48, skip: 0.04, hesitation: 0.13 },
+  { level: 9, label: "محترف", accuracy: 0.94, minMs: 0.16, maxMs: 0.4, skip: 0.025, hesitation: 0.09 },
+  { level: 10, label: "نخبة", accuracy: 0.975, minMs: 0.13, maxMs: 0.34, skip: 0.015, hesitation: 0.06 },
+];
+
+export function arenaAiProfile(difficulty: ArenaDifficulty, timer = 20): ArenaAiProfile {
+  const desired = arenaLevelSpec(difficulty).ai;
+  const base = ARENA_AI_LEVELS[Math.max(0, Math.min(9, desired - 1))];
+  const total = Math.max(5, timer) * 1000;
+  return {
+    ...base,
+    minMs: Math.round(total * base.minMs),
+    maxMs: Math.round(total * base.maxMs),
+  };
+}
+
+/** إجابة الذكاء الاصطناعي في الخلفية: دقة وسرعة متغيّرتان كأنه بشر، مع احتمال تخطّي. */
+export function arenaAiAnswer(
+  question: ArenaQuestion | null | undefined,
+  profile: ArenaAiProfile,
+  timer: number,
+): { choice: string | null; ms: number } {
+  if (!question) return { choice: null, ms: 0 };
+  const total = Math.max(5, effectiveTimer(question, timer)) * 1000;
+  const base = profile.maxMs > 0 ? profile.minMs + Math.random() * (profile.maxMs - profile.minMs) : total * 0.4;
+  const hesitation = Math.random() < profile.hesitation ? 1.3 : 1;
+  const ms = Math.max(350, Math.min(Math.round(total * 0.96), Math.round(base * hesitation)));
+  if (Math.random() < profile.skip) return { choice: null, ms };
+  const accuracy = Math.max(0.05, Math.min(0.99, profile.accuracy + (Math.random() - 0.5) * 0.18));
+  if (Math.random() <= accuracy) return { choice: question.answer, ms };
+  const wrongs = (question.options ?? []).filter((option) => option && option !== question.answer);
+  if (wrongs.length) return { choice: wrongs[Math.floor(Math.random() * wrongs.length)], ms };
+  const words = question.words && question.words.length ? [...question.words] : question.answer.split(/\s+/).filter(Boolean);
+  return { choice: words.length > 1 ? [...words].reverse().join(" ") : question.answer, ms };
 }
 
 type Seed = {
@@ -215,12 +437,15 @@ type Seed = {
   explanation: string;
   reference: string;
   words?: string[];
+  numeric?: boolean;
 };
 
 /* كل سور المصحف الـ١١٤ متاحة للبنك؛ كل مباراة تسحب عينة عشوائية
    لتبقى البداية سريعة على الهاتف، مع تغطية السور جميعًا عبر المباريات. */
 const QURAN_SURAHS = Array.from({ length: 114 }, (_, index) => index + 1);
-const QURAN_BATCH = 40;
+/* نصف القرآن تقريبًا في كل بناء، وتدور السور بين المباريات، فلا تكرار لنفس اللاعب
+   حتى تُستنفد آلاف الأسئلة المتاحة في مستواه. */
+const QURAN_BATCH = 57;
 
 function surahsInScope(scope: QuranScope | undefined): number[] | null {
   if (!scope || scope.kind === "all") return null;
@@ -235,6 +460,41 @@ function surahsInScope(scope: QuranScope | undefined): number[] | null {
     return out.length ? out : null;
   }
   return null;
+}
+
+/** أرقام متشابهة قريبة من الإجابة الصحيحة لجعل الخيارات صعبة. */
+function numberChoices(value: number, limit = 3): string[] {
+  const near = unique([
+    value - 1,
+    value + 1,
+    value - 2,
+    value + 2,
+    value - 3,
+    value + 3,
+    value - 5,
+    value + 5,
+    Math.round(value * 0.8),
+    Math.round(value * 1.2),
+  ])
+    .filter((n) => n > 0 && n !== value)
+    .sort((a, b) => Math.abs(a - value) - Math.abs(b - value));
+  return shuffle(near.slice(0, 8)).slice(0, limit).map(String);
+}
+
+/** أسماء سور صعبة التمييز: المجاورة في الترتيب أو القريبة في عدد الآيات. */
+function similarSurahNames(name: string, number: number, limit = 3): string[] {
+  const target = surahAyahCounts[number - 1] ?? 0;
+  const scored = surahs
+    .filter((s) => s.name !== name)
+    .map((s) => ({
+      name: s.name,
+      diff: Math.abs((surahAyahCounts[s.n - 1] ?? 0) - target),
+      adj: Math.abs(s.n - number),
+    }))
+    .sort((a, b) => a.diff - b.diff || a.adj - b.adj);
+  const adjacent = surahs.filter((s) => Math.abs(s.n - number) <= 3 && s.name !== name).map((s) => s.name);
+  const pool = unique([...adjacent, ...scored.slice(0, 12).map((row) => row.name)]).filter((item) => item !== name);
+  return shuffle(pool).slice(0, limit);
 }
 
 async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
@@ -254,7 +514,13 @@ async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
     }),
   );
   const valid = loaded.filter((item): item is NonNullable<typeof item> => Boolean(item) && item!.ayahs.length > 0);
-  const names = valid.map((item) => surahName(item.number));
+  /* مصرف كلمات ثابت لخيارات «الكلمة الناقصة» — يُبنى مرة واحدة لكل بناء. */
+  const wordPool = unique(
+    valid
+      .slice(0, 12)
+      .flatMap((item) => item.ayahs)
+      .flatMap((item) => item.text.split(/\s+/).filter((word) => word.length >= 3)),
+  ).slice(0, 400);
   for (const surah of valid) {
     const count = surah.ayahs.length;
     const difficultyOf = (text: string): 1 | 2 | 3 | 4 | 5 => {
@@ -277,36 +543,77 @@ async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
         difficulty,
         type: "mcq",
         prompt: `من أي سورة هذه الآية؟\n«${ayah.text}»`,
-        options: shuffle(unique([name, ...shuffle(names.filter((item) => item !== name)).slice(0, 3)])),
+        options: shuffle(unique([name, ...similarSurahNames(name, surah.number)])),
         answer: name,
         explanation: `هي من ${name}: ${reference}.`,
         reference,
       });
       if (words.length >= 4) {
-        const cut = Math.max(2, Math.floor(words.length * 0.55));
-        const tail = words.slice(cut).join(" ");
-        seeds.push({
-          category: "quran",
-          difficulty,
-          type: "complete",
-          prompt: `أكمل الآية: «${words.slice(0, cut).join(" ")} …»`,
-          options: [],
-          answer: tail,
-          explanation: `الآية كاملة: «${ayah.text}».`,
-          reference,
-        });
+        /* ثلاثة مواضع قطع مختلفة لكل آية: تنوّع بلا تكرار لنفس الآية. */
+        const cuts = unique([
+          Math.max(2, Math.floor(words.length * 0.3)),
+          Math.max(2, Math.floor(words.length * 0.4)),
+          Math.max(2, Math.floor(words.length * 0.55)),
+          Math.max(2, Math.floor(words.length * 0.7)),
+          Math.max(2, Math.floor(words.length * 0.85)),
+        ]).filter((cut) => cut < words.length);
+        for (const cut of cuts) {
+          const tail = words.slice(cut).join(" ");
+          seeds.push({
+            category: "quran",
+            difficulty,
+            type: "complete",
+            prompt: `أكمل الآية: «${words.slice(0, cut).join(" ")} …»`,
+            options: [],
+            answer: tail,
+            explanation: `الآية كاملة: «${ayah.text}».`,
+            reference,
+          });
+        }
+        /* كلمة ناقصة: اختر الكلمة الصحيحة في موضعها من الآية. */
+        const blankAt = Math.min(words.length - 2, Math.max(1, Math.floor(words.length / 2)));
+        const blankWord = words[blankAt];
+        /* مموّهات صعبة: كلمات من السورة نفسها بطول قريب، ثم مصرف الكلمات. */
+        const sameSurahWords = unique(
+          surah.ayahs.flatMap((item) => item.text.split(/\s+/).filter(Boolean)),
+        ).filter((word) => word !== blankWord && Math.abs(word.length - blankWord.length) <= 1);
+        const distractors = shuffle(
+          unique([...sameSurahWords, ...wordPool.filter((word) => word !== blankWord)]),
+        ).slice(0, 3);
+        if (blankWord && distractors.length === 3) {
+          seeds.push({
+            category: "quran",
+            difficulty: (difficulty <= 2 ? difficulty + 1 : difficulty) as 1 | 2 | 3 | 4 | 5,
+            type: "mcq",
+            prompt: `اختر الكلمة الناقصة من الآية:\n«${[...words.slice(0, blankAt), "…", ...words.slice(blankAt + 1)].join(" ")}»`,
+            options: shuffle([blankWord, ...distractors]),
+            answer: blankWord,
+            explanation: `الآية كاملة: «${ayah.text}».`,
+            reference,
+          });
+        }
       }
-      if (words.length >= 5 && words.length <= 14) {
+      /* اكتب: اسم السورة من نص آية كاملة (إجابة نصية مفتوحة). */
+      seeds.push({
+        category: "quran",
+        difficulty: difficulty >= 4 ? 5 : ((difficulty + 1) as 1 | 2 | 3 | 4 | 5),
+        type: "write",
+        prompt: `اكتب اسم السورة التي وردت فيها هذه الآية:\n«${ayah.text}»`,
+        options: [],
+        answer: name,
+        explanation: `الآية من سورة ${name} (${reference}).`,
+        reference,
+      });
+      if (words.length >= 4) {
         seeds.push({
           category: "quran",
-          difficulty,
-          type: "order",
-          prompt: `رتّب الكلمات لتكوين الآية كما في المصحف (${name}).`,
+          difficulty: difficulty >= 4 ? 5 : ((difficulty + 1) as 1 | 2 | 3 | 4 | 5),
+          type: "write",
+          prompt: `اكتب اسم السورة التي تبدأ بهذه الكلمات:\n«${words.slice(0, Math.min(5, words.length)).join(" ")} …»`,
           options: [],
-          answer: ayah.text,
-          explanation: `الآية كاملة: «${ayah.text}».`,
+          answer: name,
+          explanation: `بداية سورة ${name} (${reference}).`,
           reference,
-          words: words,
         });
       }
       const other = shuffle(valid.filter((item) => item.number !== surah.number))[0];
@@ -324,17 +631,13 @@ async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
         });
       }
       if (count > 1) {
-        const wrong = shuffle(
-          unique([count - 1, count + 1, ...valid.filter((item) => item.number !== surah.number).map((item) => item.ayahs.length)]).filter(
-            (value) => value > 0 && value !== count,
-          ),
-        ).slice(0, 3);
         seeds.push({
           category: "quran",
           difficulty: (difficulty <= 3 ? difficulty + 1 : 5) as 1 | 2 | 3 | 4 | 5,
-          type: "challenge",
+          type: "numbers",
           prompt: `كم عدد آيات سورة ${name}؟`,
-          options: shuffle([String(count), ...wrong.map(String)]),
+          numeric: true,
+          options: shuffle([String(count), ...numberChoices(count)]),
           answer: String(count),
           explanation: `سورة ${name} عدد آياتها ${count} آية في المصحف.`,
           reference: "المصحف الشريف — عدد الآيات.",
@@ -343,7 +646,113 @@ async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
       void baseId;
     }
   }
-  /* حقائق قرآنية مُتحقق منها (ثابتة) */
+  /* ------------------- أسئلة الأرقام في كل فئة ------------------- */
+  seeds.push({
+    category: "quran",
+    difficulty: 1,
+    type: "numbers",
+    numeric: true,
+    prompt: "كم عدد سور القرآن الكريم؟",
+    options: shuffle([String(surahs.length), ...numberChoices(surahs.length)]),
+    answer: String(surahs.length),
+    explanation: "القرآن الكريم ١١٤ سورة.",
+    reference: "المصحف الشريف — ترتيب السور.",
+  });
+  seeds.push({
+    category: "quran",
+    difficulty: 2,
+    type: "numbers",
+    numeric: true,
+    prompt: "كم عدد أجزاء القرآن الكريم؟",
+    options: shuffle(["30", ...numberChoices(30)]),
+    answer: "30",
+    explanation: "القرآن مقسوم إلى ٣٠ جزءًا.",
+    reference: "المصحف الشريف — الأجزاء.",
+  });
+  for (const surah of valid) {
+    const name = surahName(surah.number);
+    const count = surah.ayahs.length;
+    const juz = juzOfSurah(surah.number);
+    const level = (Math.ceil(surah.number / 23) as 1 | 2 | 3 | 4 | 5) || 1;
+    seeds.push({
+      category: "quran",
+      difficulty: (level <= 3 ? level + 1 : 5) as 1 | 2 | 3 | 4 | 5,
+      type: "numbers",
+      numeric: true,
+      prompt: `ما رقم سورة ${name} في المصحف؟`,
+      options: shuffle([String(surah.number), ...numberChoices(surah.number)]),
+      answer: String(surah.number),
+      explanation: `${name} هي السورة رقم ${surah.number}.`,
+      reference: "المصحف الشريف — ترتيب السور.",
+    });
+    seeds.push({
+      category: "quran",
+      difficulty: (level <= 2 ? level + 1 : 4) as 1 | 2 | 3 | 4 | 5,
+      type: "numbers",
+      numeric: true,
+      prompt: `في أي جزء تقع سورة ${name}؟`,
+      options: shuffle([String(juz), ...numberChoices(juz)]),
+      answer: String(juz),
+      explanation: `سورة ${name} تقع في الجزء ${juz}.`,
+      reference: "المصحف الشريف — الأجزاء.",
+    });
+    const nextSurah = surahs[surah.number] ?? surahs[0];
+    seeds.push({
+      category: "quran",
+      difficulty: level,
+      type: "mcq",
+      prompt: `أي سورة تلي سورة ${name} في ترتيب المصحف؟`,
+      options: shuffle(unique([nextSurah.name, ...similarSurahNames(nextSurah.name, nextSurah.n)])),
+      answer: nextSurah.name,
+      explanation: `بعد ${name} تأتي ${nextSurah.name}.`,
+      reference: "المصحف الشريف — ترتيب السور.",
+    });
+    seeds.push({
+      category: "quran",
+      difficulty: 4,
+      type: "mcq",
+      numeric: true,
+      prompt: `أي سورة عدد آياتها ${count} آية؟`,
+      options: shuffle(
+        unique([
+          name,
+          ...surahs
+            .filter((s) => s.name !== name)
+            .sort((a, b) => Math.abs((surahAyahCounts[a.n - 1] ?? 0) - count) - Math.abs((surahAyahCounts[b.n - 1] ?? 0) - count))
+            .slice(0, 3)
+            .map((s) => s.name),
+        ]),
+      ),
+      answer: name,
+      explanation: `سورة ${name} ${count} آية.`,
+      reference: "المصحف الشريف — عدد الآيات.",
+    });
+    for (const ayah of surah.ayahs) {
+      seeds.push({
+        category: "quran",
+        difficulty: (level <= 2 ? level + 1 : 4) as 1 | 2 | 3 | 4 | 5,
+        type: "numbers",
+        numeric: true,
+        prompt: `ما رقم هذه الآية في سورة ${name}؟\n«${ayah.text}»`,
+        options: shuffle([String(ayah.ayah), ...numberChoices(ayah.ayah)]),
+        answer: String(ayah.ayah),
+        explanation: `هي الآية ${ayah.ayah} من سورة ${name}.`,
+        reference: `سورة ${name} — الآية ${ayah.ayah}.`,
+      });
+      seeds.push({
+        category: "quran",
+        difficulty: (level <= 3 ? level + 1 : 5) as 1 | 2 | 3 | 4 | 5,
+        type: "numbers",
+        numeric: true,
+        prompt: `كم عدد آيات السورة التي وردت فيها هذه الآية؟\n«${ayah.text}»`,
+        options: shuffle([String(count), ...numberChoices(count)]),
+        answer: String(count),
+        explanation: `عدد آيات سورة ${name} ${count} آية.`,
+        reference: "المصحف الشريف — عدد الآيات.",
+      });
+    }
+  }
+  /* أسئلة آية-فقط (لا حقائق عامة خارج نص المصحف). */
   const quranFacts: Seed[] = [
     { category: "quran", difficulty: 1, type: "mcq", prompt: "كم عدد سور القرآن الكريم؟", options: ["١١٠", "١١٤", "١٢٠", "١٠٠"], answer: "١١٤", explanation: "القرآن الكريم يحتوي على ١١٤ سورة.", reference: "المصحف الشريف — ترتيب السور." },
     { category: "quran", difficulty: 1, type: "mcq", prompt: "كم عدد أجزاء (أجراز) القرآن؟", options: ["٢٨", "٣٠", "٣٢", "٢٥"], answer: "٣٠", explanation: "القرآن مقسوم إلى ٣٠ جزءًا.", reference: "المصحف الشريف." },
@@ -386,7 +795,206 @@ async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
     { category: "quran", difficulty: 4, type: "mcq", prompt: "أي سورة contain «وَمَا أَدْرَاكَ مَا سَقَرُ»؟", options: ["المدثر", "المزمل", "القيامة", "الانسان"], answer: "المدثر", explanation: "المدثر ٢٧.", reference: "القرآن: المدثر ٢٧." },
     { category: "quran", difficulty: 5, type: "mcq", prompt: "أي سورة contains «إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ»؟", options: ["القدر", "الدخان", "البقرة", "الإسراء"], answer: "القدر", explanation: "القدر ١.", reference: "القرآن: القدر ١." },
   ];
-  seeds.push(...quranFacts);
+  /* تبقى فقط أسئلة مبنية على نص آية من المصحف، أو أسئلة أرقام تُحجب في المباراة العامة. */
+  seeds.push(
+    ...quranFacts
+      .filter((seed) => seed.prompt.includes("«"))
+      .map((seed) => {
+        const prompt = seed.prompt.replace(/ contains /g, " وردت فيها ");
+        return /^كم عدد/.test(prompt) ? { ...seed, prompt, numeric: true } : { ...seed, prompt };
+      }),
+  );
+  /* الأنواع القرآنية الثلاثة الإضافية، مبنية من نص المصحف المضمّن فقط. */
+  seeds.push(...mutashabihatFromSurahs(valid));
+  seeds.push(...errorSeedsFromSurahs(valid));
+  seeds.push(...tafsirSeeds(pool));
+
+  /* ترتيب آيتين متتاليتين: لا يُذكر اسم السورة في السؤال، ويُناسب الوقت طول الآيتين. */
+  for (const surah of valid) {
+    for (let i = 0; i + 1 < surah.ayahs.length; i += 2) {
+      const a = surah.ayahs[i];
+      const b = surah.ayahs[i + 1];
+      const text = `${a.text} ${b.text}`;
+      const words = text.split(/\s+/).filter(Boolean);
+      if (words.length < 8 || words.length > 24) continue;
+      seeds.push({
+        category: "quran",
+        difficulty: (words.length >= 16 ? 5 : words.length >= 12 ? 4 : 3) as 1 | 2 | 3 | 4 | 5,
+        type: "order",
+        prompt: "رتّب كلمات الآيتين كما في المصحف الشريف (بلا اسم للسورة).",
+        options: [],
+        answer: text,
+        explanation: `الآيتان كاملتان: «${text}».`,
+        reference: `سورة ${surahName(surah.number)} — الآيتان ${a.ayah} و${b.ayah}.`,
+        words,
+      });
+    }
+  }
+  return seeds;
+}
+
+/* ------------------------------------------------------------------ */
+/* أنواع قرآنية إضافية: المتشابهات، المعاني والتفسير، اكتشاف الدخيل      */
+/* ------------------------------------------------------------------ */
+
+/** معاني قرآنية مختارة، كل لفظ مربوط بسورة وآية من المصحف. */
+const QURAN_MEANINGS: Array<{ word: string; meaning: string; surah: number; ayah: number }> = [
+  { word: "الرَّحْمَن", meaning: "ذو الرحمة الواسعة العامة", surah: 1, ayah: 3 },
+  { word: "الرَّحِيم", meaning: "الراحم لعباده المؤمنين", surah: 1, ayah: 3 },
+  { word: "الصَّمَد", meaning: "السيد الذي تُقصد إليه الحوائج", surah: 112, ayah: 2 },
+  { word: "أَبَابِيل", meaning: "جماعات متفرقة", surah: 105, ayah: 3 },
+  { word: "سِجِّيل", meaning: "حجارة من طين متحجّر", surah: 105, ayah: 4 },
+  { word: "حَنَانًا", meaning: "رحمة ورأفة", surah: 19, ayah: 13 },
+  { word: "أَوَّاه", meaning: "كثير التضرّع والدعاء", surah: 9, ayah: 114 },
+  { word: "صَرْصَر", meaning: "ريح شديدة البرد والصوت", surah: 54, ayah: 19 },
+  { word: "الطَّاغُوت", meaning: "ما يُعبد من دون الله", surah: 2, ayah: 256 },
+  { word: "قَانِتِين", meaning: "مطيعين خاشعين", surah: 2, ayah: 238 },
+  { word: "الرَّقِيم", meaning: "اللوح المكتوب", surah: 18, ayah: 9 },
+  { word: "هَبَاءً", meaning: "الغبار المتطاير", surah: 25, ayah: 23 },
+  { word: "جُذَاذًا", meaning: "قطعًا مكسّرة", surah: 21, ayah: 58 },
+  { word: "هَشِيمًا", meaning: "يابسًا متفتتًا", surah: 18, ayah: 45 },
+  { word: "سَلْسَبِيلًا", meaning: "سهلًا لذيذًا", surah: 76, ayah: 18 },
+  { word: "أَبًّا", meaning: "المرعى والكلأ", surah: 80, ayah: 31 },
+  { word: "غُثَاء", meaning: "اليابس من النبات", surah: 87, ayah: 5 },
+  { word: "أَحْوَى", meaning: "أسود", surah: 87, ayah: 5 },
+  { word: "مُدْهَامَّتَان", meaning: "سوداوان من شدة الخضرة", surah: 55, ayah: 64 },
+  { word: "زَبُورًا", meaning: "كتابًا", surah: 4, ayah: 163 },
+  { word: "حَصَب", meaning: "وقود وحجارة", surah: 21, ayah: 98 },
+  { word: "قَسْوَرَة", meaning: "الأسد", surah: 74, ayah: 51 },
+  { word: "أَكْوَاب", meaning: "أوانٍ بلا عرى", surah: 56, ayah: 18 },
+  { word: "أَبَارِيق", meaning: "أوانٍ لها عرى", surah: 56, ayah: 18 },
+  { word: "آسِن", meaning: "متغيّر الريح", surah: 47, ayah: 15 },
+  { word: "غِسْلِين", meaning: "صديد أهل النار", surah: 69, ayah: 36 },
+  { word: "حَمِيم", meaning: "ماء حارّ", surah: 55, ayah: 44 },
+  { word: "ضَرِيع", meaning: "نبات شوكي", surah: 88, ayah: 6 },
+  { word: "آنِيَة", meaning: "بلغت نهاية الحرارة", surah: 88, ayah: 5 },
+  { word: "لَاغِيَة", meaning: "كلمة لغو وباطل", surah: 88, ayah: 11 },
+  { word: "بَاخِع", meaning: "قاتل نفسك حزنًا", surah: 18, ayah: 6 },
+  { word: "زُلْفَى", meaning: "قربة", surah: 39, ayah: 3 },
+];
+
+function tafsirSeeds(allowedSurahs?: number[] | null): Seed[] {
+  const pool = allowedSurahs && allowedSurahs.length ? new Set(allowedSurahs) : null;
+  const chosen = QURAN_MEANINGS.filter((item) => !pool || pool.has(item.surah));
+  return chosen.map((item, index) => {
+    const others = unique(
+      chosen.filter((row) => row.meaning !== item.meaning).map((row) => row.meaning),
+    );
+    const options = shuffle([item.meaning, ...shuffle(others).slice(0, 3)]);
+    return {
+      category: "quran" as const,
+      difficulty: (index % 3 === 0 ? 5 : index % 3 === 1 ? 4 : 3) as 1 | 2 | 3 | 4 | 5,
+      type: "tafsir" as const,
+      prompt: `ما معنى «${item.word}» في سورة ${surahName(item.surah)}؟`,
+      options,
+      answer: item.meaning,
+      explanation: `«${item.word}» في سورة ${surahName(item.surah)} تعني: ${item.meaning}.`,
+      reference: `سورة ${surahName(item.surah)} — الآية ${item.ayah}؛ المعنى اللغوي (معاجم العربية وتفسير الجلالين).`,
+    };
+  });
+}
+
+function normalizeQuranWord(word: string): string {
+  return word
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+    .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+    .replace(/\u0649/g, "\u064A")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/[^\u0621-\u064A]/g, "");
+}
+
+/** متشابهات حقيقية: آيتان تشتركان في افتتاح أربع كلمات من سورتين مختلفتين. */
+function mutashabihatFromSurahs(
+  valid: Array<{ number: number; ayahs: Array<{ surah: number; ayah: number; text: string }> }>,
+): Seed[] {
+  const buckets = new Map<string, Array<{ surah: number; ayah: number; text: string; words: string[] }>>();
+  for (const surah of valid) {
+    for (const ayah of surah.ayahs) {
+      const words = ayah.text.split(/\s+/).filter(Boolean);
+      if (words.length < 6) continue;
+      const key = words.slice(0, 4).map(normalizeQuranWord).join(" ");
+      if (key.replace(/\s/g, "").length < 10) continue;
+      const list = buckets.get(key) ?? [];
+      list.push({ surah: ayah.surah, ayah: ayah.ayah, text: ayah.text, words });
+      buckets.set(key, list);
+    }
+  }
+  const seeds: Seed[] = [];
+  for (const list of buckets.values()) {
+    if (list.length < 2) continue;
+    const base = list[0];
+    const twin = list.find((row) => row.surah !== base.surah);
+    if (!twin) continue;
+    const baseName = surahName(base.surah);
+    const twinName = surahName(twin.surah);
+    const options = shuffle(unique([baseName, twinName, ...similarSurahNames(baseName, base.surah, 3)]));
+    if (options.length < 3) continue;
+    const baseLength = base.words.length;
+    seeds.push({
+      category: "quran",
+      difficulty: (baseLength >= 16 ? 5 : baseLength >= 12 ? 4 : baseLength >= 9 ? 3 : 2) as 1 | 2 | 3 | 4 | 5,
+      type: "mutashabihat",
+      prompt: `أي سورة وردت فيها هذه الآية؟\n«${base.text}»`,
+      options,
+      answer: baseName,
+      explanation: `هي من سورة ${baseName} (${base.ayah}). ويشابه افتتاحها قوله تعالى في سورة ${twinName}: «${twin.text}» (${twin.ayah}).`,
+      reference: `سورة ${baseName} — الآية ${base.ayah}؛ ويقابلها سورة ${twinName} — الآية ${twin.ayah}.`,
+    });
+    if (list.length > 2) {
+      const third = list.find((row) => row.surah !== base.surah && row.ayah !== twin.ayah);
+      if (third) {
+        const thirdName = surahName(third.surah);
+        seeds.push({
+          category: "quran",
+          difficulty: 4,
+          type: "mutashabihat",
+          prompt: `أي سورة وردت فيها هذه الآية؟\n«${third.text}»`,
+          options: shuffle(unique([thirdName, baseName, twinName, ...similarSurahNames(thirdName, third.surah, 2)])),
+          answer: thirdName,
+          explanation: `هي من سورة ${thirdName} (${third.ayah})، وتتقارب ألفاظها مع آيات في ${baseName} و${twinName}.`,
+          reference: `سورة ${thirdName} — الآية ${third.ayah}.`,
+        });
+      }
+    }
+  }
+  return seeds;
+}
+
+/** اكتشاف الكلمة الدخيلة: كلمة ليست من الآية المعروضة، مع بقاء نص المصحف كما هو. */
+function errorSeedsFromSurahs(
+  valid: Array<{ number: number; ayahs: Array<{ surah: number; ayah: number; text: string }> }>,
+): Seed[] {
+  const seeds: Seed[] = [];
+  for (const surah of valid) {
+    const surahWords = unique(
+      surah.ayahs.flatMap((item) => item.text.split(/\s+/).filter((word) => word.length >= 3)),
+    );
+    for (const ayah of surah.ayahs) {
+      const words = ayah.text.split(/\s+/).filter(Boolean);
+      if (words.length < 4 || words.length > 24) continue;
+      const at = (surah.number + ayah.ayah) % Math.max(1, words.length - 2) + 1;
+      const real = words[at];
+      if (!real) continue;
+      const intruders = surahWords.filter(
+        (word) => word !== real && !words.includes(word) && Math.abs(normalizeQuranWord(word).length - normalizeQuranWord(real).length) <= 2,
+      );
+      if (!intruders.length) continue;
+      const intruder = intruders[(surah.number * 7 + ayah.ayah) % intruders.length];
+      const genuine = unique([real, words[at + 1], words[at - 1], words[0]]).filter((word) => word && word !== intruder);
+      const options = shuffle(unique([intruder, ...genuine.slice(0, 3)]));
+      if (options.length < 3) continue;
+      seeds.push({
+        category: "quran",
+        difficulty: (words.length >= 16 ? 5 : words.length >= 12 ? 4 : 3) as 1 | 2 | 3 | 4 | 5,
+        type: "error",
+        prompt: `أي هذه الكلمات ليست من الآية؟\n«${ayah.text}»`,
+        options,
+        answer: intruder,
+        explanation: `الكلمة «${intruder}» ليست من الآية؛ ونص المصحف: «${ayah.text}».`,
+        reference: `سورة ${surahName(surah.number)} — الآية ${ayah.ayah}.`,
+      });
+    }
+  }
   return seeds;
 }
 
@@ -563,27 +1171,20 @@ function islamicSeeds(): Seed[] {
 }
 
 function fillOptions(seed: Seed, pool: Seed[]): Seed {
+  /* «اكتب» إجابة نصية مفتوحة، و«رتّب» يعتمد على كلمات السؤال لا على خيارات. */
+  if (seed.type === "write" || seed.type === "order") return seed;
   if (seed.options.length >= 2) return seed;
   const wrong = shuffle(unique(pool.filter((item) => item.answer !== seed.answer).map((item) => item.answer))).slice(0, 3);
   return { ...seed, options: shuffle([seed.answer, ...wrong]) };
 }
 
-function difficultyLevel(id: ArenaDifficulty): number {
-  switch (id) {
-    case "beginner": return 1;
-    case "easy": return 2;
-    case "intermediate": return 3;
-    case "advanced": return 4;
-    case "expert": return 5;
-    default: return 3;
-  }
-}
-
+/* صعوبة واقعية لكل مستوى من العشرة: كل مستويين يتقاسمان شريحة صعوبة
+   من بنك المصحف، والعاشر لا يُعرض فيه إلا أصعب الأسئلة. */
 function difficultyMatch(seedDifficulty: number, target: ArenaDifficulty, _index: number, _total: number): boolean {
   const level = difficultyLevel(target);
-  if (level <= 2) return seedDifficulty <= level + 1;
-  if (level >= 4) return seedDifficulty >= level - 1;
-  return seedDifficulty >= level - 1 && seedDifficulty <= level + 1;
+  const seedLevel = Math.max(1, Math.min(5, Math.ceil(level / 2)));
+  /* لا يُعرض سؤال أصعب من المستوى المختار؛ الأسهل مسموح كتمهيد. */
+  return seedDifficulty <= seedLevel;
 }
 
 /** تحميل مفاتيح الأسئلة المُشاهدة مسبقًا (per player). */
@@ -612,7 +1213,7 @@ function saveSeenQuestionKeys(playerId: string, keys: Set<string>): void {
 export async function buildArenaQuestions(configInput: Partial<ArenaConfig>, count?: number, playerId?: string): Promise<ArenaQuestion[]> {
   const config = normalizeConfig(configInput);
   const total = Math.max(3, Math.min(20, count ?? config.count));
-  const categories = config.categories.length ? config.categories : (["quran", "tuhfa", "islamic"] as ArenaCategory[]);
+  const categories = config.categories.length ? config.categories : (["quran"] as ArenaCategory[]);
   const bank: Seed[] = [];
   if (categories.includes("quran")) {
     const allowed = surahsInScope(config.quranScope);
@@ -626,29 +1227,60 @@ export async function buildArenaQuestions(configInput: Partial<ArenaConfig>, cou
   if (categories.includes("vocabulary")) bank.push(...vocabularySeeds());
   if (categories.includes("surahjuz")) bank.push(...surahFactSeeds());
 
+  /* الأنواع التي يختارها منشئ الغرفة، مع فرض أنواع المستوى (لا سؤال من مستوى أعلى). */
+  const levelSpec = arenaLevelSpec(config.difficulty);
+  const requestedTypes: ArenaQuestionType[] = config.types && config.types.length ? config.types : ARENA_QUESTION_TYPES;
+  const levelTypes = requestedTypes.filter(
+    (type) => levelSpec.types.includes(type) || (type === "numbers" && config.allowNumbers !== false),
+  );
+  /* «اصنع الإجابة»: كتابة نصية للجميع؛ أسئلة الترتيب تُستبعد لأن كتابة آيتين مكتوبة طويلة جدًا. */
+  const allowedTypes: ArenaQuestionType[] = config.makeAnswer
+    ? [...levelTypes.filter((type) => type !== "order"), "write"]
+    : levelTypes;
+  const allowed = bank.filter(
+    (seed) =>
+      (allowedTypes as string[]).includes(seed.type) &&
+      (config.allowNumbers !== false || !seed.numeric),
+  );
+
+  /* مفتاح ثابت للسؤال (لا يعتمد على معرّف عشوائي) لمنع التكرار لنفس اللاعب. */
+  const seedKey = (seed: Seed) =>
+    `${seed.category}:${seed.type}:${seed.prompt.replace(/\s+/g, " ").trim().toLowerCase()}:${seed.answer.trim().toLowerCase()}`;
+
   // تتبّع الأسئلة المُشاهدة مسبقًا (unseen-first).
   const seenKeys = playerId ? loadSeenQuestionKeys(playerId) : new Set<string>();
 
   const chosen: Seed[] = [];
+  const chosenKeys: string[] = [];
   const used = new Set<string>();
+  const seedLevel = Math.max(1, Math.min(5, Math.ceil(difficultyLevel(config.difficulty) / 2)));
+  /* دورة أنواع متوازنة: كل نوع مختار يأخذ دوره في المباراة إن توفّر سؤاله. */
+  const typeCycle = allowedTypes.filter((type) =>
+    allowed.some((seed) => seed.type === type && seed.difficulty <= seedLevel),
+  );
   let guard = 0;
   for (let index = 0; index < total && guard < total * 40; index += 1) {
     guard += 1;
     const category = categories[index % categories.length];
-    const pool = bank.filter((seed) => seed.category === category && difficultyMatch(seed.difficulty, config.difficulty, index, total));
-    const fallback = bank.filter((seed) => seed.category === category);
+    const wantedType = typeCycle.length ? typeCycle[index % typeCycle.length] : undefined;
+    const byType = wantedType
+      ? allowed.filter((seed) => seed.category === category && seed.type === wantedType && seed.difficulty <= seedLevel)
+      : [];
+    const pool = byType.filter((seed) => difficultyMatch(seed.difficulty, config.difficulty, index, total));
+    const fallback = byType.length
+      ? byType
+      : allowed.filter((seed) => seed.category === category && seed.difficulty <= seedLevel);
     const source = pool.length ? pool : fallback;
-    const key = (seed: Seed) => `${seed.category}:${seed.prompt.replace(/\s+/g, " ").trim().toLowerCase()}:${seed.answer.trim().toLowerCase()}`;
-    // ưu先 unseen questions
-    const unseen = source.filter((seed) => !seenKeys.has(key(seed)) && !used.has(key(seed)));
-    const candidates = unseen.length ? unseen : source.filter((seed) => !used.has(key(seed)));
-    const pick = shuffle(candidates.length ? candidates : source).find((seed) => !used.has(key(seed)));
+    const unseen = source.filter((seed) => !seenKeys.has(seedKey(seed)) && !used.has(seedKey(seed)));
+    const candidates = unseen.length ? unseen : source.filter((seed) => !used.has(seedKey(seed)));
+    const pick = shuffle(candidates.length ? candidates : source).find((seed) => !used.has(seedKey(seed)));
     if (!pick) {
-      if (fallback.every((seed) => used.has(`${seed.category}:${seed.prompt}:${seed.answer}`))) break;
+      if (fallback.every((seed) => used.has(seedKey(seed)))) break;
       continue;
     }
-    used.add(key(pick));
-    chosen.push(fillOptions(pick, bank));
+    used.add(seedKey(pick));
+    chosenKeys.push(seedKey(pick));
+    chosen.push(fillOptions(config.makeAnswer ? { ...pick, type: "write", options: [] } : pick, allowed));
   }
 
   if (chosen.length === 0) {
@@ -661,27 +1293,97 @@ export async function buildArenaQuestions(configInput: Partial<ArenaConfig>, cou
       ? [...chosen].sort((a, b) => a.difficulty - b.difficulty)
       : shuffle(chosen);
 
-  const mapped = ordered.slice(0, total).map((seed, index) => ({
-    id: `${seed.category}-${index}-${Math.random().toString(36).slice(2, 7)}`,
-    category: seed.category,
-    difficulty: seed.difficulty,
-    type: seed.type,
-    prompt: seed.prompt,
-    options: seed.options.length >= 2 ? seed.options : [seed.answer],
-    answer: seed.answer,
-    explanation: seed.explanation,
-    reference: seed.reference,
-    words: seed.words ? shuffle(seed.words.map((word) => word)) : undefined,
-    special: config.special && index > 0 && (index + 1) % 4 === 0,
-  }));
-  const final = mapped.filter((q) => validateArenaQuestion(q).ok);
+  const mapped = ordered.slice(0, total).map((seed, index): ArenaQuestion => {
+    const special = config.special && index > 0 && (index + 1) % 4 === 0;
+    const options =
+      seed.type === "write" || seed.type === "order"
+        ? []
+        : seed.options.length >= 2
+          ? shuffle(seed.options.filter((option) => option)).slice(0, Math.max(2, levelSpec.choices))
+          : [seed.answer];
+    const balancedOptions = !options.length
+      ? []
+      : options.includes(seed.answer)
+        ? options
+        : [seed.answer, ...options].slice(0, Math.max(2, levelSpec.choices));
+    const question: ArenaQuestion = {
+      id: `${seed.category}-${index}-${Math.random().toString(36).slice(2, 7)}`,
+      category: seed.category,
+      difficulty: seed.difficulty,
+      type: seed.type,
+      prompt: seed.prompt,
+      options: balancedOptions,
+      answer: seed.answer,
+      explanation: seed.explanation,
+      reference: seed.reference,
+      words: seed.words ? shuffle(seed.words.map((word) => word)) : undefined,
+      numeric: seed.numeric,
+      special,
+      seconds: arenaSecondsFor({ ...seed, special }, config.timer),
+    };
+    question.fingerprint = questionFingerprint(question);
+    return question;
+  });
+  const valid = mapped.filter(
+    (q) => (allowedTypes as string[]).includes(q.type) && validateArenaQuestion(q).ok,
+  );
+  const final = dedupeArenaQuestions(valid).kept;
   // حفظ الأسئلة المُشاهدة (unseen-first في المباريات اللاحقة).
   if (playerId) {
     const keys = loadSeenQuestionKeys(playerId);
-    for (const q of final) keys.add(q.id);
+    for (const key of chosenKeys) keys.add(key);
     saveSeenQuestionKeys(playerId, keys);
   }
   return final;
+}
+
+/* ------------------------------------------------------------------ */
+/* منع التكرار: بصمة دقيقة + بصمة دلالية (تشابه الكلمات)               */
+/* ------------------------------------------------------------------ */
+
+export function questionFingerprint(q: Pick<ArenaQuestion, "prompt" | "answer" | "reference" | "type">): string {
+  return [normalizeAnswerText(q.prompt).slice(0, 500), normalizeAnswerText(q.answer), normalizeAnswerText(q.reference), q.type].join("|");
+}
+
+function semanticTokens(text: string): Set<string> {
+  return new Set(
+    normalizeAnswerText(text)
+      .replace(/[^\u0621-\u064A0-9]/g, " ")
+      .split(/\s+/)
+      .filter((token) => token.length >= 3),
+  );
+}
+
+function jaccard(a: Set<string>, b: Set<string>): number {
+  if (!a.size || !b.size) return 0;
+  let shared = 0;
+  for (const token of a) if (b.has(token)) shared += 1;
+  return shared / (a.size + b.size - shared);
+}
+
+/** يرفض التكرار الحرفي والتكرار الدلالي (نفس المعرفة بصياغة مختلفة). */
+export function dedupeArenaQuestions(questions: ArenaQuestion[]): { kept: ArenaQuestion[]; dropped: ArenaQuestion[] } {
+  const kept: ArenaQuestion[] = [];
+  const dropped: ArenaQuestion[] = [];
+  const fingerprints = new Set<string>();
+  const byAnswer = new Map<string, Array<{ tokens: Set<string>; type: string }>>();
+  for (const question of questions) {
+    const fingerprint = question.fingerprint || questionFingerprint(question);
+    const answerKey = `${question.type}:${normalizeAnswerText(question.answer)}`;
+    const tokens = semanticTokens(question.prompt);
+    const near = (byAnswer.get(answerKey) ?? []).some((row) => jaccard(row.tokens, tokens) >= 0.9);
+    if (fingerprints.has(fingerprint) || near) {
+      dropped.push(question);
+      continue;
+    }
+    fingerprints.add(fingerprint);
+    question.fingerprint = fingerprint;
+    const list = byAnswer.get(answerKey) ?? [];
+    list.push({ tokens, type: question.type });
+    byAnswer.set(answerKey, list);
+    kept.push(question);
+  }
+  return { kept, dropped };
 }
 
 /* ------------------------------------------------------------------ */
@@ -693,10 +1395,17 @@ export function validateArenaQuestion(q: ArenaQuestion): { ok: boolean; reason?:
   if (![1, 2, 3, 4, 5].includes(q.difficulty)) return { ok: false, reason: "bad-difficulty" };
   if (!q.answer || q.answer.trim().length < 1) return { ok: false, reason: "empty-answer" };
   if (!Array.isArray(q.options)) return { ok: false, reason: "bad-options" };
-  if (q.options.length > 0 && !q.options.includes(q.answer)) return { ok: false, reason: "answer-not-in-options" };
+  if (q.type === "write") {
+    if (q.options.length > 0) return { ok: false, reason: "write-has-options" };
+    if (normalizeAnswerText(q.answer).length < 2) return { ok: false, reason: "write-answer-short" };
+  } else {
+    if (q.options.length > 0 && !q.options.includes(q.answer)) return { ok: false, reason: "answer-not-in-options" };
+  }
   const uniqueOpts = new Set(q.options.map((o) => o.trim().toLowerCase()));
   if (uniqueOpts.size !== q.options.length) return { ok: false, reason: "duplicate-options" };
-  if (q.type === "mcq" && q.options.length < 2) return { ok: false, reason: "mcq-needs-options" };
+  if (["mcq", "numbers", "complete", "mutashabihat", "tafsir", "error"].includes(q.type) && q.options.length < 2) {
+    return { ok: false, reason: "mcq-needs-options" };
+  }
   if (q.type === "truefalse" && q.options.length !== 2) return { ok: false, reason: "truefalse-options" };
   if (!q.reference || q.reference.trim().length < 3) return { ok: false, reason: "missing-reference" };
   if (!q.explanation || q.explanation.trim().length < 3) return { ok: false, reason: "missing-explanation" };
@@ -762,6 +1471,24 @@ export function saveArenaResult(accountId: string, entry: ArenaHistory): ArenaSt
     history: [entry, ...current.history.filter((item) => item.id !== entry.id)].slice(0, 30),
     played: current.played + 1,
     wins: current.wins + (entry.rank === 1 ? 1 : 0),
+  };
+  try {
+    localStorage.setItem(historyKey(accountId), JSON.stringify(next));
+    window.dispatchEvent(new Event("thimar:arena"));
+  } catch {
+    /* ignore */
+  }
+  return next;
+}
+
+/** حذف مباراة من السجل المحلي (مع تصحيح العدّادات). */
+export function deleteArenaResult(accountId: string, id: string): ArenaStore {
+  const current = loadArenaStore(accountId);
+  const removed = current.history.find((item) => item.id === id);
+  const next: ArenaStore = {
+    history: current.history.filter((item) => item.id !== id),
+    played: Math.max(0, current.played - (removed ? 1 : 0)),
+    wins: Math.max(0, current.wins - (removed?.rank === 1 ? 1 : 0)),
   };
   try {
     localStorage.setItem(historyKey(accountId), JSON.stringify(next));

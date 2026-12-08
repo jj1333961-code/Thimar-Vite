@@ -17,6 +17,24 @@ export type ArenaReviewRow = {
   correct: boolean;
 };
 
+export type ArenaBankStats = {
+  target: number;
+  capacity: number;
+  perSurahTarget: number;
+  perCellTarget: number;
+  surahs: number;
+  types: number;
+  levels: number;
+  materialized: number;
+  verified: number;
+  unique: number;
+  duplicates: number;
+  pending: number;
+  completion: number;
+  byType: Array<{ type: string; count: number }>;
+  byLevel: Array<{ level: number; count: number }>;
+};
+
 export type ArenaReview = {
   questions: ArenaReviewRow[];
   ranking: Array<{ id: string; name: string; avatar?: string; score: number; correct: number; wrong: number; unanswered: number }>;
@@ -37,6 +55,10 @@ export function arenaApi<T = ArenaStateResponse>(
 export function arenaProgress(code: string, token?: string | null): Promise<ArenaProgress> {
   const auth = token === undefined ? getApiSession()?.token ?? null : token;
   return rpcArgs<ArenaProgress>("thimar_arena_progress", { p_token: auth, p_code: code });
+}
+
+export function arenaBankStats(): Promise<ArenaBankStats> {
+  return rpcArgs<ArenaBankStats>("thimar_quran_bank_stats", {});
 }
 
 export function arenaReview(code: string, token?: string | null): Promise<ArenaReview> {

@@ -46,6 +46,7 @@ export default function ChallengesPage({ account }: { account: Account }) {
   const [review, setReview] = useState<ActiveAttempt | null>(null);
   const [feedback, setFeedback] = useState<{ correct: boolean; chosen: string } | null>(null);
   const [ordered, setOrdered] = useState<Array<{ word: string; key: number }>>([]);
+  const [typed, setTyped] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [last, setLast] = useState<{ score: number; stars: number; passed: boolean; points: number; seconds: number; badges: BadgeId[]; correct: number; total: number } | null>(null);
@@ -112,6 +113,7 @@ export default function ChallengesPage({ account }: { account: Account }) {
       setAttempt(fresh);
       persist({ ...state, active: fresh });
       setOrdered([]);
+      setTyped("");
       setFeedback(null);
       setReview(null);
       setScreen("quiz");
@@ -153,6 +155,7 @@ export default function ChallengesPage({ account }: { account: Account }) {
     if (!attempt) return;
     setFeedback(null);
     setOrdered([]);
+    setTyped("");
     if (attempt.index >= attempt.questions.length) finish(attempt);
     else persist({ ...state, active: attempt });
   };
@@ -314,10 +317,32 @@ export default function ChallengesPage({ account }: { account: Account }) {
         </div>
 
         <div className="ch-card ch-question">
-          <span className="ch-chip">{question.type === "truefalse" ? "صح أو خطأ" : question.type === "complete" ? "أكمل النص" : question.type === "order" ? "ترتيب الكلمات" : question.type === "matching" ? "مطابقة" : question.type === "challenge" ? "تحدٍّ" : "اختيار متعدد"}</span>
+          <span className="ch-chip">{question.type === "truefalse" ? "صح أو خطأ" : question.type === "complete" ? "أكمل النص" : question.type === "write" ? "اكتب الإجابة" : question.type === "order" ? "ترتيب الكلمات" : question.type === "matching" ? "مطابقة" : "اختيار متعدد"}</span>
           <p className="ch-prompt">{question.prompt}</p>
 
-          {question.type === "order" ? (
+          {question.type === "write" ? (
+            <>
+              <input
+                className="input ch-write-input"
+                dir="rtl"
+                autoComplete="off"
+                placeholder="اكتب الإجابة هنا…"
+                value={typed}
+                disabled={Boolean(feedback)}
+                onChange={(event) => setTyped(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && typed.trim()) answer(typed.trim());
+                }}
+              />
+              {!feedback ? (
+                <div className="ch-actions">
+                  <button type="button" className="primary-button" disabled={!typed.trim()} onClick={() => answer(typed.trim())}>
+                    تحقق من الإجابة
+                  </button>
+                </div>
+              ) : null}
+            </>
+          ) : question.type === "order" ? (
             <>
               <div className="ch-order-answer" dir="rtl">
                 {ordered.length ? ordered.map((item, index) => (
@@ -438,7 +463,7 @@ export default function ChallengesPage({ account }: { account: Account }) {
       <div className="ch-hero">
         <span className="ch-eyebrow"><Icon name="sparkles" size={14} /> تحديات ثمار</span>
         <h2>التحديات والاختبارات</h2>
-        <p>ثلاثة مسارات مستقلة: القرآن الكريم، وتحفة الأطفال، والألغاز الإسلامية. كل مسار بمستوياته وأسئلته الموثّقة ومكافآته.</p>
+        <p>مسار واحد: تحديات القرآن الكريم بمستوياتها وأسئلتها الموثّقة ومكافآتها.</p>
         <div className="ch-hero-stats">
           <div><strong>{state.points}</strong><span>نقطة</span></div>
           <div><strong>{state.stars}</strong><span>نجمة</span></div>

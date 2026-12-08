@@ -1,8 +1,8 @@
 import { isGuestAccount, type Account } from "./auth";
 
 /**
- * بوابة الحفظ: التطبيق يعمل كاملًا كزائر، وعند أي إجراء يحتاج حفظًا في الحساب
- * (الحفظ، الألغاز، التحديات) نطلب تسجيل الدخول بدل منع المستخدم.
+ * بوابة الحفظ: الوجه الموحّد هو الضيف، فلا تُوجد شاشة دخول ولا حساب مسؤول.
+ * كل الإجراءات (الحفظ، الألغاز، التحديات) تُتاح للضيف مباشرة.
  */
 let current: Account | null = null;
 
@@ -14,11 +14,7 @@ export function gateIsGuest(): boolean {
   return !current || isGuestAccount(current);
 }
 
-/** يعيد true إذا كان هناك حساب مسجّل، وإلا يفتح نافذة الدخول ويعيد false. */
-export function requireAuth(reason = "سجّل الدخول لحفظ تغييراتك وتقدّمك في حسابك."): boolean {
-  if (!gateIsGuest()) return true;
-  if (typeof window !== "undefined") {
-    window.dispatchEvent(new CustomEvent("thimar:require-auth", { detail: { reason } }));
-  }
-  return false;
+/** الوجه للضيف فقط: لا نافذة دخول، وكل الإجراءات متاحة للجلسة الحالية. */
+export function requireAuth(_reason = ""): boolean {
+  return true;
 }

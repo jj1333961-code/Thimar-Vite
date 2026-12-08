@@ -29,6 +29,8 @@ export type Settings = {
   messagePreview: boolean;
   notificationSound: boolean;
   vibration: boolean;
+  /** صوت الاحتفال عند الفوز والتقدم (يمكن إيقافه من المظهر). */
+  celebrationSound: boolean;
   adhanSound: boolean;
   /** شاشة وقت الصلاة مستقلة تمامًا عن صوت الأذان. */
   adhanScreen: boolean;
@@ -59,6 +61,7 @@ export const defaultSettings: Settings = {
   messagePreview: true,
   notificationSound: true,
   vibration: true,
+  celebrationSound: true,
   adhanSound: true,
   adhanScreen: true,
   adhanId: "adhan-1",

@@ -17,6 +17,7 @@ import {
   loadSettings,
 } from "../../lib/appStore";
 import PrayerHero from "./PrayerHero";
+import SceneStage from "../three/SceneStage";
 import { Icon, SectionCard, StatCard, type IconName } from "./ui";
 
 type HubId = "quran" | "quran-circle" | "tuhfa" | "tafsir" | "hadith" | "adhkar" | "fatwa" | "tasbih" | "qibla";
@@ -144,6 +145,25 @@ export default function HomePage({
           <button type="button" className="chip" onClick={() => onNavigate("notifications")} title="كل الإشعارات المرسلة إليك">
             <Icon name="bell" size={14} /> {unread} إشعار
           </button>
+        </div>
+      </section>
+
+      {/* لوحة افتتاحية ثلاثية الأبعاد: قبة ومحراب ونجوم ذهبية حقيقية. */}
+      <section className="thimar-hero3d" aria-label="ثمار — تجربة قرآنية">
+        <SceneStage kind="hero" className="thimar-hero3d-stage" />
+        <div className="thimar-hero3d-veil" aria-hidden="true" />
+        <div className="thimar-hero3d-copy">
+          <span className="thimar-hero3d-kicker">THIMAR</span>
+          <h2>نورٌ يُحفظ… وأثرٌ يبقى</h2>
+          <p>مصحف، تسميع، تحديات، وأذكار — في تجربة واحدة بهوية ذهبية.</p>
+          <div className="thimar-hero3d-actions">
+            <button type="button" className="primary-button" onClick={() => onNavigate("quran-circle")}>
+              <Icon name="book" size={16} /> افتح المصحف
+            </button>
+            <button type="button" className="ghost-button" onClick={() => onNavigate("challenge")}>
+              <Icon name="trophy" size={16} /> تحدي الجماعة
+            </button>
+          </div>
         </div>
       </section>
 

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
+import jsQR from "jsqr";
+import { celebrate } from "../../lib/celebrate";
 import { isGuestAccount, type Account } from "../../lib/auth";
 import {
   ARENA_AVATARS,
@@ -12,16 +14,24 @@ import {
   type ArenaGuestProfile,
 } from "../../lib/arenaGuest";
 import { Icon } from "./ui";
+import SceneStage from "../three/SceneStage";
+import { hasWebGL } from "../../lib/three/capability";
 import { surahs as SURAH_LIST } from "../../data/surahs";
 
 import {
   ARENA_CATEGORIES,
   ARENA_COUNTS,
   ARENA_DIFFICULTY,
+  ARENA_QUESTION_TYPES,
   ARENA_TIMERS,
   DEFAULT_CONFIG,
+  answersMatch,
+  arenaAiAnswer,
+  arenaAiProfile,
+  arenaLevelSpec,
   buildArenaQuestions,
   categoryTitle,
+  deleteArenaResult,
   difficultyTitle,
   effectiveTimer,
   formatMs,
@@ -29,13 +39,18 @@ import {
   loadArenaStore,
   makeArenaCode,
   normalizeConfig,
+  PUBLIC_CAPACITY,
   saveArenaResult,
   scoreFor,
+  type ArenaChatMessage,
+  type ArenaCraft,
   type ArenaConfig,
+  type ArenaHistory,
   type ArenaQuestion,
+  type ArenaQuestionType,
   type ArenaRoomState,
 } from "../../lib/arena";
-import { arenaApi, arenaErrorText, arenaProgress, arenaReview, type ArenaReview } from "../../lib/arenaApi";
+import { arenaApi, arenaBankStats, arenaErrorText, arenaProgress, arenaReview, type ArenaBankStats, type ArenaReview } from "../../lib/arenaApi";
 import {
   LocalArenaHost,
   createLocalHost,
@@ -55,7 +70,8 @@ type Screen =
   | "wifiSetup"
   | "wifiLobby"
   | "wifiMatch"
-  | "wifiResult";
+  | "wifiResult"
+  | "savedResult";
 
 type Panel = "private" | "join" | "config" | "identity" | "publicConfig" | null;
 type OnlineAction = "public" | "private" | "join" | null;
@@ -94,6 +110,10 @@ type MatchModel = {
   results: Array<{ id: string; name: string; avatar?: string; choice: string; correct: boolean; points: number; elapsedMs: number; answered: boolean }>;
   ranking: ModelPlayer[];
   isHost: boolean;
+  /** وقت السؤال المحسوب على الخادم (يُستخدم في المباريات الأونلاين). */
+  seconds?: number;
+  phase?: "craft" | "answer";
+  crafts?: ArenaCraft[];
 };
 
 const CATEGORY_TITLE: Record<string, string> = {
@@ -101,6 +121,56 @@ const CATEGORY_TITLE: Record<string, string> = {
   tuhfa: "التحفة",
   islamic: "إسلاميات",
 };
+
+const TYPE_TITLE: Record<string, string> = {
+  truefalse: "صح/خطأ",
+  complete: "أكمل الآية",
+  mcq: "اختيار متعدد",
+  write: "اكتب",
+  numbers: "أرقام",
+  order: "رتّب الآيات",
+  mutashabihat: "متشابهات",
+  tafsir: "معاني وتفسير",
+  error: "اكتشف الخطأ",
+};
+
+function typeTitle(type?: string): string {
+  return (type && TYPE_TITLE[type]) || "سؤال قرآني";
+}
+
+function RangePicker({
+  value,
+  onChange,
+}: {
+  value: Extract<NonNullable<ArenaConfig["quranScope"]>, { kind: "range" }>;
+  onChange: (next: Extract<NonNullable<ArenaConfig["quranScope"]>, { kind: "range" }>) => void;
+}) {
+  const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, Number(n) || min));
+  return (
+    <div className="arena-range">
+      <label className="arena-field">
+        <span className="arena-field-label">من سورة</span>
+        <select value={value.fromSurah} onChange={(e) => onChange({ ...value, fromSurah: clamp(Number(e.target.value), 1, 114) })}>
+          {SURAH_LIST.map((s) => <option key={s.n} value={s.n}>{s.n}. {s.name}</option>)}
+        </select>
+      </label>
+      <label className="arena-field">
+        <span className="arena-field-label">من آية</span>
+        <input type="number" min={1} max={286} value={value.fromAyah} onChange={(e) => onChange({ ...value, fromAyah: clamp(Number(e.target.value), 1, 286) })} />
+      </label>
+      <label className="arena-field">
+        <span className="arena-field-label">إلى سورة</span>
+        <select value={value.toSurah} onChange={(e) => onChange({ ...value, toSurah: clamp(Number(e.target.value), 1, 114) })}>
+          {SURAH_LIST.map((s) => <option key={s.n} value={s.n}>{s.n}. {s.name}</option>)}
+        </select>
+      </label>
+      <label className="arena-field">
+        <span className="arena-field-label">إلى آية</span>
+        <input type="number" min={1} max={286} value={value.toAyah} onChange={(e) => onChange({ ...value, toAyah: clamp(Number(e.target.value), 1, 286) })} />
+      </label>
+    </div>
+  );
+}
 
 function useQr(text: string): string {
   const [src, setSrc] = useState("");
@@ -271,16 +341,25 @@ function ConfigEditor({
   value,
   onChange,
   showCapacity = true,
+  allowMakeAnswer = false,
 }: {
   value: ArenaConfig;
   onChange: (next: ArenaConfig) => void;
   showCapacity?: boolean;
+  allowMakeAnswer?: boolean;
 }) {
   const toggleCategory = (id: ArenaConfig["categories"][number]) => {
     const exists = value.categories.includes(id);
     const next = exists ? value.categories.filter((item) => item !== id) : [...value.categories, id];
     if (!next.length) return;
     onChange({ ...value, categories: next });
+  };
+  const toggleType = (type: ArenaQuestionType) => {
+    const current = value.types ?? ARENA_QUESTION_TYPES;
+    const exists = current.includes(type);
+    const next = exists ? current.filter((item) => item !== type) : [...current, type];
+    if (!next.length) return;
+    onChange({ ...value, types: next });
   };
   return (
     <div className="arena-config">
@@ -300,6 +379,24 @@ function ConfigEditor({
         </div>
       </div>
 
+      {!value.makeAnswer && (
+        <div className="arena-field">
+          <span className="arena-field-label">أنواع الأسئلة</span>
+          <div className="arena-chips">
+            {ARENA_QUESTION_TYPES.map((type) => (
+              <button
+                key={type}
+                type="button"
+                className={`arena-chip ${(value.types ?? ARENA_QUESTION_TYPES).includes(type) ? "on" : ""}`}
+                onClick={() => toggleType(type)}
+              >
+                {TYPE_TITLE[type] ?? type}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {value.categories.includes("quran") && (
         <div className="arena-field">
           <span className="arena-field-label">نطاق القرآن</span>
@@ -307,15 +404,17 @@ function ConfigEditor({
             className="arena-select"
             value={value.quranScope?.kind ?? "all"}
             onChange={(e) => {
-              const kind = e.target.value as "all" | "surah" | "juz";
+              const kind = e.target.value as "all" | "surah" | "juz" | "range";
               if (kind === "all") onChange({ ...value, quranScope: { kind: "all" } });
               else if (kind === "surah") onChange({ ...value, quranScope: { kind: "surah", surahs: [1] } });
-              else onChange({ ...value, quranScope: { kind: "juz", juzs: [1] } });
+              else if (kind === "juz") onChange({ ...value, quranScope: { kind: "juz", juzs: [1] } });
+              else onChange({ ...value, quranScope: { kind: "range", fromSurah: 1, fromAyah: 1, toSurah: 2, toAyah: 286 } });
             }}
           >
             <option value="all">القرآن كاملاً</option>
             <option value="surah">سور محددة (اختيار متعدد + بحث)</option>
             <option value="juz">أجزاء محددة (اختيار متعدد)</option>
+            <option value="range">مدى قرآني محدد (من/إلى)</option>
           </select>
           {value.quranScope?.kind === "surah" && (
             <SurahMultiPicker
@@ -329,24 +428,35 @@ function ConfigEditor({
               onChange={(juzs) => onChange({ ...value, quranScope: { kind: "juz", juzs: juzs.length ? juzs : [1] } })}
             />
           )}
+          {value.quranScope?.kind === "range" && (
+            <RangePicker
+              value={value.quranScope}
+              onChange={(range) => onChange({ ...value, quranScope: range })}
+            />
+          )}
         </div>
       )}
 
       <div className="arena-field">
-        <span className="arena-field-label">الصعوبة</span>
-        <div className="arena-segments">
+        <span className="arena-field-label">المستوى — عشرة مستويات</span>
+        <div className="arena-levels">
           {ARENA_DIFFICULTY.map((item) => (
             <button
               key={item.id}
               type="button"
-              className={`arena-segment ${value.difficulty === item.id ? "on" : ""}`}
+              className={`arena-level ${normalizeConfig(value).difficulty === item.id ? "on" : ""}`}
               title={item.hint}
               onClick={() => onChange({ ...value, difficulty: item.id })}
             >
-              {item.title}
+              <strong>{item.title}</strong>
+              <span>{arenaLevelSpec(item.id).level}</span>
             </button>
           ))}
         </div>
+        <p className="arena-level-hint">
+          {arenaLevelSpec(value.difficulty).hint} · أنواع هذا المستوى:{" "}
+          {arenaLevelSpec(value.difficulty).types.map((type) => TYPE_TITLE[type] ?? type).join("، ")}
+        </p>
       </div>
 
       <div className="arena-two">
@@ -380,10 +490,21 @@ function ConfigEditor({
           <input
             type="range"
             min={2}
-            max={10}
+            max={50}
             value={value.capacity}
             onChange={(event) => onChange({ ...value, capacity: Number(event.target.value) })}
           />
+        </label>
+      )}
+
+      {allowMakeAnswer && (
+        <label className="arena-switch">
+          <input
+            type="checkbox"
+            checked={value.makeAnswer === true}
+            onChange={(event) => onChange({ ...value, makeAnswer: event.target.checked })}
+          />
+          <span>اصنع الإجابة: كل لاعب يكتب إجابة مموّهة غير صحيحة، وعندما يجهز الجميع تُعرض الإجابات مع الصحيحة ويختار منها الجميع — ومن يختار إجابة لاعب آخر يُحتسب لصاحبها نقاط</span>
         </label>
       )}
 
@@ -441,11 +562,13 @@ function QuestionBody({
 }) {
   const [sent, setSent] = useState<string | null>(null);
   const [picked, setPicked] = useState<number[]>([]);
+  const [typed, setTyped] = useState("");
   const startRef = useRef(Date.now());
 
   useEffect(() => {
     setSent(null);
     setPicked([]);
+    setTyped("");
     startRef.current = Date.now();
   }, [resetKey]);
 
@@ -458,6 +581,31 @@ function QuestionBody({
     setSent(choice);
     onAnswer(choice, Math.max(0, Date.now() - startRef.current));
   };
+
+  if (question.type === "write") {
+    return (
+      <div className="arena-answer arena-write">
+        <label className="arena-field">
+          <span className="arena-field-label">اكتب الإجابة</span>
+          <input
+            className="arena-write-input"
+            dir="rtl"
+            autoComplete="off"
+            value={typed}
+            disabled={locked}
+            placeholder="اكتب هنا…"
+            onChange={(event) => setTyped(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") submit(typed.trim());
+            }}
+          />
+        </label>
+        <button type="button" className="arena-primary" disabled={locked || typed.trim().length < 1} onClick={() => submit(typed.trim())}>
+          {submitted ? "تم الإرسال" : "إرسال الإجابة"}
+        </button>
+      </div>
+    );
+  }
 
   if (question.type === "order" && words.length) {
     const assembled = picked.map((index) => words[index]?.word).filter(Boolean).join(" ");
@@ -540,6 +688,145 @@ function QuestionBody({
   );
 }
 
+function ChatBox({
+  messages,
+  meId,
+  onSend,
+  busy,
+  title = "دردشة المتسابقين",
+}: {
+  messages: ArenaChatMessage[];
+  meId: string;
+  onSend: (text: string) => void;
+  busy?: boolean;
+  title?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const listRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [messages.length, open]);
+  const send = () => {
+    const value = text.trim().slice(0, 240);
+    if (!value) return;
+    onSend(value);
+    setText("");
+  };
+  return (
+    <>
+      <button type="button" className="arena-chat-bar" onClick={() => setOpen(true)} aria-label={title}>
+        <span aria-hidden="true">💬</span>
+        <span>{title}</span>
+        <strong>{messages.length}</strong>
+      </button>
+      {open && (
+        <div className="arena-chat-float" role="dialog" aria-modal="true" aria-label={title}>
+          <div className="arena-chat-head">
+            <span>{title}</span>
+            <button type="button" className="ghost-button" onClick={() => setOpen(false)} aria-label="إغلاق الدردشة">
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+          <div className="arena-chat-list" ref={listRef}>
+            {messages.length === 0 && <p className="muted">لا رسائل بعد — ابدأ الحديث مع المتسابقين.</p>}
+            {messages.map((message) => (
+              <div key={message.id} className={`arena-chat-row ${message.userId === meId ? "me" : ""}`}>
+                <strong>{message.name}</strong>
+                <span>{message.text}</span>
+              </div>
+            ))}
+          </div>
+          <form
+            className="arena-chat-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              send();
+            }}
+          >
+            <input
+              value={text}
+              maxLength={240}
+              dir="auto"
+              placeholder="اكتب رسالة…"
+              onChange={(event) => setText(event.target.value)}
+            />
+            <button type="submit" className="arena-primary" disabled={busy || !text.trim()}>
+              إرسال
+            </button>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}
+
+function CraftBox({
+  question,
+  crafts,
+  disabled,
+  busy,
+  onSubmit,
+}: {
+  question: ModelQuestion;
+  crafts: ArenaCraft[];
+  disabled?: boolean;
+  busy?: boolean;
+  onSubmit: (text: string) => void;
+}) {
+  const [text, setText] = useState("");
+  const submitted = crafts.some((row) => row.mine);
+  useEffect(() => {
+    setText("");
+  }, [question.id]);
+  return (
+    <div className="arena-answer arena-craft">
+      <p className="arena-craft-hint">
+        اصنع إجابة خاطئة مقنعة لهذا السؤال؛ ستُعرض مع الإجابة الصحيحة ويختار منها الجميع. من يختار إجابتك يحصل لك على ٦٠ نقطة.
+      </p>
+      {!submitted && (
+        <>
+          <label className="arena-field">
+            <span className="arena-field-label">إجابتك المموّهة (غير صحيحة)</span>
+            <input
+              className="arena-write-input"
+              dir="rtl"
+              autoComplete="off"
+              maxLength={300}
+              value={text}
+              disabled={disabled}
+              placeholder="اكتب إجابة خاطئة تشبه الصحيحة…"
+              onChange={(event) => setText(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && text.trim().length >= 2) onSubmit(text.trim());
+              }}
+            />
+          </label>
+          <button
+            type="button"
+            className="arena-primary"
+            disabled={disabled || busy || text.trim().length < 2}
+            onClick={() => onSubmit(text.trim())}
+          >
+            {busy ? "جارٍ الإرسال…" : "أرسل إجابتك المصنوعة"}
+          </button>
+        </>
+      )}
+      {submitted && <p className="arena-answer-note ok">تم إرسال إجابتك ✓ — بانتظار بقية اللاعبين…</p>}
+      <div className="arena-craft-status">
+        {crafts.map((row) => (
+          <span key={row.userId} className="arena-pill">
+            {row.mine ? "أنت" : row.name} ✓
+          </span>
+        ))}
+        <span className="muted">أرسل {crafts.length} من اللاعبين — تبدأ الاختيارات عندما يجهز الجميع.</span>
+      </div>
+    </div>
+  );
+}
+
 function MatchView({
   model,
   meId,
@@ -548,6 +835,11 @@ function MatchView({
   onLeave,
   error,
   busy,
+  chat,
+  onChat,
+  chatBusy,
+  onCraft,
+  craftBusy,
 }: {
   model: MatchModel;
   meId: string;
@@ -556,14 +848,21 @@ function MatchView({
   onLeave: () => void;
   error: string;
   busy: boolean;
+  chat?: ArenaChatMessage[];
+  onChat?: (text: string) => void;
+  chatBusy?: boolean;
+  onCraft?: (text: string) => void;
+  craftBusy?: boolean;
 }) {
   const question = model.question;
+  const craftPhase = Boolean(model.config.makeAnswer && model.phase === "craft" && !model.revealed);
+  const craftedAnswers = (model.crafts ?? []).filter((row) => row.text);
   const me = model.players.find((player) => player.id === meId);
   const myResult = model.results.find((row) => row.id === meId);
   const sorted = [...model.players].sort(
     (a, b) => b.score - a.score || b.correct - a.correct || a.avgMs - b.avgMs,
   );
-  const total = effectiveTimer(question, model.config.timer);
+  const total = effectiveTimer({ ...question, seconds: model.seconds ?? question?.seconds }, model.config.timer);
 
   return (
     <div className="page arena-page">
@@ -585,7 +884,7 @@ function MatchView({
         <div className="arena-question-card revealed">
           <div className="arena-q-head">
             <span className="arena-q-index">سؤال {model.index + 1}</span>
-            <span className="arena-q-type">{question?.type === "order" ? "ترتيب" : question?.type === "truefalse" ? "صح/خطأ" : question?.type === "complete" ? "إكمال" : "اختيار"}</span>
+            <span className="arena-q-type">{typeTitle(question?.type)}</span>
           </div>
           <p className="arena-prompt">{question?.prompt}</p>
           {question && (
@@ -603,10 +902,23 @@ function MatchView({
             {question?.explanation && <p>{question.explanation}</p>}
             {question?.reference && <p className="muted">{question.reference}</p>}
           </div>
+          {craftedAnswers.length > 0 && (
+            <div className="arena-craft-list">
+              <span className="arena-field-label">الإجابات المصنوعة</span>
+              {craftedAnswers.map((row) => (
+                <span key={row.userId} className="arena-pill">
+                  {row.mine ? "أنت" : row.name}: {row.text}
+                </span>
+              ))}
+            </div>
+          )}
           <div className="arena-round-results">
             {model.results.map((row) => (
               <div key={row.id} className={`arena-result-chip ${row.correct ? "ok" : row.answered ? "bad" : "skip"}`}>
                 <span>{row.name}{row.id === meId ? " (أنت)" : ""}</span>
+                {model.config.makeAnswer && (
+                  <em className="arena-result-answer">{row.answered ? row.choice : "لم يجب"}</em>
+                )}
                 <strong>{row.correct ? `+${row.points}` : row.answered ? "٠" : "لم يجب"}</strong>
               </div>
             ))}
@@ -614,31 +926,54 @@ function MatchView({
           <p className="arena-next-hint">السؤال التالي بعد لحظات…</p>
         </div>
       ) : (
-        <div className="arena-question-card">
+        <div className={`arena-question-card ${craftPhase ? "craft" : ""}`}>
           <div className="arena-q-head">
             <div>
               <span className="arena-q-index">سؤال {model.index + 1} من {model.total}</span>
-              <span className="arena-q-type">{question?.type === "order" ? "رتّب الكلمات" : question?.type === "truefalse" ? "صح أو خطأ" : question?.type === "complete" ? "أكمل" : "اختر الإجابة"}</span>
+              <span className="arena-q-type">
+                {craftPhase ? "اصنع الإجابة" : typeTitle(question?.type)}
+              </span>
             </div>
             <TimerRing remaining={model.remaining} total={total} />
           </div>
           <p className="arena-prompt">{question?.prompt}</p>
-          {question && (
+          {question && craftPhase && onCraft ? (
+            <CraftBox
+              question={question}
+              crafts={model.crafts ?? []}
+              disabled={busy}
+              busy={craftBusy}
+              onSubmit={onCraft}
+            />
+          ) : question ? (
             <QuestionBody
               question={question}
-              resetKey={`${model.code}-${model.index}-${question.id}`}
+              resetKey={`${model.code}-${model.index}-${question.id}-${model.phase ?? "answer"}`}
               disabled={busy}
               revealed={false}
               onAnswer={onAnswer}
             />
+          ) : null}
+          {!craftPhase && (
+            <p className="arena-wait-note">
+              {myResult ? "أجبت — بانتظار بقية اللاعبين…" : "اختر إجابتك قبل انتهاء الوقت"}
+            </p>
           )}
-          <p className="arena-wait-note">
-            {myResult ? "أجبت — بانتظار بقية اللاعبين…" : "اختر إجابتك قبل انتهاء الوقت"}
-          </p>
         </div>
       )}
 
       {error && <p className="arena-error">{error}</p>}
+
+      {onChat && (
+        <>
+          <div className="arena-bottom-nav" role="navigation" aria-label="شريط المباراة السفلي">
+            <button type="button" onClick={onLeave}><Icon name="arrow-right" size={16} /> خروج</button>
+            <span>جولة {model.index + 1} / {model.total}</span>
+            <strong>{me ? `${me.score} نقطة` : ""}</strong>
+          </div>
+          <ChatBox messages={chat ?? []} meId={meId} onSend={onChat} busy={chatBusy} />
+        </>
+      )}
 
       <div className="arena-scoreboard">
         <div className="arena-score-head">
@@ -683,6 +1018,37 @@ function ReviewList({ review }: { review: ArenaReview | null }) {
   );
 }
 
+/**
+ * كأس التتويج: مجسم WebGL حقيقي (ذهب/فضة/برونز حسب النتيجة) مع دوران
+ * ورفع ناعم، وبديل CSS خفيف إذا كان WebGL غير متاح.
+ */
+function Trophy3D({ outcome }: { outcome: "win" | "lose" | "draw" }) {
+  if (hasWebGL()) {
+    return (
+      <div className={`arena-trophy3d ${outcome}`} aria-hidden="true">
+        <SceneStage kind="trophy" outcome={outcome} />
+      </div>
+    );
+  }
+  return (
+    <div className={`arena-trophy3d ${outcome}`} aria-hidden="true">
+      <div className="arena-cup-scene">
+        <div className="arena-cup">
+          <span className="arena-cup-handle left" />
+          <span className="arena-cup-handle right" />
+          <span className="arena-cup-bowl" />
+          <span className="arena-cup-stem" />
+          <span className="arena-cup-base" />
+          <span className="arena-cup-shine" />
+        </div>
+        <span className="arena-cup-spark s1">✦</span>
+        <span className="arena-cup-spark s2">✧</span>
+        <span className="arena-cup-spark s3">✦</span>
+      </div>
+    </div>
+  );
+}
+
 function ResultsBoard({
   config,
   rows,
@@ -691,6 +1057,7 @@ function ResultsBoard({
   onAgain,
   onReview,
   modeLabel,
+  review,
 }: {
   config: ArenaConfig;
   rows: ModelPlayer[];
@@ -699,20 +1066,36 @@ function ResultsBoard({
   onAgain: () => void;
   onReview?: () => void;
   modeLabel: string;
+  review?: ArenaReview | null;
 }) {
   const ranking = [...rows].sort((a, b) => b.score - a.score || b.correct - a.correct || a.avgMs - b.avgMs);
   const winner = ranking[0];
   const me = ranking.find((player) => player.id === meId);
+  const draw = ranking.length > 1 && ranking[0].score === ranking[1].score;
+  const outcome: "win" | "lose" | "draw" = draw ? "draw" : me && winner && winner.id === me.id ? "win" : "lose";
+  useEffect(() => {
+    if (outcome === "win") celebrate("challenge", "فوز في تحدي الجماعة");
+  }, [outcome]);
   return (
-    <div className="page arena-page">
-      <div className="arena-result-hero">
+    <div className={`page arena-page arena-outcome-${outcome}`}>
+      <div className={`arena-result-hero ${outcome}`}>
         <span className="arena-eyebrow">{modeLabel}</span>
-        <div className="arena-trophy">
-          <Icon name="trophy" size={42} />
-        </div>
-        <h2>الفائز: {winner?.name ?? "—"}</h2>
+        <Trophy3D outcome={outcome} />
+        <p className="arena-outcome-title">
+          {outcome === "win" ? "🏆 فوز مستحق" : outcome === "draw" ? "🤝 تعادل مثير" : "💪 الجولة القادمة أفضل"}
+        </p>
+        {outcome === "win" && <p className="arena-celebrate-emoji" aria-label="تهنئة بالفوز">🎉🎊💥🎇🎆🪅🎈🎂</p>}
+        <h2>{draw ? "تعادل: " : "الفائز: "}{winner?.name ?? "—"}</h2>
         <p>{winner ? `${winner.score} نقطة · ${winner.correct} إجابة صحيحة` : ""}</p>
-        {me && <p className="arena-my-rank">ترتيبك {ranking.indexOf(me) + 1} من {ranking.length}</p>}
+        {me && <p className="arena-my-rank">ترتيبك {ranking.indexOf(me) + 1} من {ranking.length} · {me.score} نقطة</p>}
+        {me && (
+          <div className="arena-result-stats">
+            <span><strong>{me.correct}</strong> صحيحة</span>
+            <span><strong>{me.wrong}</strong> خاطئة</span>
+            <span><strong>{me.unanswered}</strong> بلا إجابة</span>
+            <span><strong>{formatMs(me.avgMs)}</strong> متوسط</span>
+          </div>
+        )}
       </div>
       <div className="arena-ranking-card">
         {ranking.map((player, index) => (
@@ -731,7 +1114,17 @@ function ResultsBoard({
         <span>{config.categories.map((id) => CATEGORY_TITLE[id] ?? id).join(" + ")}</span>
         <span>{difficultyTitle(config.difficulty)}</span>
         <span>{config.timer} ثانية</span>
+        {config.makeAnswer && <span>اصنع الإجابة</span>}
       </div>
+      {review && (
+        <div className="arena-review-page">
+          <div className="arena-section-head">
+            <h2>الإجابات الصحيحة ومراجعة الأسئلة</h2>
+            <span>{review.questions.length} سؤالًا</span>
+          </div>
+          <ReviewList review={review} />
+        </div>
+      )}
       <div className="arena-actions">
         <button type="button" className="arena-primary" onClick={onAgain}>
           <Icon name="refresh" size={16} /> تحدي جديد
@@ -749,11 +1142,146 @@ function ResultsBoard({
   );
 }
 
+function normalizeArenaCode(raw: string): string {
+  let code = String(raw ?? "").trim();
+  try {
+    const url = new URL(code);
+    code = url.searchParams.get("arena") ?? code;
+  } catch {
+    /* رمز مباشر */
+  }
+  return code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+}
+
+function CodeScanner({ onCode, onClose }: { onCode: (code: string) => void; onClose: () => void }) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  /* callback في مرجع: لا نعيد تشغيل الكاميرا مع كل تحديث للواجهة. */
+  const onCodeRef = useRef(onCode);
+  onCodeRef.current = onCode;
+  const [msg, setMsg] = useState("جارٍ تشغيل الكاميرا…");
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let stream: MediaStream | null = null;
+    let timer = 0;
+    let cancelled = false;
+    let busy = false;
+
+    const stop = () => {
+      cancelled = true;
+      if (timer) window.clearInterval(timer);
+      stream?.getTracks().forEach((track) => track.stop());
+      stream = null;
+    };
+
+    const handle = (raw: string) => {
+      const code = normalizeArenaCode(raw);
+      if (!code || code.length < 4) return;
+      stop();
+      setMsg(`تم قراءة الرمز: ${code}`);
+      onCodeRef.current(code);
+    };
+
+    const scanFrame = async () => {
+      const video = videoRef.current;
+      if (cancelled || busy || !video) return;
+      if (!video.videoWidth || !video.videoHeight) return;
+      busy = true;
+      try {
+        const Detector = (window as unknown as {
+          BarcodeDetector?: new (opts: { formats: string[] }) => { detect: (src: HTMLVideoElement) => Promise<Array<{ rawValue: string }>> };
+        }).BarcodeDetector;
+        if (Detector) {
+          const detector = new Detector({ formats: ["qr_code"] });
+          const codes = await detector.detect(video);
+          if (codes[0]?.rawValue) return handle(codes[0].rawValue);
+        }
+        /* احتياطي لكل المتصفحات (iOS Safari) بلا BarcodeDetector. */
+        const canvas = canvasRef.current;
+        const context = canvas?.getContext("2d", { willReadFrequently: true });
+        if (canvas && context) {
+          const width = Math.min(640, video.videoWidth);
+          const height = Math.max(1, Math.round((video.videoHeight / video.videoWidth) * width));
+          canvas.width = width;
+          canvas.height = height;
+          context.drawImage(video, 0, 0, width, height);
+          const image = context.getImageData(0, 0, width, height);
+          const found = jsQR(image.data, image.width, image.height, { inversionAttempts: "attemptBoth" });
+          if (found?.data) return handle(found.data);
+        }
+      } catch {
+        /* أكمل المحاولة */
+      } finally {
+        busy = false;
+      }
+    };
+
+    const start = async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          setFailed(true);
+          setMsg("هذا المتصفح لا يسمح بالكاميرا — اكتب الرمز يدويًا أو افتح التطبيق على HTTPS.");
+          return;
+        }
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false,
+        });
+        if (cancelled) {
+          stream.getTracks().forEach((track) => track.stop());
+          return;
+        }
+        const video = videoRef.current;
+        if (!video) return;
+        video.srcObject = stream;
+        video.setAttribute("playsinline", "true");
+        try {
+          await video.play();
+        } catch {
+          /* بعض المتصفحات تحتاج نقرة؛ يبدأ التشغيل تلقائيًا لأنه muted */
+        }
+        setMsg("وجّه الكاميرا إلى رمز QR في دعوة الغرفة.");
+        timer = window.setInterval(() => void scanFrame(), 260);
+      } catch (reason) {
+        const name = reason instanceof Error ? reason.name : "";
+        setFailed(true);
+        setMsg(
+          name === "NotAllowedError" || name === "SecurityError"
+            ? "لم يُسمح بالكاميرا. اسمح بالوصول للكاميرا من إعدادات المتصفح ثم أعد المحاولة."
+            : name === "NotFoundError" || name === "OverconstrainedError"
+              ? "لم يُعثر على كاميرا متاحة على هذا الجهاز."
+              : "تعذّر تشغيل الكاميرا — اكتب الرمز يدويًا.",
+        );
+      }
+    };
+
+    void start();
+    return stop;
+  }, []);
+
+  return (
+    <div className="arena-card arena-scan">
+      <video ref={videoRef} className="arena-scan-video" autoPlay playsInline muted />
+      <canvas ref={canvasRef} style={{ display: "none" }} />
+      <p className="muted">{msg}</p>
+      {failed && <p className="arena-note">يمكنك أيضًا لصق رابط الدعوة كاملًا؛ سيُستخرج الرمز تلقائيًا.</p>}
+      <button type="button" className="ghost-button" onClick={onClose}>
+        <Icon name="x" size={14} /> إغلاق الماسح
+      </button>
+    </div>
+  );
+}
+
 export default function ChallengeArena({ account }: { account: Account }) {
   const [screen, setScreen] = useState<Screen>("hub");
   const [panel, setPanel] = useState<Panel>(null);
   const [config, setConfig] = useState<ArenaConfig>({ ...DEFAULT_CONFIG });
   const [localConfig, setLocalConfig] = useState<ArenaConfig>({ ...DEFAULT_CONFIG, capacity: 4 });
+  /* خصم الذكاء الاصطناعي: يُعرض عندما لا يوجد خصم بشري في المباراة العامة. */
+  const [aiMatch, setAiMatch] = useState(false);
+  const [publicStartsIn, setPublicStartsIn] = useState(0);
+  const [bankStats, setBankStats] = useState<ArenaBankStats | null>(null);
   const [room, setRoom] = useState<ArenaRoomState | null>(null);
   const [joinCode, setJoinCode] = useState("");
   const [error, setError] = useState("");
@@ -779,6 +1307,14 @@ export default function ChallengeArena({ account }: { account: Account }) {
       window.removeEventListener("pageshow", restore);
     };
   }, [guestMode]);
+  /* إحصاءات البنك الحقيقية من قاعدة البيانات (الهدف مقابل المخزَّن والمتحقق). */
+  useEffect(() => {
+    let alive = true;
+    arenaBankStats()
+      .then((stats) => { if (alive) setBankStats(stats); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, []);
   const displayName = guestMode ? guest?.name ?? account.fullName : account.fullName;
   /* سجل الضيف يبقى على معرّف الجهاز المحلي حتى بعد انتهاء رموز الخادم. */
   const ownerId = account.id;
@@ -796,11 +1332,16 @@ export default function ChallengeArena({ account }: { account: Account }) {
     }
   });
   const savedRef = useRef<Set<string>>(new Set());
+  const [historyOpen, setHistoryOpen] = useState<string | null>(null);
+  const [savedMatch, setSavedMatch] = useState<ArenaHistory | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
+  const [chatBusy, setChatBusy] = useState(false);
+  const [craftBusy, setCraftBusy] = useState(false);
+  const aiAnswerRef = useRef<{ index: number; choice: string | null; ms: number } | null>(null);
   const offsetRef = useRef(0);
   const [onlineMode, setOnlineMode] = useState<"public" | "private">("public");
   const [answeredIds, setAnsweredIds] = useState<string[]>([]);
   const [review, setReview] = useState<ArenaReview | null>(null);
-  const [reviewOpen, setReviewOpen] = useState(false);
   const [localReview, setLocalReview] = useState<Array<{ prompt: string; answer: string; explanation: string; reference: string; choices: string[]; correct: boolean[] }>>([]);
   const [localReviewOpen, setLocalReviewOpen] = useState(false);
 
@@ -867,6 +1408,44 @@ export default function ChallengeArena({ account }: { account: Account }) {
 
   const setErr = (value: unknown) => setError(arenaErrorText(value));
   const onlineRequestToken = guestMode ? onlineTokenRef.current ?? guest?.token ?? null : undefined;
+
+  /*
+   * إصلاح «انتهت جلسة الضيف»: إذا رفض الخادم الرمز المحفوظ فورًا
+   * تُنشأ هوية ضيف جديدة تلقائيًا وتُعاد العملية مرة واحدة، دون مطالبة اللاعب.
+   */
+  const isUnauthenticated = (reason: unknown) =>
+    String(reason).includes("UNAUTHENTICATED") ||
+    (typeof reason === "object" && reason !== null && "code" in reason && (reason as { code?: string }).code === "UNAUTHENTICATED");
+
+  const recoverGuestIdentity = async (): Promise<ArenaGuestProfile> => {
+    const candidate = (guest?.name || identityName || displayName || "ضيف").trim().slice(0, 24);
+    const safeName = candidate.length >= 2 ? candidate : "ضيف";
+    const profile = await ensureArenaGuest(
+      safeName,
+      identityAvatar || guest?.avatar || "star",
+      null,
+      true,
+    );
+    setGuest(profile);
+    saveArenaGuest(profile);
+    if (profile?.token) onlineTokenRef.current = profile.token;
+    return profile;
+  };
+
+  const withGuestRetry = async <T,>(
+    call: (token: string | null | undefined) => Promise<T>,
+  ): Promise<T> => {
+    const token = guestMode ? onlineTokenRef.current ?? guest?.token ?? null : undefined;
+    try {
+      return await call(token);
+    } catch (reason) {
+      if (guestMode && isUnauthenticated(reason)) {
+        const fresh = await recoverGuestIdentity();
+        return call(fresh.token);
+      }
+      throw reason;
+    }
+  };
 
   /* ------------------------- الأونلاين ------------------------- */
 
@@ -972,16 +1551,31 @@ export default function ChallengeArena({ account }: { account: Account }) {
       }
     }
     const token = guestMode ? profile?.token ?? null : undefined;
+    /* المباراة العامة: عدد المتسابقين تلقائي (لا يختاره المستخدم). */
+    /* المباراة العامة: أسئلة الأرقام محجوبة ولا وضع «اصنع الإجابة»، وعدد المتسابقين تلقائي. */
+    const roomConfig: ArenaConfig =
+      mode === "public"
+        ? {
+            ...config,
+            capacity: PUBLIC_CAPACITY,
+            allowNumbers: false,
+            makeAnswer: false,
+            craft: false,
+            types: (config.types ?? ARENA_QUESTION_TYPES).filter((type) => type !== "numbers"),
+          }
+        : { ...config, allowNumbers: true, craft: config.makeAnswer === true };
+    /* في وضع «اصنع الإجابة» نُبقي أنواع الأسئلة كما هي ليبني الخادم الخيارات من إجابات اللاعبين. */
+    const bankConfig: ArenaConfig = roomConfig.craft ? { ...roomConfig, makeAnswer: false } : roomConfig;
     setBusy(true);
     setError("");
     try {
       const qPlayerId = guestMode ? profile?.id ?? guest?.id ?? account.id : account.id;
-      const questions = await buildArenaQuestions(config, config.count, qPlayerId);
+      const questions = await buildArenaQuestions(bankConfig, roomConfig.count, qPlayerId);
       const next = await arenaApi("create", {
         mode,
         name: profile?.name ?? displayName,
         avatar: profile?.avatar ?? "star",
-        config: { ...config, questionCount: config.count } as any,
+        config: { ...roomConfig, questionCount: roomConfig.count } as any,
         questions,
         useBank: true,
       }, token);
@@ -992,6 +1586,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
       } catch {
         /* ignore */
       }
+      setConfig(roomConfig);
       setOnlineMode(mode);
       setRoom(next);
       setScreen("lobby");
@@ -1017,8 +1612,8 @@ export default function ChallengeArena({ account }: { account: Account }) {
           const retryToken = recovered.token;
           onlineTokenRef.current = retryToken;
           const qPlayerId = recovered?.id ?? guest?.id ?? account.id;
-          const retryQuestions = await buildArenaQuestions(config, config.count, qPlayerId);
-          const next = await arenaApi("create", { mode, name: recovered.name, avatar: recovered.avatar, config: { ...config, questionCount: config.count } as any, questions: retryQuestions, useBank: true }, retryToken);
+          const retryQuestions = await buildArenaQuestions(bankConfig, roomConfig.count, qPlayerId);
+          const next = await arenaApi("create", { mode, name: recovered.name, avatar: recovered.avatar, config: { ...roomConfig, questionCount: roomConfig.count } as any, questions: retryQuestions, useBank: true }, retryToken);
           onlineTokenRef.current = retryToken;
           try { localStorage.setItem("thimar.arena.lastRoom.v1", next.room.code); setLastRoomCode(next.room.code); } catch { /* ignore */ }
           setOnlineMode(mode);
@@ -1117,9 +1712,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
     setBusy(true);
     setError("");
     try {
-      const token = guestMode ? guest?.token ?? null : undefined;
-      const next = await arenaApi("state", { code }, token);
-      onlineTokenRef.current = token ?? null;
+      const next = await withGuestRetry((token) => arenaApi("state", { code }, token));
       setRoom(next);
       setOnlineMode(next.room.mode);
       setScreen(next.room.status === "finished" ? "results" : next.room.status === "playing" ? "match" : "lobby");
@@ -1147,6 +1740,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
     }
     onlineTokenRef.current = null;
     setRoom(null);
+    setReview(null);
     setScreen("hub");
     setPanel(null);
     setError("");
@@ -1159,13 +1753,31 @@ export default function ChallengeArena({ account }: { account: Account }) {
   };
 
   const startMatch = async () => {
-    if (!room) return;
+    if (!room || busy) return;
     setBusy(true);
     setError("");
     try {
-      const next = await arenaApi("start", { code: room.room.code }, onlineRequestToken);
+      /* المباراة العامة: إذا لم يوجد خصم بشري يُضاف منافس ذكاء اصطناعي تلقائيًا. */
+      const withAi = onlineMode === "public" && (room.players?.length ?? 0) < 2;
+      const next = await withGuestRetry((token) =>
+        arenaApi("start", { code: room.room.code, ai: withAi }, token),
+      );
       setRoom(next);
       setScreen("match");
+    } catch (reason) {
+      setErr(reason);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const addAiOpponent = async () => {
+    if (!room || busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const next = await withGuestRetry((token) => arenaApi("addai", { code: room.room.code }, token));
+      setRoom(next);
     } catch (reason) {
       setErr(reason);
     } finally {
@@ -1179,10 +1791,17 @@ export default function ChallengeArena({ account }: { account: Account }) {
     setError("");
     try {
       const qPlayerId = guestMode ? guest?.id ?? account.id : account.id;
-      const questions = await buildArenaQuestions(nextConfig, nextConfig.count, qPlayerId);
-      await arenaApi("questions", { code: room.room.code, questions }, onlineRequestToken);
-      const next = await arenaApi("config", { code: room.room.code, config: nextConfig }, onlineRequestToken);
-      setConfig(nextConfig);
+      const hostConfig: ArenaConfig =
+        onlineMode === "private"
+          ? { ...nextConfig, allowNumbers: true, craft: nextConfig.makeAnswer === true }
+          : nextConfig;
+      const bankConfig: ArenaConfig = hostConfig.craft ? { ...hostConfig, makeAnswer: false } : hostConfig;
+      const questions = await buildArenaQuestions(bankConfig, hostConfig.count, qPlayerId);
+      await withGuestRetry((token) => arenaApi("questions", { code: room.room.code, questions }, token));
+      const next = await withGuestRetry((token) =>
+        arenaApi("config", { code: room.room.code, config: hostConfig }, token),
+      );
+      setConfig(hostConfig);
       setRoom(next);
       setPanel(null);
     } catch (reason) {
@@ -1192,10 +1811,38 @@ export default function ChallengeArena({ account }: { account: Account }) {
     }
   };
 
+  /*
+   * المباراة العامة: انضمام تلقائي لأي عدد من اللاعبين ثم بدء تلقائي بعد
+   * مهلة قصيرة تجمع الجميع على نفس الأسئلة في الوقت نفسه. ومن لا يجد
+   * خصمًا بشريًا يبدأ فورًا ضد منافس الذكاء الاصطناعي.
+   */
+  const publicPlayersCount = room?.players.length ?? 0;
+  const publicRoomCode = room?.room.code ?? "";
+  const publicWaiting = Boolean(
+    room && screen === "lobby" && onlineMode === "public" && room.room.status === "waiting" && room.room.isHost,
+  );
+  useEffect(() => {
+    if (!publicWaiting) {
+      setPublicStartsIn(0);
+      return;
+    }
+    setPublicStartsIn(20);
+    const timer = window.setInterval(() => {
+      setPublicStartsIn((value) => (value > 0 ? value - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [publicWaiting, publicRoomCode, publicPlayersCount]);
+
+  useEffect(() => {
+    if (publicStartsIn !== 0 || !publicWaiting) return;
+    void startMatch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [publicStartsIn, publicWaiting]);
+
   const pollState = useCallback(async (code: string) => {
     try {
       const [next, progress] = await Promise.all([
-        arenaApi("state", { code }, onlineRequestToken),
+        withGuestRetry((token) => arenaApi("state", { code }, token)),
         arenaProgress(code, onlineRequestToken).catch(() => null),
       ]);
       setRoom(next);
@@ -1282,6 +1929,9 @@ export default function ChallengeArena({ account }: { account: Account }) {
       question: state.question,
       revealed: state.revealed,
       remaining,
+      seconds: state.timer,
+      phase: state.phase,
+      crafts: state.crafts,
       results: state.results.map((row) => ({
         id: row.userId,
         name: row.name,
@@ -1302,16 +1952,58 @@ export default function ChallengeArena({ account }: { account: Account }) {
     };
   }, [room, now]);
 
+  /* دخول شاشة النتائج المنفصلة: تُجلب مراجعة الأسئلة تلقائيًا. */
+  useEffect(() => {
+    if (screen !== "results") return;
+    const code = room?.room.code;
+    if (!code || review) return;
+    void arenaReview(code, onlineRequestToken)
+      .then(setReview)
+      .catch(() => undefined);
+  }, [screen, room?.room.code, onlineRequestToken, review]);
+
+  const sendChat = async (text: string) => {
+    if (!room) return;
+    setChatBusy(true);
+    try {
+      const next = await withGuestRetry((token) => arenaApi("chat", { code: room.room.code, text }, token));
+      setRoom(next);
+    } catch (reason) {
+      setErr(reason);
+    } finally {
+      setChatBusy(false);
+    }
+  };
+
+  const craftOnline = async (choice: string) => {
+    if (!room) return;
+    setCraftBusy(true);
+    setError("");
+    try {
+      const next = await withGuestRetry((token) =>
+        arenaApi("craft", { code: room.room.code, index: room.room.index, choice }, token),
+      );
+      setRoom(next);
+    } catch (reason) {
+      setErr(reason);
+      void pollState(room.room.code);
+    } finally {
+      setCraftBusy(false);
+    }
+  };
+
   const answerOnline = async (choice: string, elapsedMs: number) => {
     if (!room) return;
     setError("");
     try {
-      const next = await arenaApi("answer", {
-        code: room.room.code,
-        index: room.room.index,
-        choice,
-        elapsedMs,
-      }, onlineRequestToken);
+      const next = await withGuestRetry((token) =>
+        arenaApi("answer", {
+          code: room.room.code,
+          index: room.room.index,
+          choice,
+          elapsedMs,
+        }, token),
+      );
       setRoom(next);
     } catch (reason) {
       setErr(reason);
@@ -1332,6 +2024,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
     }
     setBusy(true);
     setError("");
+    setAiMatch(false);
     try {
       const questions = await buildArenaQuestions(localConfig, localConfig.count);
       setLocalNames(names);
@@ -1352,6 +2045,50 @@ export default function ChallengeArena({ account }: { account: Account }) {
       setScreen("localPlay");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "تعذّر تجهيز الأسئلة.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /* ------------------- خصم الذكاء الاصطناعي ------------------- */
+  const startAiMatch = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      if (room) {
+        try {
+          await arenaApi("leave", { code: room.room.code }, onlineRequestToken);
+        } catch {
+          /* ignore */
+        }
+      }
+      onlineTokenRef.current = null;
+      setRoom(null);
+      const aiConfig: ArenaConfig = { ...localConfig, capacity: 2 };
+      const questions = await buildArenaQuestions(aiConfig, aiConfig.count);
+      const meName = displayName.trim() || "أنت";
+      setLocalConfig(aiConfig);
+      setAiMatch(true);
+      setLocalNames([meName, `ذكاء اصطناعي · ${arenaAiProfile(aiConfig.difficulty).label}`]);
+      setLocalAvatars([guest?.avatar ?? "star", "lantern"]);
+      setLocalQuestions(questions);
+      setLocalIndex(0);
+      setLocalTurn(0);
+      setTurnReady(true);
+      aiAnswerRef.current = null;
+      setLocalRevealed(false);
+      setLocalAnswers(Array.from({ length: 2 }, () => null));
+      setLocalScores([0, 0]);
+      setLocalCorrect([0, 0]);
+      setLocalWrong([0, 0]);
+      setLocalUnanswered([0, 0]);
+      setLocalTotalMs([0, 0]);
+      setLocalReview([]);
+      setLocalReviewOpen(false);
+      setScreen("localPlay");
+      setPanel(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "تعذّر تجهيز مباراة الذكاء الاصطناعي.");
     } finally {
       setBusy(false);
     }
@@ -1380,8 +2117,14 @@ export default function ChallengeArena({ account }: { account: Account }) {
     if (!localQuestion || localRevealed) return;
     const answers = [...localAnswers];
     answers[localTurn] = choice ? { choice, ms } : null;
+    if (aiMatch) {
+      /* الذكاء الاصطناعي أجاب في الخلفية قبل ظهور النتيجة. */
+      const stored = aiAnswerRef.current?.index === localIndex ? aiAnswerRef.current : null;
+      const ai = stored ?? arenaAiAnswer(localQuestion, arenaAiProfile(localConfig.difficulty, localConfig.timer), localConfig.timer);
+      answers[1] = ai.choice ? { choice: ai.choice, ms: ai.ms } : null;
+    }
     setLocalAnswers(answers);
-    if (localTurn + 1 < localNames.length) {
+    if (!aiMatch && localTurn + 1 < localNames.length) {
       setLocalTurn(localTurn + 1);
       setTurnReady(false);
       return;
@@ -1394,7 +2137,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
     const choices: string[] = [];
     const correctness: boolean[] = [];
     answers.forEach((answer, index) => {
-      const isCorrect = Boolean(answer && answer.choice === localQuestion.answer);
+      const isCorrect = Boolean(answer && answersMatch(answer.choice, localQuestion.answer));
       choices.push(answer?.choice ?? "لم يجب");
       correctness.push(isCorrect);
       if (isCorrect) {
@@ -1446,7 +2189,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
       saveArenaResult(ownerId, {
         id: `local-${Date.now()}`,
         at: Date.now(),
-        mode: "same-device",
+        mode: aiMatch ? "ai" : "same-device",
         categories: localConfig.categories,
         players: ranking.map((row) => ({ name: row.name, avatar: row.avatar, score: row.score, correct: row.correct, wrong: row.wrong, unanswered: row.unanswered, avgMs: row.avgMs })),
         rank: ranking.findIndex((row) => row.name === displayName) + 1 || 1,
@@ -1458,10 +2201,20 @@ export default function ChallengeArena({ account }: { account: Account }) {
     }
     setLocalIndex(localIndex + 1);
     setLocalTurn(0);
-    setTurnReady(false);
+    setTurnReady(Boolean(aiMatch));
+    aiAnswerRef.current = null;
     setLocalRevealed(false);
     setLocalAnswers(Array.from({ length: localNames.length }, () => null));
   };
+
+  /* الذكاء الاصطناعي يحل السؤال في الخلفية فورًا، دون دور منفصل أو إعادة عرض السؤال. */
+  useEffect(() => {
+    if (!aiMatch || screen !== "localPlay" || localRevealed || !localQuestion || !turnReady) return;
+    if (aiAnswerRef.current?.index === localIndex) return;
+    const profile = arenaAiProfile(localConfig.difficulty, localConfig.timer);
+    aiAnswerRef.current = { index: localIndex, ...arenaAiAnswer(localQuestion, profile, localConfig.timer) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aiMatch, screen, localRevealed, turnReady, localIndex, localQuestion, localConfig.difficulty, localConfig.timer]);
 
   const localRows: ModelPlayer[] = localNames.map((name, index) => ({
     id: `local-${index}`,
@@ -1637,42 +2390,91 @@ export default function ChallengeArena({ account }: { account: Account }) {
         onLeave={leaveRoom}
         error={error}
         busy={busy}
+        chat={room?.room.chat ?? []}
+        onChat={sendChat}
+        chatBusy={chatBusy}
+        onCraft={craftOnline}
+        craftBusy={craftBusy}
       />
     );
   }
 
   if (screen === "results" && onlineModel) {
     return (
-      <>
-        <ResultsBoard
-          config={onlineModel.config}
-          rows={onlineModel.ranking}
-          meId={myOnlineId}
-          modeLabel={onlineMode === "public" ? "مباراة عامة" : "غرفة خاصة"}
-          onHome={() => {
-            void leaveRoom();
-          }}
-          onAgain={() => {
-            const mode = onlineMode;
-            void (async () => {
-              await leaveRoom();
-              setConfig({ ...DEFAULT_CONFIG });
-              openOnline(mode);
-            })();
-          }}
-          onReview={() => {
-            setReviewOpen(true);
-            if (!review) {
-              void arenaReview(onlineModel.code, onlineRequestToken).then(setReview).catch((reason) => setErr(reason));
-            }
-          }}
-        />
-        {reviewOpen && (
-          <div className="page arena-page">
-            <ReviewList review={review} />
-          </div>
-        )}
-      </>
+      <ResultsBoard
+        config={onlineModel.config}
+        rows={onlineModel.ranking}
+        meId={myOnlineId}
+        modeLabel={onlineMode === "public" ? "مباراة عامة" : "غرفة خاصة"}
+        review={review}
+        onHome={() => {
+          void leaveRoom();
+        }}
+        onAgain={() => {
+          const mode = onlineMode;
+          void (async () => {
+            await leaveRoom();
+            setConfig({ ...DEFAULT_CONFIG });
+            openOnline(mode);
+          })();
+        }}
+      />
+    );
+  }
+
+  if (screen === "savedResult" && savedMatch) {
+    return (
+      <div className="page arena-page">
+        <div className="arena-top">
+          <button type="button" className="ghost-button" onClick={() => { setSavedMatch(null); setScreen("hub"); }}>
+            <Icon name="arrow-right" size={16} /> التحديات
+          </button>
+          <span className="arena-eyebrow"><Icon name="trophy" size={14} /> نتيجة مباراة محفوظة</span>
+        </div>
+        <div className="arena-result-hero">
+          <span className="arena-eyebrow">
+            {savedMatch.mode === "public" ? "مباراة عامة" : savedMatch.mode === "private" ? "غرفة خاصة" : savedMatch.mode === "ai" ? "ضد الذكاء الاصطناعي" : savedMatch.mode === "local-wifi" ? "شبكة محلية" : "جهاز واحد"}
+            {" · "}
+            {new Date(savedMatch.at).toLocaleString("ar")}
+          </span>
+          <div className="arena-trophy"><Icon name="trophy" size={42} /></div>
+          <h2>الفائز: {savedMatch.players[0]?.name ?? "—"}</h2>
+          <p>{savedMatch.players[0]?.score ?? 0} نقطة</p>
+          <p className="arena-my-rank">ترتيبك {savedMatch.rank} من {savedMatch.players.length} · {savedMatch.myScore} نقطة</p>
+        </div>
+        <div className="arena-ranking-card">
+          {savedMatch.players.map((player, index) => (
+            <div key={`${player.name}-${index}`} className={`arena-rank-row rank-${index + 1} ${(index + 1) === savedMatch.rank ? "me" : ""}`}>
+              <span className="arena-medal">{index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : index + 1}</span>
+              <ArenaAvatar avatar={player.avatar} name={player.name} />
+              <div className="arena-rank-info">
+                <strong>{player.name}</strong>
+                <span>{player.correct} صحيحة · {player.wrong} خاطئة · {player.unanswered} بلا إجابة · {formatMs(player.avgMs)}</span>
+              </div>
+              <strong className="arena-rank-score">{player.score}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="arena-summary-chips">
+          {savedMatch.categories.map((id) => <span key={id}>{CATEGORY_TITLE[id] ?? id}</span>)}
+        </div>
+        <div className="arena-actions">
+          <button
+            type="button"
+            className="ghost-button arena-wide"
+            onClick={() => {
+              setStore(deleteArenaResult(ownerId, savedMatch.id));
+              setSavedMatch(null);
+              setScreen("hub");
+            }}
+          >
+            <Icon name="x" size={16} /> حذف هذه المباراة من السجل
+          </button>
+          <button type="button" className="arena-primary" onClick={() => { setSavedMatch(null); setScreen("hub"); }}>
+            <Icon name="home" size={16} /> عودة إلى التحديات
+          </button>
+        </div>
+      </div>
     );
   }
 
@@ -1683,13 +2485,20 @@ export default function ChallengeArena({ account }: { account: Account }) {
           config={localConfig}
           rows={localRows}
           meId="local-0"
-          modeLabel="تحدي جهاز واحد"
+          modeLabel={aiMatch ? "ضد الذكاء الاصطناعي" : "تحدي جهاز واحد"}
           onHome={() => {
+            setAiMatch(false);
             setScreen("hub");
             setPanel(null);
           }}
           onAgain={() => {
-            setScreen("localSetup");
+            const wasAi = aiMatch;
+            setAiMatch(false);
+            if (wasAi) {
+              void startAiMatch();
+            } else {
+              setScreen("localSetup");
+            }
           }}
           onReview={() => setLocalReviewOpen(true)}
         />
@@ -1877,7 +2686,14 @@ export default function ChallengeArena({ account }: { account: Account }) {
     return (
       <div className="page arena-page">
         <div className="arena-match-top">
-          <button type="button" className="ghost-button" onClick={() => setScreen("localSetup")}>
+          <button
+            type="button"
+            className="ghost-button"
+            onClick={() => {
+              setAiMatch(false);
+              setScreen(aiMatch ? "hub" : "localSetup");
+            }}
+          >
             <Icon name="arrow-right" size={16} /> خروج
           </button>
           <span className="arena-round">جولة {localIndex + 1} / {localQuestions.length}</span>
@@ -1897,7 +2713,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
             <div className="arena-lobby-players">
               {localNames.map((name, index) => {
                 const answer = localAnswers[index];
-                const correct = Boolean(answer && answer.choice === localQuestion.answer);
+                const correct = Boolean(answer && answersMatch(answer.choice, localQuestion.answer));
                 return (
                   <div key={name + index} className={`arena-player ${correct ? "ok" : answer ? "bad" : ""}`}>
                     <ArenaAvatar avatar={localAvatars[index]} name={name} />
@@ -1916,25 +2732,31 @@ export default function ChallengeArena({ account }: { account: Account }) {
           </div>
         ) : !turnReady ? (
           <div className="arena-turn-card">
-            <span className="arena-eyebrow">تحدي جهاز واحد</span>
+            <span className="arena-eyebrow">{aiMatch ? "ضد الذكاء الاصطناعي" : "تحدي جهاز واحد"}</span>
             <h2>دور {localNames[localTurn] || `لاعب ${localTurn + 1}`}</h2>
-            <p>مرّر الجهاز إلى اللاعب التالي. لا تُظهر إجابة اللاعب السابق.</p>
-            <button
-              type="button"
-              className="arena-primary"
-              onClick={() => {
-                setTurnReady(true);
-              }}
-            >
-              أنا جاهز — ابدأ السؤال
-            </button>
+            <p>
+              {aiMatch && localTurn === 1
+                ? "خصم الذكاء الاصطناعي يستعد للسؤال…"
+                : "مرّر الجهاز إلى اللاعب التالي. لا تُظهر إجابة اللاعب السابق."}
+            </p>
+            {!(aiMatch && localTurn === 1) && (
+              <button
+                type="button"
+                className="arena-primary"
+                onClick={() => {
+                  setTurnReady(true);
+                }}
+              >
+                أنا جاهز — ابدأ السؤال
+              </button>
+            )}
           </div>
         ) : (
           <div className="arena-question-card">
             <div className="arena-q-head">
               <div>
                 <span className="arena-q-index">دور <ArenaAvatar avatar={localAvatars[localTurn]} name={localNames[localTurn] ?? ""} /> {localNames[localTurn]}</span>
-                <span className="arena-q-type">{categoryTitle(localQuestion.category)} · {difficultyTitle(localConfig.difficulty)}</span>
+                <span className="arena-q-type">{categoryTitle(localQuestion.category)} · {difficultyTitle(localConfig.difficulty)}{localConfig.makeAnswer ? " · اصنع الإجابة" : ""}</span>
                 {localQuestion.special && <span className="arena-pill special">جولة سريعة ×١٫٥</span>}
               </div>
               <TimerRing remaining={turnRemaining} total={total} />
@@ -2030,9 +2852,12 @@ export default function ChallengeArena({ account }: { account: Account }) {
           </div>
         </div>
         <div className="arena-card">
-          <ConfigEditor value={localConfig} onChange={setLocalConfig} showCapacity={false} />
+          <ConfigEditor value={localConfig} onChange={setLocalConfig} showCapacity={false} allowMakeAnswer />
           <button type="button" className="arena-primary" disabled={busy} onClick={() => void startLocal()}>
             {busy ? "جارٍ تجهيز الأسئلة…" : "ابدأ التحدي"}
+          </button>
+          <button type="button" className="ghost-button arena-wide" disabled={busy} onClick={() => void startAiMatch()}>
+            <Icon name="sparkles" size={16} /> العب ضد الذكاء الاصطناعي ({arenaAiProfile(localConfig.difficulty).label})
           </button>
         </div>
         {error && <p className="arena-error">{error}</p>}
@@ -2043,7 +2868,8 @@ export default function ChallengeArena({ account }: { account: Account }) {
   if (screen === "lobby" && room) {
     const players = room.players;
     const isHost = room.room.isHost;
-    const canStart = players.length >= 2;
+    /* في المباراة العامة يمكن البدء حتى مع لاعب واحد: يُضاف منافس ذكاء اصطناعي. */
+    const canStart = players.length >= 2 || onlineMode === "public";
     return (
       <div className="page arena-page">
         <div className="arena-top">
@@ -2083,7 +2909,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
                   title="إزالة اللاعب"
                   onClick={async () => {
                     try {
-                      setRoom(await arenaApi("kick", { code: room.room.code, userId: player.id }, onlineRequestToken));
+                      setRoom(await withGuestRetry((token) => arenaApi("kick", { code: room.room.code, userId: player.id }, token)));
                     } catch (reason) {
                       setErr(reason);
                     }
@@ -2101,7 +2927,22 @@ export default function ChallengeArena({ account }: { account: Account }) {
           <span>{difficultyTitle(normalizeConfig(room.room.config).difficulty)}</span>
           <span>{normalizeConfig(room.room.config).count} أسئلة</span>
           <span>{normalizeConfig(room.room.config).timer} ثانية</span>
+          {normalizeConfig(room.room.config).makeAnswer && <span>اصنع الإجابة</span>}
         </div>
+
+        <ChatBox messages={room.room.chat ?? []} meId={myOnlineId} onSend={sendChat} busy={chatBusy} />
+
+        {isHost && onlineMode === "private" && (
+          <div className="arena-resume">
+            <div>
+              <strong>منافس الذكاء الاصطناعي</strong>
+              <span>أضف منافسًا آليًا يلعب معكم في الغرفة الخاصة بمستوى {difficultyTitle(normalizeConfig(room.room.config).difficulty)}.</span>
+            </div>
+            <button type="button" className="ghost-button" disabled={busy} onClick={() => void addAiOpponent()}>
+              <Icon name="plus" size={14} /> أضف منافس AI
+            </button>
+          </div>
+        )}
 
         {error && <p className="arena-error">{error}</p>}
 
@@ -2121,7 +2962,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
               className={`arena-primary ${mePlayer?.ready ? "outline" : ""}`}
               onClick={async () => {
                 try {
-                  setRoom(await arenaApi("ready", { code: room.room.code, ready: !mePlayer?.ready }, onlineRequestToken));
+                  setRoom(await withGuestRetry((token) => arenaApi("ready", { code: room.room.code, ready: !mePlayer?.ready }, token)));
                 } catch (reason) {
                   setErr(reason);
                 }
@@ -2136,7 +2977,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
               className="ghost-button arena-wide"
               onClick={async () => {
                 try {
-                  setRoom(await arenaApi("ready", { code: room.room.code, ready: !mePlayer?.ready }, onlineRequestToken));
+                  setRoom(await withGuestRetry((token) => arenaApi("ready", { code: room.room.code, ready: !mePlayer?.ready }, token)));
                 } catch (reason) {
                   setErr(reason);
                 }
@@ -2147,7 +2988,29 @@ export default function ChallengeArena({ account }: { account: Account }) {
           )}
         </div>
 
-        <p className="arena-note">تبدأ المباراة تلقائيًا عندما يكون اللاعبون جاهزين، أو فورًا عندما يضغط المضيف «ابدأ». الحد الأقصى ١٠ لاعبين.</p>
+        {onlineMode === "public" && (
+          <div className="arena-wait-note">
+            <p className="arena-note">
+              {publicWaiting
+                ? `بحث تلقائي عن خصوم… ينضم أي عدد من اللاعبين، وتبدأ المباراة تلقائيًا بعد ${publicStartsIn} ثانية إن لم ينضم أحد.`
+                : "يشارك الجميع نفس الأسئلة في الوقت نفسه."}
+            </p>
+            {publicWaiting && (
+              <div className="arena-resume">
+                <div>
+                  <strong>أو ابدأ الآن</strong>
+                  <span>إن لم يوجد خصم بشري يُضاف منافس ذكاء اصطناعي تلقائيًا بنفس الأسئلة والوقت.</span>
+                </div>
+                <button type="button" className="arena-primary" disabled={busy} onClick={() => void startMatch()}>
+                  {busy ? "جارٍ التجهيز…" : "ابدأ المباراة الآن"}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        <p className="arena-note">
+          المباراة العامة تفتح لأي عدد من اللاعبين خلال مهلة الانتظار ثم تبدأ تلقائيًا: الجميع يرى نفس الأسئلة في الوقت نفسه. عند غياب الخصم يعمل منافس الذكاء الاصطناعي.
+        </p>
       </div>
     );
   }
@@ -2162,7 +3025,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
           <span className="arena-eyebrow">إعدادات المباراة</span>
         </div>
         <div className="arena-card">
-          <ConfigEditor value={config} onChange={setConfig} />
+          <ConfigEditor value={config} onChange={setConfig} allowMakeAnswer={onlineMode === "private"} />
           <button type="button" className="arena-primary" disabled={busy} onClick={() => void saveHostConfig(config)}>
             {busy ? "جارٍ الحفظ…" : "حفظ الإعدادات وإعادة بناء الأسئلة"}
           </button>
@@ -2182,7 +3045,8 @@ export default function ChallengeArena({ account }: { account: Account }) {
           <span className="arena-eyebrow">إعدادات المباراة العامة</span>
         </div>
         <div className="arena-card">
-          <ConfigEditor value={config} onChange={setConfig} />
+          <ConfigEditor value={config} onChange={setConfig} showCapacity={false} />
+          <p className="arena-note">عدد المتسابقين تلقائي: ينضم من يريد خلال مهلة الانتظار ثم يبدأ الجميع معًا على نفس الأسئلة.</p>
           <button type="button" className="arena-primary" disabled={busy} onClick={() => void createRoom("public")}>
             {busy ? "جارٍ البحث عن مباراة…" : "بحث عن مباراة عامة"}
           </button>
@@ -2197,13 +3061,35 @@ export default function ChallengeArena({ account }: { account: Account }) {
     <div className="page arena-page">
       <div className="arena-hero">
         <span className="arena-eyebrow"><Icon name="trophy" size={15} /> تحدي الجماعة</span>
-        <h1>تنافس مباشر في القرآن والتحفة والإسلاميات</h1>
-        <p>مباريات حتى ١٠ لاعبين: عامة، أو غرفة خاصة بدعوة، أو بلا إنترنت على جهاز واحد أو شبكة محلية.</p>
+        <h1>تنافس مباشر في القرآن الكريم</h1>
+        <p>مباريات جماعية بعدد تلقائي: عامة ينضم إليها من يريد، أو غرفة خاصة بدعوة، أو بلا إنترنت على جهاز واحد أو شبكة محلية.</p>
         <div className="arena-stats">
           <span><strong>{store.played}</strong> مباراة</span>
           <span><strong>{store.wins}</strong> فوز</span>
           <span><strong>{store.history[0]?.players.length ?? 0}</strong> لاعبين آخر مباراة</span>
         </div>
+      </div>
+
+      <div className="arena-bank-card">
+        <div className="arena-bank-head">
+          <strong>بنك الأسئلة القرآنية</strong>
+          <span>6 أنواع · 10 مستويات · 114 سورة</span>
+        </div>
+        <div className="arena-bank-grid">
+          <span><strong>{bankStats ? bankStats.types : 6}</strong> أنواع</span>
+          <span><strong>{bankStats ? bankStats.levels : 10}</strong> مستويات</span>
+          <span><strong>{bankStats ? bankStats.verified.toLocaleString("en") : "—"}</strong> متحقق مخزَّن</span>
+          <span><strong>{bankStats ? bankStats.unique.toLocaleString("en") : "—"}</strong> فريد</span>
+          <span><strong>{bankStats ? bankStats.duplicates.toLocaleString("en") : "—"}</strong> مكرّر مرفوض</span>
+          <span><strong>{bankStats ? bankStats.completion.toFixed(2) : "—"}%</strong> من الهدف</span>
+        </div>
+        {bankStats && (
+          <p className="arena-note">
+            الهدف {bankStats.target.toLocaleString("en")} سؤال (114 سورة × 6 أنواع × 10 مستويات × 1000).
+            المخزَّن الفعلي المتحقق {bankStats.verified.toLocaleString("en")} سؤال، وسعة المولّد الحتمية{" "}
+            {bankStats.capacity.toLocaleString("en")} خانة موزّعة على 114 سورة.
+          </p>
+        )}
       </div>
 
       <div className="arena-modes">
@@ -2232,7 +3118,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
           <h2>بلا إنترنت</h2>
           <span>لا يحتاج اتصالًا أثناء المباراة</span>
         </div>
-        <div className="arena-grid two">
+                    <div className="arena-grid">
           <button type="button" className="arena-offline-card" onClick={() => { setError(""); setScreen("localSetup"); }}>
             <Icon name="users" size={24} />
             <strong>جهاز واحد — تناوب</strong>
@@ -2270,18 +3156,41 @@ export default function ChallengeArena({ account }: { account: Account }) {
             <div key={match.id} className="arena-history-row">
               <span className={`arena-history-rank rank-${match.rank}`}>{match.rank}</span>
               <div>
-                <strong>{match.mode === "public" ? "مباراة عامة" : match.mode === "private" ? "غرفة خاصة" : match.mode === "local-wifi" ? "شبكة محلية" : "جهاز واحد"}</strong>
+                <strong>{match.mode === "public" ? "مباراة عامة" : match.mode === "private" ? "غرفة خاصة" : match.mode === "local-wifi" ? "شبكة محلية" : match.mode === "ai" ? "ضد الذكاء الاصطناعي" : "جهاز واحد"}</strong>
                 <span>{match.players.length} لاعبين · {match.myScore} نقطة · {new Date(match.at).toLocaleDateString("ar")}</span>
               </div>
               <ArenaAvatar avatar={match.players[0]?.avatar} name={match.players[0]?.name ?? ""} />
               <span className="arena-history-winner">{match.players[0]?.name}</span>
-            </div>
+              <button
+                type="button"
+                className="ghost-button"
+                title="عرض نتيجة المباراة"
+                onClick={() => {
+                  setSavedMatch(match);
+                  setScreen("savedResult");
+                }}
+              >
+                <Icon name="eye" size={14} />
+              </button>
+              <button
+                type="button"
+                className="ghost-button"
+                title="حذف المباراة"
+                onClick={() => {
+                  setStore(deleteArenaResult(ownerId, match.id));
+                  if (historyOpen === match.id) setHistoryOpen(null);
+                }}
+              >
+                <Icon name="x" size={14} />
+              </button>
+
+          </div>
           ))}
         </div>
       )}
 
       <div className="arena-note">
-        الأسئلة من بنك معتمد: نص المصحف المضمّن، ومتن تحفة الأطفال، وبنك إسلاميات مُراجَع بمصادر. الوقت والتصحيح والنقاط في المباريات الأونلاين على الخادم.
+كل الأسئلة من آيات القرآن الكريم وسوره فقط، على ستة أنواع: اختيار متعدد، أكمل الآية، متشابهات، رتّب الآيات، معاني وتفسير، واكتشف الخطأ — مع عشرة مستويات صعوبة (كل مستوى أنواعه ووقته وخياراته وذكاءه الاصطناعي الخاص)، ونطاق قرآني تختاره (القرآن كاملًا أو سور أو أجزاء أو مدى من/إلى). لا أسئلة دينية عامة خارج المصحف، ولا تكرار لنفس اللاعب، والوقت يتسع حسب طول الآيات، والخيارات متشابهة ومبعثرة. الوقت والتصحيح والنقاط في المباريات الأونلاين على الخادم.
       </div>
       {error && <p className="arena-error">{error}</p>}
 
@@ -2292,7 +3201,7 @@ export default function ChallengeArena({ account }: { account: Account }) {
               <h3>إعداد الغرفة الخاصة</h3>
               <button type="button" className="ghost-button" onClick={() => setPanel(null)}><Icon name="x" size={16} /></button>
             </div>
-            <ConfigEditor value={config} onChange={setConfig} />
+            <ConfigEditor value={config} onChange={setConfig} allowMakeAnswer />
             <button type="button" className="arena-primary" disabled={busy} onClick={() => void createRoom("private")}>
               {busy ? "جارٍ إنشاء الغرفة…" : "إنشاء الغرفة"}
             </button>
@@ -2318,6 +3227,18 @@ export default function ChallengeArena({ account }: { account: Account }) {
                 onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
               />
             </label>
+            <button type="button" className="ghost-button" disabled={busy} onClick={() => setScanOpen((value) => !value)}>
+              <Icon name="eye" size={16} /> {scanOpen ? "إغلاق الماسح" : "مسح الباركود بالكاميرا"}
+            </button>
+            {scanOpen && (
+              <CodeScanner
+                onCode={(code) => {
+                  setJoinCode(code);
+                  setScanOpen(false);
+                }}
+                onClose={() => setScanOpen(false)}
+              />
+            )}
             <button type="button" className="arena-primary" disabled={busy} onClick={() => void joinRoom()}>
               {busy ? "جارٍ الانضمام…" : "انضم"}
             </button>

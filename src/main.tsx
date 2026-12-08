@@ -15,6 +15,7 @@ import "./styles-mushaf-fit.css";
 import "./styles-memo.css";
 import "./styles-challenges.css";
 import "./styles-arena.css";
+import "./styles-3d.css";
 
 /* مراقبة أخطاء الإنتاج: مستمعات عامة + سياق الحساب عند الدخول. */
 installErrorMonitoring();
