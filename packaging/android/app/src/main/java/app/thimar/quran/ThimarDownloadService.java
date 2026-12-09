@@ -415,6 +415,21 @@ public class ThimarDownloadService extends Service {
             fail("فشل التحقق من حزمة التحديث: " + problem + ". حُذف الملف، أعد التنزيل.");
             return;
         }
+        /*
+         * حماية دائمة من حزمة لا تطابق بيانات الإصدار المنشور: رابط 1.11.17
+         * كان يحمل حزمة 1.11.12، فانتهى التنزيل بـ«الحزمة أقدم من النسخة
+         * المثبّتة» بلا إشارة إلى أن العيب في المنشور نفسه. الآن يُرفض الملف
+         * فورًا مع رقمي الإصدار، فلا يُسلَّم للمُثبّت ملف مغلوط.
+         */
+        long archiveCode = archiveVersionCode(this, target);
+        if (release.versionCode > 0 && archiveCode != release.versionCode) {
+            deleteQuietly(target);
+            deleteTemporaryFiles();
+            fail("فشل التحقق من حزمة التحديث: رقم الحزمة المنزَّلة " + archiveCode
+                    + " لا يطابق رقم الإصدار المنشور " + release.versionCode
+                    + ". حُذف الملف — بيانات التحديث على الخادم تحتاج تصحيحًا.");
+            return;
+        }
         waitingForNetwork = false;
         unregisterNetworkCallback();
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
@@ -505,6 +520,19 @@ public class ThimarDownloadService extends Service {
             if (file.exists()) return file;
         }
         return null;
+    }
+
+    /** رقم إصدار الحزمة كما يقرأه أندرويد من ملف APK (-1 إن تعذّرت القراءة). */
+    private static long archiveVersionCode(Context context, File file) {
+        try {
+            PackageInfo info = context.getPackageManager()
+                    .getPackageArchiveInfo(file.getAbsolutePath(), 0);
+            if (info == null) return -1;
+            return Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                    ? info.getLongVersionCode() : info.versionCode;
+        } catch (Exception error) {
+            return -1;
+        }
     }
 
     /**
