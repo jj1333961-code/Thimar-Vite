@@ -7,7 +7,6 @@ import { clearGuestSession, loadGuestAccount, startGuestSession, type Account } 
 import { preloadMushaf } from "./lib/mushafPreload";
 import { requestAppPermissions } from "./lib/notify";
 import UpdatePrompt from "./components/UpdatePrompt";
-import SceneStage from "./components/three/SceneStage";
 import { setGateAccount } from "./lib/authGate";
 
 /**
@@ -49,9 +48,6 @@ export default function App() {
 
   return (
     <>
-      {/* خلفية ثلاثية الأبعاد حيّة خلف كل الشاشات (لا تعترض اللمس). */}
-      <SceneStage kind="ambient" className="thimar-ambient" />
-      <div className="thimar-grain" aria-hidden="true" />
       <InternetStatusIndicator />
       <FloatingToast />
       <Dashboard account={account} onLogout={resetGuest} />

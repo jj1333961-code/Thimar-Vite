@@ -1,5 +1,4 @@
 import { Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import AppShell from "./dashboard/AppShell";
 const HomePage = lazy(() => import("./dashboard/HomePage"));
 const MessagesPage = lazy(() => import("./dashboard/MessagesPage"));
@@ -387,9 +386,6 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     }
   }, [active, account.id, languagePref, openConversation]);
 
-  /* انتقال سينمائي بين الشاشات؛ يُلغى تلقائيًا مع تقليل الحركة. */
-  const reduceMotion = useReducedMotion();
-
   return (
     <AppShell
       accountName={account.fullName}
@@ -404,20 +400,9 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       onLogout={onLogout}
       onOpenSettings={() => navigate("settings")}
     >
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={active}
-          className="page-transition"
-          initial={reduceMotion ? false : { opacity: 0, y: 16, scale: 0.985, filter: "blur(6px)" }}
-          animate={{ opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }}
-          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -12, scale: 0.99, filter: "blur(4px)" }}
-          transition={{ duration: reduceMotion ? 0.12 : 0.34, ease: [0.22, 0.61, 0.36, 1] }}
-        >
-          <Suspense fallback={<div className="page"><p className="muted">جارٍ التحميل…</p></div>}>
-            {renderPage}
-          </Suspense>
-        </motion.div>
-      </AnimatePresence>
+      <Suspense fallback={<div className="page"><p className="muted">جارٍ التحميل…</p></div>}>
+        {renderPage}
+      </Suspense>
       <Suspense fallback={null}>
         <IncomingCallHost account={account} />
         <AdhanNotifier />

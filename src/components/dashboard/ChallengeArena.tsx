@@ -14,8 +14,6 @@ import {
   type ArenaGuestProfile,
 } from "../../lib/arenaGuest";
 import { Icon } from "./ui";
-import SceneStage from "../three/SceneStage";
-import { hasWebGL } from "../../lib/three/capability";
 import { surahs as SURAH_LIST } from "../../data/surahs";
 
 import {
@@ -1019,17 +1017,10 @@ function ReviewList({ review }: { review: ArenaReview | null }) {
 }
 
 /**
- * كأس التتويج: مجسم WebGL حقيقي (ذهب/فضة/برونز حسب النتيجة) مع دوران
- * ورفع ناعم، وبديل CSS خفيف إذا كان WebGL غير متاح.
+ * كأس التتويج: مجسم CSS خفيف (ذهب/فضة/برونز حسب النتيجة) مع دوران
+ * ورفع ناعم، بلا رسوم WebGL.
  */
 function Trophy3D({ outcome }: { outcome: "win" | "lose" | "draw" }) {
-  if (hasWebGL()) {
-    return (
-      <div className={`arena-trophy3d ${outcome}`} aria-hidden="true">
-        <SceneStage kind="trophy" outcome={outcome} />
-      </div>
-    );
-  }
   return (
     <div className={`arena-trophy3d ${outcome}`} aria-hidden="true">
       <div className="arena-cup-scene">
