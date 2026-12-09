@@ -108,9 +108,14 @@ jobs:
           head -5 badging.txt
           grep -q "package: name='app.thimar.quran'" badging.txt || {
             echo "::error::Package id mismatch"; exit 1; }
-          grep -q "versionCode='35'" badging.txt || {
+          # الأرقام تُقرأ من build.gradle نفسها، لا تُثبَّت يدويًا: القيم الثابتة
+          # القديمة (35/1.11.13) رفضت كل بناء لاحق، فبقيت الحزمة المنشورة قديمة.
+          EXPECTED_CODE=$(grep -oP 'versionCode\s+\K[0-9]+' app/build.gradle | head -1)
+          EXPECTED_NAME=$(grep -oP 'versionName\s+"\K[^"]+' app/build.gradle | head -1)
+          echo "Expected: ${EXPECTED_NAME} (${EXPECTED_CODE})"
+          grep -q "versionCode='${EXPECTED_CODE}'" badging.txt || {
             echo "::error::Unexpected versionCode"; exit 1; }
-          grep -q "versionName='1.11.13'" badging.txt || {
+          grep -q "versionName='${EXPECTED_NAME}'" badging.txt || {
             echo "::error::Unexpected versionName"; exit 1; }
           "$BT/apksigner" verify --print-certs "$APK" > certs.txt
           grep -i "certificate SHA-256 digest" certs.txt
