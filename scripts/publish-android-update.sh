@@ -89,6 +89,14 @@ node scripts/patch-android-metadata.mjs \
   --download-url "$DOWNLOAD_URL" \
   --out "$METADATA_FILE"
 
+# حماية دائمة: لا رفع ولا نشر إن كانت الحزمة نفسها لا تطابق رقم الإصدار
+# أو بيانات التحديث (كان المنشور يعلن 1.11.17 والحزمة 1.11.12).
+node scripts/verify-android-release.mjs \
+  --apk "$APK_PATH" \
+  --metadata "$METADATA_FILE" \
+  --expect-name "$VERSION_NAME" \
+  --expect-code "$VERSION_CODE"
+
 # ---------- 3) إصدار GitHub + رفع APK ----------
 api() {
   local method="$1" url="$2"; shift 2
