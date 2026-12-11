@@ -1,6 +1,6 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { resolve as resolvePath } from "node:path";
@@ -59,6 +59,99 @@ function excludeLegacyMushafPdf(): Plugin {
       } catch {
         /* لا يضرّ بقاء الملف */
       }
+    },
+  };
+}
+
+/**
+ * Cloudflare (Pages وWorkers Assets) : حد 25 MiB لكل ملف.
+ *
+ * ملف ONNX WASM حجمه 29.5 م.ب، فلا يجوز إخراجه في حزمة البناء؛ يُخدَم من R2
+ * على المسار الثابت `/assets/wasm/ort-wasm-simd-threaded.jsep.wasm`.
+ * نحذفه من الحزمة بعد التوليد، ونفشل البناء إن بقيت أي ملفات أكبر من الحد
+ * حتى لا يتكرر خطأ النشر «Asset too large».
+ */
+const CLOUDFLARE_MAX_ASSET_BYTES = 25 * 1024 * 1024;
+
+function enforceCloudflareAssetLimits(): Plugin {
+  return {
+    name: "thimar-cloudflare-asset-limits",
+    apply: "build",
+    enforce: "post",
+    generateBundle(_options, bundle) {
+      for (const name of Object.keys(bundle)) {
+        if (!/ort-wasm-.*\.(wasm|mjs)$/i.test(name)) continue;
+        const removed = `/${name}`;
+        delete bundle[name];
+        // ORT يحتفظ بمسار احتياطي للملف المحذوف؛ نحوّله إلى مسار R2 الثابت
+        // حتى لا يبقى أي مرجع إلى أصل غير موجود في الحزمة.
+        for (const chunk of Object.values(bundle)) {
+          if (chunk.type === "chunk" && chunk.code.includes(removed)) {
+            chunk.code = chunk.code.replaceAll(removed, "/assets/wasm/ort-wasm-simd-threaded.jsep.wasm");
+          }
+        }
+      }
+    },
+    closeBundle() {
+      const root = resolvePath(process.cwd(), "dist");
+      if (!existsSync(root)) return;
+      const oversized: string[] = [];
+      const walk = (dir: string) => {
+        for (const entry of readdirSync(dir)) {
+          const full = resolvePath(dir, entry);
+          const info = statSync(full);
+          if (info.isDirectory()) walk(full);
+          else if (info.size > CLOUDFLARE_MAX_ASSET_BYTES) {
+            oversized.push(`${full.slice(process.cwd().length + 1)} (${info.size} B)`);
+          }
+        }
+      };
+      walk(root);
+      if (oversized.length > 0) {
+        throw new Error(
+          `ملفات أكبر من حد Cloudflare (25 MiB): ${oversized.join(", ")}. انقلها إلى R2 على مسار ثابت.`,
+        );
+      }
+    },
+  };
+}
+
+/**
+ * في التطوير والمعاينة المحلية يخدم Vite ملفات ONNX WASM من node_modules على
+ * مسار R2 نفسه (`/assets/wasm/*`)، فيعمل التسميع بلا Cloudflare.
+ * في الإنتاج يُحمَّل من jsDelivr (مصدر مجاني) ويُخزَّن في Cache Storage.
+ */
+function serveOrtWasmLocally(): Plugin {
+  const files: Record<string, string> = {
+    "ort-wasm-simd-threaded.jsep.wasm": "application/wasm",
+    "ort-wasm-simd-threaded.jsep.mjs": "text/javascript; charset=utf-8",
+  };
+  const handler = (request: IncomingMessage, response: ServerResponse, next: () => void) => {
+    const pathname = (request.url ?? "").split("?")[0] ?? "";
+    const name = pathname.replace(/^\/assets\/wasm\//, "");
+    if (!pathname.startsWith("/assets/wasm/") || !files[name]) {
+      next();
+      return;
+    }
+    const file = resolvePath(process.cwd(), "node_modules/onnxruntime-web/dist", name);
+    if (!existsSync(file)) {
+      response.statusCode = 404;
+      response.end("Not found");
+      return;
+    }
+    const data = readFileSync(file);
+    response.setHeader("Content-Type", files[name] as string);
+    response.setHeader("Content-Length", String(data.length));
+    response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+    response.end(request.method === "HEAD" ? undefined : data);
+  };
+  return {
+    name: "thimar-ort-wasm-local",
+    configureServer(server) {
+      server.middlewares.use(handler);
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use(handler);
     },
   };
 }
@@ -408,6 +501,8 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       excludeLegacyMushafPdf(),
+      serveOrtWasmLocally(),
+      enforceCloudflareAssetLimits(),
       tajweedGzipPlugin(),
       aiProxyPlugin({ apiKey, base, model }),
       tafsirProxyPlugin(youtubeKey),

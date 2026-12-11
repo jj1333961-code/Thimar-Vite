@@ -6,6 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:pages": "node scripts/stage-ort-wasm.mjs && vite build && node scripts/verify-pages-build.mjs",
+    "deploy:pages": "node scripts/deploy-pages.mjs",
+    "upload:ort-assets": "node scripts/stage-ort-wasm.mjs && node scripts/upload-ort-assets.mjs",
+    "test:pages": "node --test tests/ort-wasm-loader.test.mjs",
+    "verify:wasm-browser": "node scripts/verify-ort-wasm-browser.mjs",
     "preview": "vite preview",
     "gateway": "python3 scripts/gateway.py",
     "gateway:smoke": "python3 scripts/gateway_smoke.py",
