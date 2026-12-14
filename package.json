@@ -18,7 +18,8 @@
     "test:admin-diagnostics": "node --test tests/admin-diagnostics.test.mjs",
     "test:worker": "node --test tests/worker-r2.test.mjs",
     "test:android-security": "node --test tests/android-security.test.mjs",
-    "build:quran-search-index": "node scripts/build-quran-search-index.mjs"
+    "build:quran-search-index": "node scripts/build-quran-search-index.mjs",
+    "test:quran-edition-integrity": "node --test tests/quran-edition-integrity.test.mjs"
   },
   "dependencies": {
     "@capacitor/cli": "^8.6.2",
