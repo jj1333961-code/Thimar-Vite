@@ -18,9 +18,14 @@ import { clampTtl } from "../_shared/turn.ts";
 
 const ALLOWED_ORIGINS = new Set([
   "https://thimar.freebuff.page",
+  "https://thimar.eu.org",
+  "https://thimar-0xk.pages.dev",
   "http://localhost:3000",
   "http://localhost:5173",
 ]);
+
+const isAllowedOrigin = (origin: string) =>
+  ALLOWED_ORIGINS.has(origin) || /^https:\/\/([a-z0-9-]+\.)*thimar-0xk\.pages\.dev$/.test(origin);
 
 /*
  * المزوّد الوحيد للمكالمات هو Metered (Open Relay). أُزيل ExpressTURN من هذا
@@ -49,7 +54,7 @@ function corsHeaders(request: Request): Record<string, string> {
     Vary: "Origin",
   };
   // نعكس الأصل المسموح فقط؛ الأصل الأجنبي لا يحصل على ترويسة سماح.
-  if (ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 }
 

@@ -135,7 +135,7 @@ export default function HomePage({
           <h1>مرحبًا، {isGuestAccount(account) ? "" : account.fullName}</h1>
         </div>
         <div className="hero-chips">
-          <button type="button" className="chip" onClick={() => onNavigate("games")} title="كل نقاطك في الألغاز والتحدي والاختبارات">
+          <button type="button" className="chip" onClick={() => onNavigate("challenge")} title="كل نقاطك في الألغاز والتحدي والاختبارات">
             <Icon name="star" size={14} /> {gameProgress.points} نقطة
           </button>
           <span className="chip" title="أيام الدخول المتتالية">

@@ -10,9 +10,14 @@ type Json = Record<string, unknown>;
 
 const ALLOWED_ORIGINS = new Set([
   "https://thimar.freebuff.page",
+  "https://thimar.eu.org",
+  "https://thimar-0xk.pages.dev",
   "http://localhost:3000",
   "http://localhost:5173",
 ]);
+
+const isAllowedOrigin = (origin: string) =>
+  ALLOWED_ORIGINS.has(origin) || /^https:\/\/([a-z0-9-]+\.)*thimar-0xk\.pages\.dev$/.test(origin);
 const CHANNEL_ID = "thimar_notifications";
 const CLICK_ACTION = "app.thimar.quran.OPEN_NOTIFICATION";
 const MAX_RECIPIENTS = 500;
@@ -25,7 +30,7 @@ const buckets = new Map<string, number[]>();
 function cors(request: Request): Record<string, string> {
   const origin = request.headers.get("Origin") ?? "";
   return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://thimar.freebuff.page",
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin : "https://thimar.freebuff.page",
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
     "Access-Control-Allow-Methods": "GET,POST,OPTIONS",
     Vary: "Origin",

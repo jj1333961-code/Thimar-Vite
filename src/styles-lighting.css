@@ -1,7 +1,8 @@
 /* ==========================================================================
-   Thimar — طبقة الإضاءة
-   تُحمَّل بعد كل الأنماط. لا تغيّر الألوان الأساسية ولا التخطيط:
-   تضبط الضوء والظل والتباين فقط على تصميم ثمار الأصلي.
+   Thimar — طبقة الإضاءة والألوان الموحّدة
+   تُحمَّل بعد كل الأنماط. لا تغيّر التخطيط: تضبط الضوء والظل واللون فقط،
+   وتجعل كل الصفحات (الساحة، التسميع، الألعاب، المصحف، التسبيح، الحديث،
+   الفتوى، الرسائل، الإعدادات) على نفس الإضاءة ونفس السطح ونفس التباين.
    ========================================================================== */
 
 :root {
@@ -14,6 +15,16 @@
   --light-inner: inset 0 1px 0 rgba(255, 255, 255, 0.6);
   /* نص ثانوي أغمق قليلًا لتباين أوضح */
   --muted: color-mix(in srgb, var(--ink) 52%, var(--ivory, #faf7f1));
+
+  /* سطح موحّد لكل البطاقات: نفس الطبقة الضوئية في كل صفحة */
+  --surface-top: color-mix(in srgb, #ffffff 82%, var(--card));
+  --surface-bottom: color-mix(in srgb, var(--accent) 7%, var(--card));
+  --surface-edge: color-mix(in srgb, var(--accent) 22%, var(--border));
+  --surface-edge-lit: color-mix(in srgb, var(--accent) 52%, var(--border));
+  /* خلفية اللوحات الداكنة (شريط الترحيب، رأس الساحة) */
+  --deep-1: #0a5546;
+  --deep-2: #0d7360;
+  --deep-3: #1a5b4b;
 }
 
 [data-theme="dark"] {
@@ -24,6 +35,14 @@
   --light-shadow-2: 0 24px 52px -20px rgba(0, 0, 0, 0.66);
   --light-inner: inset 0 1px 0 rgba(255, 255, 255, 0.07);
   --muted: color-mix(in srgb, var(--text) 68%, #1c1a17);
+
+  --surface-top: color-mix(in srgb, #ffffff 6%, var(--card));
+  --surface-bottom: color-mix(in srgb, var(--accent) 8%, var(--card));
+  --surface-edge: color-mix(in srgb, var(--accent) 26%, var(--border));
+  --surface-edge-lit: color-mix(in srgb, var(--accent) 48%, var(--border));
+  --deep-1: #0a2f28;
+  --deep-2: #0a4f40;
+  --deep-3: #113c33;
 }
 
 /* ---------- ضوء الصفحة: مصدر واحد واضح أعلى الشاشة ---------- */
@@ -54,8 +73,30 @@ body {
 .question-card,
 .game-card,
 .arena-room-card,
-.arena-ranking-card {
-  border-color: color-mix(in srgb, var(--light-rim) 42%, var(--border));
+.arena-ranking-card,
+.arena-hero,
+.arena-mode-card,
+.arena-question-card,
+.arena-result-hero,
+.arena-history-row,
+.arena-offline-card,
+.arena-resume,
+.arena-player,
+.arena-level,
+.arena-rank-row,
+.mem-tile,
+.memo-panel,
+.memo-result,
+.ch-board,
+.ch-history,
+.ch-review,
+.ch-result,
+.challenge-mode,
+.level-card,
+.hadith-card,
+.games-hero-ring,
+.tasbih-dhikr-list .chip {
+  border-color: var(--surface-edge);
   box-shadow:
     var(--light-shadow-1),
     var(--light-shadow-2),
@@ -68,8 +109,11 @@ body {
   .hub-tile:hover,
   .hero-card:hover,
   .game-card:hover,
-  .arena-room-card:hover {
-    border-color: color-mix(in srgb, var(--accent) 58%, var(--border));
+  .arena-room-card:hover,
+  .mem-tile:hover,
+  .level-card:hover,
+  .hadith-card:hover {
+    border-color: var(--surface-edge-lit);
     box-shadow:
       0 14px 30px rgba(52, 38, 12, 0.1),
       0 30px 60px -22px rgba(52, 38, 12, 0.28),
@@ -77,12 +121,36 @@ body {
   }
 }
 
+[data-theme="dark"] .section-card:hover,
+[data-theme="dark"] .stat-card:hover,
+[data-theme="dark"] .hub-tile:hover,
+[data-theme="dark"] .hero-card:hover,
+[data-theme="dark"] .game-card:hover,
+[data-theme="dark"] .arena-room-card:hover,
+[data-theme="dark"] .mem-tile:hover,
+[data-theme="dark"] .level-card:hover,
+[data-theme="dark"] .hadith-card:hover {
+  box-shadow:
+    0 14px 30px rgba(0, 0, 0, 0.5),
+    0 32px 62px -22px rgba(0, 0, 0, 0.7),
+    var(--light-inner);
+}
+
+/* ---------- سطح موحّد للبطاقات التي كانت خلفيتها بيضاء ثابتة ---------- */
+.mem-tile,
+.level-card,
+.game-card,
+.ch-board,
+.memo-panel {
+  background-image: linear-gradient(165deg, var(--surface-top) 0%, var(--surface-bottom) 100%);
+}
+
 /* ---------- اللوحة الترحيبية: إضاءة جانبية ولمعة زجاجية ---------- */
 .welcome-strip {
   background:
     radial-gradient(circle at 86% 10%, rgba(255, 238, 196, 0.42), transparent 44%),
     radial-gradient(circle at 14% 96%, rgba(6, 42, 34, 0.5), transparent 55%),
-    linear-gradient(128deg, #0a5546 0%, #0d7360 52%, #1a5b4b 100%);
+    linear-gradient(128deg, var(--deep-1) 0%, var(--deep-2) 52%, var(--deep-3) 100%);
   box-shadow:
     0 20px 46px -16px rgba(5, 48, 38, 0.42),
     0 2px 6px rgba(5, 48, 38, 0.18),
@@ -103,9 +171,27 @@ body {
 [data-theme="dark"] .welcome-strip {
   background:
     radial-gradient(circle at 84% 10%, rgba(255, 222, 150, 0.2), transparent 44%),
-    linear-gradient(128deg, #0a2f28 0%, #0a4f40 56%, #113c33 100%);
+    linear-gradient(128deg, var(--deep-1) 0%, var(--deep-2) 56%, var(--deep-3) 100%);
   box-shadow:
     0 22px 48px -18px rgba(0, 0, 0, 0.62),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* رؤوس صفحات الساحة والتسميع: نفس الحافة المضيئة ونفس العمق */
+.arena-hero,
+.mem-header,
+.ch-result {
+  border-color: color-mix(in srgb, var(--accent) 38%, var(--border));
+  box-shadow:
+    0 16px 38px -18px rgba(35, 26, 8, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+[data-theme="dark"] .arena-hero,
+[data-theme="dark"] .mem-header,
+[data-theme="dark"] .ch-result {
+  box-shadow:
+    0 20px 44px -18px rgba(0, 0, 0, 0.66),
     inset 0 1px 0 rgba(255, 255, 255, 0.08);
 }
 
@@ -139,7 +225,8 @@ body {
 /* ---------- الأزرار: لمعة علوية وظل ملوّن ---------- */
 .primary-button,
 .send-button,
-.login-cta-button {
+.login-cta-button,
+.arena-primary {
   box-shadow:
     0 10px 22px -10px color-mix(in srgb, var(--primary) 60%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
@@ -147,7 +234,8 @@ body {
 
 .primary-button:active,
 .send-button:active,
-.login-cta-button:active {
+.login-cta-button:active,
+.arena-primary:active {
   box-shadow:
     0 4px 10px -6px color-mix(in srgb, var(--primary) 55%, transparent),
     inset 0 2px 6px rgba(0, 0, 0, 0.18);
@@ -203,11 +291,279 @@ textarea:focus-visible {
     inset 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
+/* ==========================================================================
+   صفحة التسبيح — كانت كل خلفياتها فاتحة ثابتة فتظهر بيضاء في الوضع الليلي
+   ========================================================================== */
+.tasbih-page {
+  background: transparent;
+}
+
+.tasbih-current {
+  background-image: linear-gradient(150deg, var(--surface-top) 0%, var(--surface-bottom) 62%, color-mix(in srgb, var(--accent) 13%, var(--card)) 100%);
+  border-color: var(--surface-edge);
+  box-shadow:
+    var(--light-shadow-1),
+    var(--light-shadow-2),
+    var(--light-inner);
+}
+
+.tasbih-current-label,
+.tasbih-selected-meta,
+.tasbih-head span,
+.tasbih-stats,
+.beads-ring-label {
+  color: color-mix(in srgb, var(--accent) 78%, var(--text));
+}
+
+.tasbih-current strong,
+.tasbih-number {
+  color: var(--primary);
+  text-shadow: 0 1px 0 color-mix(in srgb, #ffffff 30%, transparent);
+}
+
+[data-theme="dark"] .tasbih-current strong,
+[data-theme="dark"] .tasbih-number {
+  color: color-mix(in srgb, var(--accent) 82%, #ffffff);
+  text-shadow: 0 0 16px rgba(224, 180, 74, 0.28);
+}
+
+/* قرص التسبيح: كان تدرّجه الفاتح ثابتًا فيبقى أبيض في الوضع الليلي.
+   الحلقة الخارجية شفافة، والوجه الدائري وحده يحمل السطح والضوء. */
+.tasbih-dial {
+  background: transparent;
+  box-shadow: none;
+}
+
+.tasbih-inner {
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 50% 28%,
+    var(--surface-top) 0%,
+    var(--surface-bottom) 66%,
+    color-mix(in srgb, var(--accent) 15%, var(--card)) 100%
+  );
+  border: 1px solid color-mix(in srgb, var(--accent) 32%, var(--border));
+  box-shadow:
+    var(--light-shadow-1),
+    var(--light-shadow-2),
+    var(--light-inner);
+}
+
+.tasbih-count {
+  color: var(--primary);
+}
+
+[data-theme="dark"] .tasbih-count {
+  color: color-mix(in srgb, var(--accent) 84%, #ffffff);
+}
+
+.tasbih-target,
+.tasbih-percent {
+  color: color-mix(in srgb, var(--text) 62%, var(--card));
+}
+
+/* شرائح معلومات الذكر: سطح داكن في الوضع الليلي بدل العاجي */
+.tasbih-selected-meta > *,
+.tasbih-actions > * {
+  background: color-mix(in srgb, var(--card) 88%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--border));
+  color: color-mix(in srgb, var(--accent) 74%, var(--text));
+}
+
+[data-theme="dark"] .tasbih-selected-meta > *,
+[data-theme="dark"] .tasbih-actions > * {
+  background: color-mix(in srgb, var(--card) 96%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 34%, var(--border));
+  color: color-mix(in srgb, var(--accent) 82%, #ffffff);
+}
+
+/* الخرزة الذهبية والإطار المعدني: نفس الذهب في الوضعين */
+.beads-ring,
+.tasbih-chain-bead {
+  border-color: color-mix(in srgb, var(--accent) 60%, var(--border));
+}
+
+.tasbih-dhikr-list .chip.active,
+.shape-dot.active,
+.tasbih-actions .chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  box-shadow:
+    0 8px 18px -8px color-mix(in srgb, var(--primary) 60%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+[data-theme="dark"] .tasbih-dhikr-list .chip.active,
+[data-theme="dark"] .shape-dot.active,
+[data-theme="dark"] .tasbih-actions .chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #10211c;
+}
+
+/* ==========================================================================
+   المصحف — إطار الصفحات لا يصبح أبيض ساطعًا في الوضع الليلي
+   ========================================================================== */
+.mushaf-viewer {
+  background: color-mix(in srgb, var(--accent) 8%, var(--bg-2));
+}
+
+[data-theme="dark"] .mushaf-viewer {
+  background: #14130f;
+}
+
+.mushaf-viewer-page,
+.qp-page,
+.mushaf-sheet {
+  box-shadow:
+    0 10px 26px color-mix(in srgb, var(--text) 16%, transparent),
+    0 24px 60px -28px color-mix(in srgb, var(--text) 34%, transparent);
+}
+
+[data-theme="dark"] .mushaf-viewer-page,
+[data-theme="dark"] .qp-page,
+[data-theme="dark"] .mushaf-sheet {
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.5),
+    0 28px 64px -28px rgba(0, 0, 0, 0.75);
+}
+
+.mushaf-frame {
+  border-color: color-mix(in srgb, var(--accent) 46%, var(--border));
+  background-image: linear-gradient(170deg, var(--surface-top) 0%, var(--surface-bottom) 100%);
+}
+
+/* ==========================================================================
+   الساحة والتسميع والألعاب — توحيد الذهب والأخضر في كل الحالات
+   ========================================================================== */
+.arena-option,
+.memo-word,
+.word-chip,
+.arena-result-chip,
+.ch-badges span,
+.level-card .badge {
+  border-color: color-mix(in srgb, var(--accent) 26%, var(--border));
+}
+
+.arena-option.active,
+.arena-option[aria-pressed="true"],
+.memo-word.active,
+.memo-word.hit,
+.word-chip.active {
+  border-color: color-mix(in srgb, var(--primary) 62%, var(--border));
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--primary) 12%, var(--card)), var(--card));
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--primary) 22%, transparent),
+    var(--light-shadow-1);
+}
+
+.arena-timer,
+.arena-result-chip.gold,
+.score-ring-value,
+.games-hero-ring strong {
+  color: color-mix(in srgb, var(--accent) 82%, var(--text));
+}
+
+.score-ring {
+  background: conic-gradient(
+    color-mix(in srgb, var(--accent) 88%, var(--text)) var(--score-angle, 0deg),
+    color-mix(in srgb, var(--accent) 16%, transparent) 0deg
+  );
+}
+
+[data-theme="dark"] .score-ring {
+  background: conic-gradient(
+    var(--accent) var(--score-angle, 0deg),
+    color-mix(in srgb, var(--accent) 18%, transparent) 0deg
+  );
+}
+
 /* ---------- بطاقة "الانضمام برمز" في الساحة: خلفية داكنة بنفس إضاءة البطاقتين ---------- */
 .arena-page .arena-mode-card.join {
   background:
     radial-gradient(circle at 88% 6%, rgba(232, 199, 119, 0.16), transparent 62%),
     rgba(255, 255, 255, 0.04);
+}
+
+/* ==========================================================================
+   صفحة التحديات — شرائح وأشرطة كانت بيضاء ثابتة فتبقى فاتحة في الوضع الليلي
+   ========================================================================== */
+.ch-hero-stats > div,
+.ch-grid-4 > div,
+.ch-resume,
+.ch-resume-hero,
+.ch-track-meta span {
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--border));
+}
+
+.ch-hero-stats strong,
+.ch-grid-4 strong {
+  color: var(--primary);
+}
+
+.ch-chip,
+.ch-facts > div {
+  background: color-mix(in srgb, var(--accent) 14%, var(--card));
+  border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--border));
+  color: color-mix(in srgb, var(--accent) 78%, var(--text));
+}
+
+.ch-bar {
+  background: color-mix(in srgb, var(--primary) 16%, var(--card));
+}
+
+.ch-bar > span {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 78%, #7a5a1f), var(--accent));
+}
+
+[data-theme="dark"] .ch-hero-stats > div,
+[data-theme="dark"] .ch-grid-4 > div {
+  background: color-mix(in srgb, var(--card) 94%, transparent);
+}
+
+[data-theme="dark"] .ch-hero-stats strong,
+[data-theme="dark"] .ch-grid-4 strong {
+  color: color-mix(in srgb, var(--accent) 84%, #ffffff);
+}
+
+[data-theme="dark"] .ch-hero-stats span,
+[data-theme="dark"] .ch-grid-4 span,
+[data-theme="dark"] .ch-track-meta span,
+[data-theme="dark"] .ch-facts dt,
+[data-theme="dark"] .ch-resume-hero,
+[data-theme="dark"] .ch-level-note,
+[data-theme="dark"] .ch-level-cta,
+[data-theme="dark"] .ch-review small {
+  color: color-mix(in srgb, var(--accent) 72%, #ffffff);
+}
+
+[data-theme="dark"] .ch-facts dd {
+  color: #f0e2bf;
+}
+
+/* ==========================================================================
+   نصوص البحث والتلميحات — تباين واضح في الوضعين
+   ========================================================================== */
+input::placeholder,
+textarea::placeholder {
+  color: color-mix(in srgb, var(--text) 48%, transparent);
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: color-mix(in srgb, var(--text) 58%, transparent);
+}
+
+.quran-hub-search {
+  color: color-mix(in srgb, var(--text) 78%, transparent);
+  border-color: color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+
+[data-theme="dark"] .quran-hub-search {
+  color: color-mix(in srgb, var(--text) 88%, transparent);
+  background: color-mix(in srgb, var(--card) 88%, transparent);
 }
 
 /* ---------- احترام تقليل الحركة ---------- */

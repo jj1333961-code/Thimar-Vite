@@ -1,0 +1,9101 @@
+{
+ "ok": true,
+ "builtAt": "2026-12-11T00:09:37.466Z",
+ "totals": {
+  "scopes": 435,
+  "questions": 10836,
+  "errors": 0,
+  "scopeViolations": 0,
+  "difficultyViolations": 0,
+  "answerViolations": 0,
+  "duplicateViolations": 0,
+  "insufficientScopes": 18
+ },
+ "rows": [
+  {
+   "scope": "سورة الفاتحة (1)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 42,
+   "types": {
+    "mcq": 6,
+    "mutashabihat": 6,
+    "truefalse": 6,
+    "complete": 6,
+    "error": 6,
+    "write": 6,
+    "order": 6
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة آل عمران (3)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة آل عمران (3)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة آل عمران (3)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النساء (4)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النساء (4)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النساء (4)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المائدة (5)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المائدة (5)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المائدة (5)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأنعام (6)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأنعام (6)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأنعام (6)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأعراف (7)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأعراف (7)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأعراف (7)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأنفال (8)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأنفال (8)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأنفال (8)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التوبة (9)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التوبة (9)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التوبة (9)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة يونس (10)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة يونس (10)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة يونس (10)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة هود (11)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة هود (11)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة هود (11)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة يوسف (12)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة يوسف (12)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة يوسف (12)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الرعد (13)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الرعد (13)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الرعد (13)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة إبراهيم (14)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة إبراهيم (14)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة إبراهيم (14)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحجر (15)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحجر (15)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحجر (15)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النحل (16)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النحل (16)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النحل (16)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الإسراء (17)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الإسراء (17)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الإسراء (17)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الكهف (18)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الكهف (18)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الكهف (18)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة مريم (19)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة مريم (19)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة مريم (19)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة طه (20)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة طه (20)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة طه (20)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأنبياء (21)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأنبياء (21)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأنبياء (21)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحج (22)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحج (22)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحج (22)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المؤمنون (23)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المؤمنون (23)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المؤمنون (23)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النور (24)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النور (24)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النور (24)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفرقان (25)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفرقان (25)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفرقان (25)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشعراء (26)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشعراء (26)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشعراء (26)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النمل (27)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النمل (27)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النمل (27)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القصص (28)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القصص (28)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القصص (28)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العنكبوت (29)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العنكبوت (29)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العنكبوت (29)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الروم (30)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الروم (30)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الروم (30)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة لقمان (31)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة لقمان (31)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة لقمان (31)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة السجدة (32)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة السجدة (32)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة السجدة (32)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأحزاب (33)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأحزاب (33)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأحزاب (33)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة سبأ (34)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة سبأ (34)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة سبأ (34)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة فاطر (35)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة فاطر (35)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة فاطر (35)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة يس (36)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة يس (36)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة يس (36)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الصافات (37)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الصافات (37)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الصافات (37)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة ص (38)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة ص (38)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة ص (38)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الزمر (39)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الزمر (39)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الزمر (39)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة غافر (40)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة غافر (40)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة غافر (40)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة فصلت (41)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة فصلت (41)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة فصلت (41)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشورى (42)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشورى (42)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشورى (42)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الزخرف (43)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الزخرف (43)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الزخرف (43)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الدخان (44)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الدخان (44)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الدخان (44)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الجاثية (45)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الجاثية (45)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الجاثية (45)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأحقاف (46)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأحقاف (46)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأحقاف (46)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة محمد (47)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة محمد (47)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة محمد (47)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفتح (48)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفتح (48)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفتح (48)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحجرات (49)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحجرات (49)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحجرات (49)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة ق (50)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة ق (50)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة ق (50)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الذاريات (51)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الذاريات (51)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الذاريات (51)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الطور (52)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الطور (52)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الطور (52)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النجم (53)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النجم (53)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النجم (53)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القمر (54)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القمر (54)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القمر (54)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الرحمن (55)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الرحمن (55)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الرحمن (55)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الواقعة (56)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الواقعة (56)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الواقعة (56)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحديد (57)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحديد (57)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحديد (57)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المجادلة (58)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المجادلة (58)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المجادلة (58)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحشر (59)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحشر (59)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحشر (59)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الممتحنة (60)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الممتحنة (60)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الممتحنة (60)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الصف (61)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الصف (61)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الصف (61)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الجمعة (62)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الجمعة (62)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الجمعة (62)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المنافقون (63)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المنافقون (63)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المنافقون (63)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التغابن (64)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التغابن (64)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التغابن (64)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الطلاق (65)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الطلاق (65)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الطلاق (65)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التحريم (66)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التحريم (66)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التحريم (66)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الملك (67)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الملك (67)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الملك (67)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القلم (68)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القلم (68)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القلم (68)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحاقة (69)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحاقة (69)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الحاقة (69)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المعارج (70)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المعارج (70)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المعارج (70)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة نوح (71)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة نوح (71)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة نوح (71)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الجن (72)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الجن (72)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الجن (72)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المزمل (73)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المزمل (73)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المزمل (73)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المدثر (74)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المدثر (74)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المدثر (74)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القيامة (75)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القيامة (75)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القيامة (75)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الإنسان (76)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الإنسان (76)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الإنسان (76)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المرسلات (77)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المرسلات (77)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المرسلات (77)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النبأ (78)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النبأ (78)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النبأ (78)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النازعات (79)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النازعات (79)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النازعات (79)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة عبس (80)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة عبس (80)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة عبس (80)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التكوير (81)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التكوير (81)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التكوير (81)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الانفطار (82)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الانفطار (82)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الانفطار (82)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المطففين (83)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المطففين (83)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المطففين (83)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الانشقاق (84)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الانشقاق (84)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الانشقاق (84)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البروج (85)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البروج (85)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البروج (85)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الطارق (86)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الطارق (86)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الطارق (86)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأعلى (87)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأعلى (87)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الأعلى (87)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الغاشية (88)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الغاشية (88)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الغاشية (88)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفجر (89)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفجر (89)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفجر (89)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البلد (90)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البلد (90)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البلد (90)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشمس (91)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشمس (91)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشمس (91)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الليل (92)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الليل (92)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الليل (92)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الضحى (93)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الضحى (93)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الضحى (93)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشرح (94)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشرح (94)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الشرح (94)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التين (95)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التين (95)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التين (95)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 42,
+   "types": {
+    "mcq": 6,
+    "mutashabihat": 6,
+    "truefalse": 6,
+    "complete": 6,
+    "error": 6,
+    "write": 6,
+    "order": 6
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العلق (96)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العلق (96)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العلق (96)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القدر (97)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القدر (97)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القدر (97)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 35,
+   "types": {
+    "mcq": 5,
+    "mutashabihat": 5,
+    "truefalse": 5,
+    "complete": 5,
+    "error": 5,
+    "write": 5,
+    "order": 5
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البينة (98)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البينة (98)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة البينة (98)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الزلزلة (99)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الزلزلة (99)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الزلزلة (99)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العاديات (100)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العاديات (100)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العاديات (100)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القارعة (101)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القارعة (101)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة القارعة (101)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 42,
+   "types": {
+    "mcq": 6,
+    "mutashabihat": 6,
+    "truefalse": 6,
+    "complete": 6,
+    "error": 6,
+    "write": 6,
+    "order": 6
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التكاثر (102)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التكاثر (102)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة التكاثر (102)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 42,
+   "types": {
+    "mcq": 6,
+    "mutashabihat": 6,
+    "truefalse": 6,
+    "complete": 6,
+    "error": 6,
+    "write": 6,
+    "order": 6
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العصر (103)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العصر (103)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 14,
+   "types": {
+    "mcq": 2,
+    "mutashabihat": 2,
+    "truefalse": 2,
+    "complete": 2,
+    "error": 2,
+    "write": 2,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة العصر (103)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 14,
+   "types": {
+    "mcq": 2,
+    "mutashabihat": 2,
+    "truefalse": 2,
+    "complete": 2,
+    "error": 2,
+    "write": 2,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الهمزة (104)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الهمزة (104)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الهمزة (104)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفيل (105)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفيل (105)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفيل (105)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 35,
+   "types": {
+    "mcq": 5,
+    "mutashabihat": 5,
+    "truefalse": 5,
+    "complete": 5,
+    "error": 5,
+    "write": 5,
+    "order": 5
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة قريش (106)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة قريش (106)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة قريش (106)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 21,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 3
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الماعون (107)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الماعون (107)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الماعون (107)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 35,
+   "types": {
+    "mcq": 5,
+    "mutashabihat": 5,
+    "truefalse": 5,
+    "complete": 5,
+    "error": 5,
+    "write": 5,
+    "order": 5
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الكوثر (108)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الكوثر (108)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 14,
+   "types": {
+    "mcq": 2,
+    "mutashabihat": 2,
+    "truefalse": 2,
+    "complete": 2,
+    "error": 2,
+    "write": 2,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الكوثر (108)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 14,
+   "types": {
+    "mcq": 2,
+    "mutashabihat": 2,
+    "truefalse": 2,
+    "complete": 2,
+    "error": 2,
+    "write": 2,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الكافرون (109)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الكافرون (109)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الكافرون (109)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 35,
+   "types": {
+    "mcq": 5,
+    "mutashabihat": 5,
+    "truefalse": 5,
+    "complete": 5,
+    "error": 5,
+    "write": 5,
+    "order": 5
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النصر (110)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النصر (110)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة النصر (110)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 21,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 3
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المسد (111)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المسد (111)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة المسد (111)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 35,
+   "types": {
+    "mcq": 5,
+    "mutashabihat": 5,
+    "truefalse": 5,
+    "complete": 5,
+    "error": 5,
+    "write": 5,
+    "order": 5
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الإخلاص (112)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الإخلاص (112)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الإخلاص (112)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 21,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 3
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفلق (113)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفلق (113)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الفلق (113)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 21,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 3
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الناس (114)",
+   "scopeKind": "surah",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الناس (114)",
+   "scopeKind": "surah",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "سورة الناس (114)",
+   "scopeKind": "surah",
+   "level": "expert",
+   "requested": 50,
+   "produced": 28,
+   "types": {
+    "mcq": 4,
+    "mutashabihat": 4,
+    "truefalse": 4,
+    "complete": 4,
+    "error": 4,
+    "write": 4,
+    "order": 4
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 1",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 1",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 1",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 2",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 2",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 2",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 3",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 3",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 3",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 4",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 4",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 4",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 5",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 5",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 5",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 6",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 6",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 6",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 7",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 7",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 7",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 8",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 8",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 8",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 9",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 9",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 9",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 10",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 10",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 10",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 11",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 11",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 11",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 12",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 12",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 12",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 13",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 13",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 13",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 14",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 14",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 14",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 15",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 15",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 15",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 16",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 16",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 16",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 17",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 17",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 17",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 18",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 18",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 18",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 19",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 19",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 19",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 20",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 20",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 20",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 21",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 21",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 21",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 22",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 22",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 22",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 23",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 23",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 23",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 24",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 24",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 24",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 25",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 25",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 25",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 26",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 26",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 26",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 27",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 27",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 27",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 28",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 28",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 28",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 29",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 29",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 29",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 30",
+   "scopeKind": "juz",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 30",
+   "scopeKind": "juz",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "الجزء 30",
+   "scopeKind": "juz",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "القرآن كاملًا",
+   "scopeKind": "full",
+   "level": "beginner",
+   "requested": 7,
+   "produced": 7,
+   "types": {
+    "mcq": 1,
+    "mutashabihat": 1,
+    "truefalse": 1,
+    "complete": 1,
+    "error": 1,
+    "write": 1,
+    "order": 1
+   },
+   "missingTypes": [],
+   "maxTypeGap": 0,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "القرآن كاملًا",
+   "scopeKind": "full",
+   "level": "intermediate",
+   "requested": 20,
+   "produced": 20,
+   "types": {
+    "mcq": 3,
+    "mutashabihat": 3,
+    "truefalse": 3,
+    "complete": 3,
+    "error": 3,
+    "write": 3,
+    "order": 2
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  },
+  {
+   "scope": "القرآن كاملًا",
+   "scopeKind": "full",
+   "level": "expert",
+   "requested": 50,
+   "produced": 50,
+   "types": {
+    "mcq": 8,
+    "mutashabihat": 7,
+    "truefalse": 7,
+    "complete": 7,
+    "error": 7,
+    "write": 7,
+    "order": 7
+   },
+   "missingTypes": [],
+   "maxTypeGap": 1,
+   "errors": 0,
+   "scopeOk": true
+  }
+ ],
+ "issues": [],
+ "samples": [
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "beginner",
+   "qtype": "mcq",
+   "prompt": "من أي سورة هذه الآية؟\n«بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ»",
+   "answer": "الفاتحة",
+   "reference": "سورة الفاتحة · الآية 1",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "beginner",
+   "qtype": "mutashabihat",
+   "prompt": "أي سورة وردت فيها هذه الآية؟\n«ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ»",
+   "answer": "الفاتحة",
+   "reference": "سورة الفاتحة · الآية 2",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "beginner",
+   "qtype": "truefalse",
+   "prompt": "هل هذه الآية من سورة الفاتحة؟\n«مَٰلِكِ يَوۡمِ ٱلدِّينِ»",
+   "answer": "صح",
+   "reference": "سورة الفاتحة · الآية 4",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "beginner",
+   "qtype": "complete",
+   "prompt": "أكمل الآية: «إِيَّاكَ نَعۡبُدُ …»",
+   "answer": "وَإِيَّاكَ نَسۡتَعِينُ",
+   "reference": "سورة الفاتحة · الآية 5",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "beginner",
+   "qtype": "error",
+   "prompt": "اكتشف الكلمة الخاطئة في الآية:\n«رَبِّ ٱلصِّرَٰطَ ٱلۡمُسۡتَقِيمَ»",
+   "answer": "رَبِّ",
+   "reference": "سورة الفاتحة · الآية 6",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "beginner",
+   "qtype": "write",
+   "prompt": "اكتب اسم السورة التي وردت فيها هذه الآية:\n«صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ وَلَا ٱلضَّآلِّينَ»",
+   "answer": "الفاتحة",
+   "reference": "سورة الفاتحة · الآية 7",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "beginner",
+   "qtype": "order",
+   "prompt": "رتّب الكلمات لتكوين الآية:\n«بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ»",
+   "answer": "بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ",
+   "reference": "سورة الفاتحة · الآية 1",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "intermediate",
+   "qtype": "mcq",
+   "prompt": "من أي سورة هذه الآية؟\n«صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ وَلَا ٱلضَّآلِّينَ»",
+   "answer": "الفاتحة",
+   "reference": "سورة الفاتحة · الآية 7",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "intermediate",
+   "qtype": "mutashabihat",
+   "prompt": "أي سورة وردت فيها هذه الآية؟\n«بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ»",
+   "answer": "الفاتحة",
+   "reference": "سورة الفاتحة · الآية 1",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "intermediate",
+   "qtype": "truefalse",
+   "prompt": "هل هذه الآية من سورة الفاتحة؟\n«ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ»",
+   "answer": "صح",
+   "reference": "سورة الفاتحة · الآية 2",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "intermediate",
+   "qtype": "complete",
+   "prompt": "أكمل الآية: «مَٰلِكِ …»",
+   "answer": "يَوۡمِ ٱلدِّينِ",
+   "reference": "سورة الفاتحة · الآية 4",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "intermediate",
+   "qtype": "error",
+   "prompt": "اكتشف الكلمة الخاطئة في الآية:\n«مَٰلِكِ نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ»",
+   "answer": "مَٰلِكِ",
+   "reference": "سورة الفاتحة · الآية 5",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "intermediate",
+   "qtype": "write",
+   "prompt": "اكتب اسم السورة التي وردت فيها هذه الآية:\n«ٱهۡدِنَا ٱلصِّرَٰطَ ٱلۡمُسۡتَقِيمَ»",
+   "answer": "الفاتحة",
+   "reference": "سورة الفاتحة · الآية 6",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "intermediate",
+   "qtype": "order",
+   "prompt": "رتّب الكلمات لتكوين الآية:\n«صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ»",
+   "answer": "صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ",
+   "reference": "سورة الفاتحة · الآية 7",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "expert",
+   "qtype": "mcq",
+   "prompt": "من أي سورة هذه الآية؟\n«صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ وَلَا ٱلضَّآلِّينَ»",
+   "answer": "الفاتحة",
+   "reference": "سورة الفاتحة · الآية 7",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "expert",
+   "qtype": "mutashabihat",
+   "prompt": "أي سورة وردت فيها هذه الآية؟\n«بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ»",
+   "answer": "الفاتحة",
+   "reference": "سورة الفاتحة · الآية 1",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "expert",
+   "qtype": "truefalse",
+   "prompt": "هل هذه الآية من سورة الفاتحة؟\n«ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ»",
+   "answer": "صح",
+   "reference": "سورة الفاتحة · الآية 2",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "expert",
+   "qtype": "complete",
+   "prompt": "أكمل الآية: «مَٰلِكِ …»",
+   "answer": "يَوۡمِ ٱلدِّينِ",
+   "reference": "سورة الفاتحة · الآية 4",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "expert",
+   "qtype": "error",
+   "prompt": "اكتشف الكلمة الخاطئة في الآية:\n«ٱهۡدِنَا نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ»",
+   "answer": "ٱهۡدِنَا",
+   "reference": "سورة الفاتحة · الآية 5",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "expert",
+   "qtype": "write",
+   "prompt": "اكتب اسم السورة التي وردت فيها هذه الآية:\n«ٱهۡدِنَا ٱلصِّرَٰطَ ٱلۡمُسۡتَقِيمَ»",
+   "answer": "الفاتحة",
+   "reference": "سورة الفاتحة · الآية 6",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة الفاتحة (1)",
+   "level": "expert",
+   "qtype": "order",
+   "prompt": "رتّب الكلمات لتكوين الآية:\n«صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ وَلَا»",
+   "answer": "صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ وَلَا",
+   "reference": "سورة الفاتحة · الآية 7",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "beginner",
+   "qtype": "mcq",
+   "prompt": "من أي سورة هذه الآية؟\n«ذَٰلِكَ ٱلۡكِتَٰبُ لَا رَيۡبَۛ فِيهِۛ هُدࣰى لِّلۡمُتَّقِينَ»",
+   "answer": "البقرة",
+   "reference": "سورة البقرة · الآية 2",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "beginner",
+   "qtype": "mutashabihat",
+   "prompt": "أي سورة وردت فيها هذه الآية؟\n«أَلَآ إِنَّهُمۡ هُمُ ٱلۡمُفۡسِدُونَ وَلَٰكِن لَّا يَشۡعُرُونَ»",
+   "answer": "البقرة",
+   "reference": "سورة البقرة · الآية 12",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "beginner",
+   "qtype": "truefalse",
+   "prompt": "هل هذه الآية من سورة البقرة؟\n«ٱللَّهُ يَسۡتَهۡزِئُ بِهِمۡ وَيَمُدُّهُمۡ فِي طُغۡيَٰنِهِمۡ يَعۡمَهُونَ»",
+   "answer": "صح",
+   "reference": "سورة البقرة · الآية 15",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "beginner",
+   "qtype": "complete",
+   "prompt": "أكمل الآية: «صُمُّۢ بُكۡمٌ عُمۡيࣱ …»",
+   "answer": "فَهُمۡ لَا يَرۡجِعُونَ",
+   "reference": "سورة البقرة · الآية 18",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "beginner",
+   "qtype": "error",
+   "prompt": "اكتشف الكلمة الخاطئة في الآية:\n«بَقَرَةࣰۖ ٱلصَّلَوٰةَ وَءَاتُواْ ٱلزَّكَوٰةَ وَٱرۡكَعُواْ مَعَ ٱلرَّٰكِعِينَ»",
+   "answer": "بَقَرَةࣰۖ",
+   "reference": "سورة البقرة · الآية 43",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "beginner",
+   "qtype": "write",
+   "prompt": "اكتب اسم السورة التي وردت فيها هذه الآية:\n«وَإِذۡ ءَاتَيۡنَا مُوسَى ٱلۡكِتَٰبَ وَٱلۡفُرۡقَانَ لَعَلَّكُمۡ تَهۡتَدُونَ»",
+   "answer": "البقرة",
+   "reference": "سورة البقرة · الآية 53",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "beginner",
+   "qtype": "order",
+   "prompt": "رتّب الكلمات لتكوين الآية:\n«ثُمَّ بَعَثۡنَٰكُم مِّنۢ بَعۡدِ مَوۡتِكُمۡ»",
+   "answer": "ثُمَّ بَعَثۡنَٰكُم مِّنۢ بَعۡدِ مَوۡتِكُمۡ",
+   "reference": "سورة البقرة · الآية 56",
+   "difficulty": 1
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "intermediate",
+   "qtype": "mcq",
+   "prompt": "من أي سورة هذه الآية؟\n«ٱلَّذِينَ يُؤۡمِنُونَ بِٱلۡغَيۡبِ وَيُقِيمُونَ ٱلصَّلَوٰةَ وَمِمَّا رَزَقۡنَٰهُمۡ يُنفِقُونَ»",
+   "answer": "البقرة",
+   "reference": "سورة البقرة · الآية 3",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "intermediate",
+   "qtype": "mutashabihat",
+   "prompt": "أي سورة وردت فيها هذه الآية؟\n«وَٱلَّذِينَ يُؤۡمِنُونَ بِمَآ أُنزِلَ إِلَيۡكَ وَمَآ أُنزِلَ مِن قَبۡلِكَ وَبِٱلۡأٓخِرَةِ هُمۡ يُوقِنُونَ»",
+   "answer": "البقرة",
+   "reference": "سورة البقرة · الآية 4",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "intermediate",
+   "qtype": "truefalse",
+   "prompt": "هل هذه الآية من سورة البقرة؟\n«أُوْلَٰٓئِكَ عَلَىٰ هُدࣰى مِّن رَّبِّهِمۡۖ وَأُوْلَٰٓئِكَ هُمُ ٱلۡمُفۡلِحُونَ»",
+   "answer": "صح",
+   "reference": "سورة البقرة · الآية 5",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "intermediate",
+   "qtype": "complete",
+   "prompt": "أكمل الآية: «إِنَّ ٱلَّذِينَ كَفَرُواْ سَوَآءٌ عَلَيۡهِمۡ …»",
+   "answer": "ءَأَنذَرۡتَهُمۡ أَمۡ لَمۡ تُنذِرۡهُمۡ لَا يُؤۡمِنُونَ",
+   "reference": "سورة البقرة · الآية 6",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "intermediate",
+   "qtype": "error",
+   "prompt": "اكتشف الكلمة الخاطئة في الآية:\n«أَنتُمۡ ٱللَّهُ عَلَىٰ قُلُوبِهِمۡ وَعَلَىٰ سَمۡعِهِمۡۖ وَعَلَىٰٓ أَبۡصَٰرِهِمۡ غِشَٰوَةࣱۖ وَلَهُمۡ عَذَابٌ عَظِيمࣱ»",
+   "answer": "أَنتُمۡ",
+   "reference": "سورة البقرة · الآية 7",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "intermediate",
+   "qtype": "write",
+   "prompt": "اكتب اسم السورة التي وردت فيها هذه الآية:\n«وَمِنَ ٱلنَّاسِ مَن يَقُولُ ءَامَنَّا بِٱللَّهِ وَبِٱلۡيَوۡمِ ٱلۡأٓخِرِ وَمَا هُم بِمُؤۡمِنِينَ»",
+   "answer": "البقرة",
+   "reference": "سورة البقرة · الآية 8",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "intermediate",
+   "qtype": "order",
+   "prompt": "رتّب الكلمات لتكوين الآية:\n«يُخَٰدِعُونَ ٱللَّهَ وَٱلَّذِينَ ءَامَنُواْ وَمَا يَخۡدَعُونَ إِلَّآ»",
+   "answer": "يُخَٰدِعُونَ ٱللَّهَ وَٱلَّذِينَ ءَامَنُواْ وَمَا يَخۡدَعُونَ إِلَّآ",
+   "reference": "سورة البقرة · الآية 9",
+   "difficulty": 2
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "expert",
+   "qtype": "mcq",
+   "prompt": "من أي سورة هذه الآية؟\n«وَإِذَا قِيلَ لَهُمۡ ءَامِنُواْ كَمَآ ءَامَنَ ٱلنَّاسُ قَالُوٓاْ أَنُؤۡمِنُ كَمَآ ءَامَنَ ٱلسُّفَهَآءُۗ أَلَآ إِنَّهُمۡ هُمُ ٱلسُّفَهَآءُ وَلَٰكِن لَّا يَعۡلَمُونَ»",
+   "answer": "البقرة",
+   "reference": "سورة البقرة · الآية 13",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "expert",
+   "qtype": "mutashabihat",
+   "prompt": "أي سورة وردت فيها هذه الآية؟\n«وَإِذَا لَقُواْ ٱلَّذِينَ ءَامَنُواْ قَالُوٓاْ ءَامَنَّا وَإِذَا خَلَوۡاْ إِلَىٰ شَيَٰطِينِهِمۡ قَالُوٓاْ إِنَّا مَعَكُمۡ إِنَّمَا نَحۡنُ مُسۡتَهۡزِءُونَ»",
+   "answer": "البقرة",
+   "reference": "سورة البقرة · الآية 14",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "expert",
+   "qtype": "truefalse",
+   "prompt": "هل هذه الآية من سورة البقرة؟\n«مَثَلُهُمۡ كَمَثَلِ ٱلَّذِي ٱسۡتَوۡقَدَ نَارࣰا فَلَمَّآ أَضَآءَتۡ مَا حَوۡلَهُۥ ذَهَبَ ٱللَّهُ بِنُورِهِمۡ وَتَرَكَهُمۡ فِي ظُلُمَٰتࣲ لَّا يُبۡصِرُونَ»",
+   "answer": "صح",
+   "reference": "سورة البقرة · الآية 17",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "expert",
+   "qtype": "complete",
+   "prompt": "أكمل الآية: «أَوۡ كَصَيِّبࣲ مِّنَ ٱلسَّمَآءِ فِيهِ ظُلُمَٰتࣱ وَرَعۡدࣱ وَبَرۡقࣱ يَجۡعَلُونَ …»",
+   "answer": "أَصَٰبِعَهُمۡ فِيٓ ءَاذَانِهِم مِّنَ ٱلصَّوَٰعِقِ حَذَرَ ٱلۡمَوۡتِۚ وَٱللَّهُ مُحِيطُۢ بِٱلۡكَٰفِرِينَ",
+   "reference": "سورة البقرة · الآية 19",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "expert",
+   "qtype": "error",
+   "prompt": "اكتشف الكلمة الخاطئة في الآية:\n«سُئِلَ ٱلۡبَرۡقُ يَخۡطَفُ أَبۡصَٰرَهُمۡۖ كُلَّمَآ أَضَآءَ لَهُم مَّشَوۡاْ فِيهِ وَإِذَآ أَظۡلَمَ عَلَيۡهِمۡ قَامُواْۚ وَلَوۡ شَآءَ ٱللَّهُ لَذَهَبَ بِسَمۡعِهِمۡ وَأَبۡصَٰرِهِمۡۚ إِنَّ ٱللَّهَ عَلَىٰ كُلِّ شَيۡءࣲ قَدِيرࣱ»",
+   "answer": "سُئِلَ",
+   "reference": "سورة البقرة · الآية 20",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "expert",
+   "qtype": "write",
+   "prompt": "اكتب اسم السورة التي وردت فيها هذه الآية:\n«ٱلَّذِي جَعَلَ لَكُمُ ٱلۡأَرۡضَ فِرَٰشࣰا وَٱلسَّمَآءَ بِنَآءࣰ وَأَنزَلَ مِنَ ٱلسَّمَآءِ مَآءࣰ فَأَخۡرَجَ بِهِۦ مِنَ ٱلثَّمَرَٰتِ رِزۡقࣰا لَّكُمۡۖ فَلَا تَجۡعَلُواْ لِلَّهِ أَندَادࣰا وَأَنتُمۡ تَعۡلَمُونَ»",
+   "answer": "البقرة",
+   "reference": "سورة البقرة · الآية 22",
+   "difficulty": 3
+  },
+  {
+   "scope": "سورة البقرة (2)",
+   "level": "expert",
+   "qtype": "order",
+   "prompt": "رتّب الكلمات لتكوين الآية:\n«وَإِن كُنتُمۡ فِي رَيۡبࣲ مِّمَّا نَزَّلۡنَا عَلَىٰ عَبۡدِنَا»",
+   "answer": "وَإِن كُنتُمۡ فِي رَيۡبࣲ مِّمَّا نَزَّلۡنَا عَلَىٰ عَبۡدِنَا",
+   "reference": "سورة البقرة · الآية 23",
+   "difficulty": 3
+  }
+ ],
+ "determinism": {
+  "sameSeedEqual": true,
+  "differentSeedDiffers": true
+ }
+}

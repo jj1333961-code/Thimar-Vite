@@ -1,0 +1,66 @@
+{
+  "checkedAt": "2026-12-11T02:34:53.522Z",
+  "files": 114,
+  "surahs": 114,
+  "total": 100000,
+  "target": 100000,
+  "levelTotals": {
+    "1": 33174,
+    "2": 33336,
+    "3": 33490
+  },
+  "typeTotals": {
+    "complete": 27740,
+    "truefalse": 31211,
+    "mcq": 4006,
+    "surahname": 7936,
+    "mutashabihat": 7917,
+    "order": 13368,
+    "write": 7822
+  },
+  "typeLevel": {
+    "complete": {
+      "1": 9962,
+      "2": 9205,
+      "3": 8573
+    },
+    "truefalse": {
+      "1": 8493,
+      "2": 10503,
+      "3": 12215
+    },
+    "mcq": {
+      "1": 1436,
+      "2": 1332,
+      "3": 1238
+    },
+    "surahname": {
+      "1": 2841,
+      "2": 2634,
+      "3": 2461
+    },
+    "mutashabihat": {
+      "1": 2832,
+      "2": 2628,
+      "3": 2457
+    },
+    "order": {
+      "1": 4802,
+      "2": 4436,
+      "3": 4130
+    },
+    "write": {
+      "1": 2808,
+      "2": 2598,
+      "3": 2416
+    }
+  },
+  "choiceWithoutOptions": 0,
+  "issues": 0,
+  "issueSamples": [],
+  "missingLevels": [],
+  "missingTypes": [],
+  "missingTypesCount": 0,
+  "minSurah": 75,
+  "maxSurah": 2000
+}

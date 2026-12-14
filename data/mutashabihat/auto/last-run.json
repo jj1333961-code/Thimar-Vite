@@ -1,0 +1,64 @@
+{
+  "run_id": "2026-12-14T09-37-03-808Z",
+  "at": "2026-12-14T09:37:09.368Z",
+  "ok": true,
+  "ms": 5560,
+  "index_hash": "d38e32aedc5f82cbc612485a7f76c6de827f3cfc2dbcaf3417565c67c511dc21",
+  "records": 4144,
+  "groups": 3927,
+  "pairs": 217,
+  "patterns": {
+    "identical": 18,
+    "shared_phrase": 3909,
+    "deletion": 73,
+    "reorder": 11,
+    "addition": 80,
+    "substitution": 53
+  },
+  "questions": 3600,
+  "kinds": {
+    "guard": 514,
+    "order": 514,
+    "word": 514,
+    "cross": 514,
+    "diff": 515,
+    "complete": 515,
+    "position": 514
+  },
+  "surahs": 102,
+  "thematic": 3593,
+  "published_items": 3600,
+  "published_sha256": "11d73c26f4aefa3b1c115cf2f99df43dd8ad69602be2b75e045ecf16c35e971c",
+  "previous_sha256": "3c59b8da5f9c24f1fd9fb9cd84bcf6f522a241ec4b86ba2d83df34368c9bbb15",
+  "stages": [
+    {
+      "script": "verify-text.mjs",
+      "ms": 122
+    },
+    {
+      "script": "detect.mjs",
+      "ms": 724
+    },
+    {
+      "script": "thematic.mjs",
+      "ms": 324
+    },
+    {
+      "script": "build-questions.mjs",
+      "ms": 3030
+    },
+    {
+      "script": "verify-auto.mjs",
+      "ms": 576
+    },
+    {
+      "script": "publish.mjs",
+      "ms": 199
+    },
+    {
+      "script": "verify-auto.mjs",
+      "ms": 585
+    }
+  ],
+  "content_hash": "8e177d88569a0d59dedf"
+}

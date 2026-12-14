@@ -19,11 +19,16 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const STUDENT_EMAIL_DOMAIN = "students.thimar.app";
 const ALLOWED_ORIGINS = new Set([
   "https://thimar.freebuff.page",
+  "https://thimar.eu.org",
+  "https://thimar-0xk.pages.dev",
   "http://localhost:3000",
   "http://localhost:5173",
   "capacitor://localhost",
   "https://localhost",
 ]);
+
+const isAllowedOrigin = (origin: string) =>
+  ALLOWED_ORIGINS.has(origin) || /^https:\/\/([a-z0-9-]+\.)*thimar-0xk\.pages\.dev$/.test(origin);
 
 const corsHeaders = (origin: string) => {
   const headers: Record<string, string> = {
@@ -33,7 +38,7 @@ const corsHeaders = (origin: string) => {
     "Access-Control-Allow-Methods": "POST,OPTIONS",
     Vary: "Origin",
   };
-  if (ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  if (isAllowedOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 };
 

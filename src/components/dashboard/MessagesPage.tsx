@@ -26,7 +26,8 @@ import {
 import { uploadChatMedia, pullCloud } from "../../lib/cloud";
 import { useMediaSrc } from "../../lib/mediaRef";
 import { setActiveConversation } from "../../lib/nativePush";
-import { aiChat, buildCompanionMessages, offlineCompanionReply } from "../../lib/ai";
+import { aiChat, buildCompanionMessages, offlineCompanionReply, parseReminderRequest } from "../../lib/ai";
+import { showSystemNotification } from "../../lib/notify";
 import { loadChatPeers, openPeerChat, type ChatPeer } from "../../lib/chatPeers";
 import { Icon, EmptyState } from "./ui";
 
@@ -114,16 +115,30 @@ export default function MessagesPage({
     setAiTurns((prev) => [...prev, { role: "user", content: question, at: Date.now() }]);
     setAiInput("");
     setAiBusy(true);
+    /* تذكير يطلبه المستخدم: يُجدول فورًا، ويصل حتى لو غادر الدردشة. */
+    const reminder = parseReminderRequest(question);
+    if (reminder) {
+      const fire = () =>
+        void showSystemNotification("رفيق ثمار", `تذكيرك: ${question.slice(0, 120)}`, { tag: "thimar-reminder" });
+      window.setTimeout(fire, reminder.ms);
+      /* تذكير متكرر: يستمر كل المدة التي طلبها المستخدم. */
+      if (reminder.daily) window.setInterval(fire, reminder.ms);
+    }
     try {
-      const fallback = offlineCompanionReply(question, account.type);
-      /* رد سريع: إن تأخر الخادم نعرض ردًا محليًا مفيدًا بدل أن ينتظر المستخدم. */
-      const answer = await Promise.race([
-        aiChat(buildCompanionMessages(account, history, question), {
-          temperature: 0.55,
-          maxTokens: 320,
-        }),
-        new Promise<string>((resolve) => window.setTimeout(() => resolve(fallback), 6000)),
-      ]).catch(() => fallback);
+      /* ننتظر رد النموذج الحقيقي؛ لا نستبدله برد جاهز عند أول ثانية تأخير. */
+      let answer: string;
+      try {
+        answer = await aiChat(buildCompanionMessages(account, history, question), {
+          temperature: 0.7,
+          maxTokens: 420,
+        });
+      } catch (error) {
+        /* انقطاع الشبكة وحده: رد محلي بدل شاشة صامتة. */
+        const offline = error instanceof Error && "code" in error && (error as { code?: string }).code === "AI_NETWORK";
+        answer = offline
+          ? offlineCompanionReply(question, account.type)
+          : "معلش، مش قادر أوصل للخدمة دلوقتي. جرّب تبعت الرسالة تاني بعد لحظة.";
+      }
       /* نحفظ الرد مباشرة حتى لو غادر المستخدم صفحة الدردشة قبل وصوله. */
       const next = [...aiTurnsRef.current, { role: "assistant" as const, content: answer, at: Date.now() }];
       aiTurnsRef.current = next;
@@ -194,6 +209,17 @@ export default function MessagesPage({
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
   }, [selectedId, conversations]);
+
+  /* كل رسالة جديدة أو رد قادم: ننزل إلى آخر المحادثة تلقائيًا بلا سحب يدوي. */
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    list.scrollTop = list.scrollHeight;
+    const frame = window.requestAnimationFrame(() => {
+      list.scrollTop = list.scrollHeight;
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [aiTurns, aiBusy, aiOpen, selectedId, conversations]);
 
   const selected = conversations.find((conversation) => conversation.id === selectedId) ?? null;
   const accounts = loadAccounts();
@@ -401,10 +427,10 @@ export default function MessagesPage({
               className={`conversation-item pinned ${aiOpen ? "active" : ""}`}
               onClick={() => { setAiOpen(true); setSelectedId(null); }}
             >
-              <div className="conversation-avatar ai">🤖</div>
+              <div className="conversation-avatar ai">ر</div>
               <div className="conversation-meta">
-                <strong>مساعد ثمار الذكي</strong>
-                <span>اسأل عن أي شيء: الحفظ، الخطط، الأذكار، التطبيق…</span>
+                <strong>رفيق ثمار</strong>
+                <span>محادثة خاصة معك</span>
               </div>
             </button>
           </div>
@@ -513,8 +539,8 @@ export default function MessagesPage({
             <>
               <header className="thread-head">
                 <div>
-                  <strong>مساعد ثمار الذكي</strong>
-                  <span>أجيبك في أقل من لحظة ⚡ وأساعدك في الحفظ والتطبيق</span>
+                  <strong>رفيق ثمار</strong>
+                  <span>محادثة خاصة معك</span>
                 </div>
                 <div className="thread-actions">
                   <button type="button" className="icon-button chat-back" onClick={() => setAiOpen(false)} aria-label="إغلاق المحادثة">
@@ -523,7 +549,7 @@ export default function MessagesPage({
                   <button
                     type="button"
                     className="icon-button"
-                    onClick={() => { if (confirm("مسح محادثة المساعد؟")) setAiTurns([]); }}
+                    onClick={() => { if (confirm("مسح المحادثة؟")) setAiTurns([]); }}
                     aria-label="مسح المحادثة"
                   >
                     <Icon name="trash" size={18} />
@@ -533,8 +559,7 @@ export default function MessagesPage({
               <div className="thread-messages" ref={listRef}>
                 {aiTurns.length === 0 ? (
                   <div className="ai-chat-intro">
-                    <p>السلام عليكم ورحمة الله وبركاته {account.fullName} … هل ستتركني دون رد السلام 😊</p>
-                    <p>أنا رفيقك في ثمار 🤖✨ اسألني عن خطة حفظ، معنى آية، واجب، مصحف، أو أي ميزة في التطبيق — أنفّذ وأجيب بسرعة، وحتى لو خرجت من الدردشة سأكون قد كتبت ردّي هنا.</p>
+                    <p>أهلًا، أنا رفيق ثمار. اسألني في أي حاجة، وأنا معاك.</p>
                   </div>
                 ) : null}
                 {aiTurns.map((turn, index) => (
@@ -558,7 +583,7 @@ export default function MessagesPage({
                       void askAi();
                     }
                   }}
-                  placeholder="اكتب سؤالك للمساعد الذكي…"
+                  placeholder="اكتب رسالتك…"
                 />
                 <button type="button" className="send-button" onClick={() => void askAi()} aria-label="إرسال" disabled={aiBusy}>
                   <Icon name="send" size={18} />

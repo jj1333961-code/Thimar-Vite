@@ -6,6 +6,8 @@
  * لا توليد ديني لحظيًا. الخادم هو من يصحّح ويحتسب النقاط في المباريات الأونلاين.
  */
 import { loadHafsSurah } from "./mushafText";
+import { rpcArgs, getApiSession } from "./api";
+import { loadArenaGuest } from "./arenaGuest";
 import { surahs } from "../data/surahs";
 import { tuhfaSections } from "../data/tuhfa";
 import { ISLAMIC_BANK } from "./challenges";
@@ -49,10 +51,11 @@ export type ArenaQuestionType =
 export const ARENA_QUESTION_TYPES: ArenaQuestionType[] = [
   "mcq",
   "complete",
+  "truefalse",
+  "error",
   "mutashabihat",
   "order",
-  "tafsir",
-  "error",
+  "write",
 ];
 
 export type ArenaLevelSpec = {
@@ -69,16 +72,16 @@ export type ArenaLevelSpec = {
 };
 
 export const ARENA_LEVELS: ArenaLevelSpec[] = [
-  { id: "l1", level: 1, title: "مبتدئ", hint: "تعرف واضح على السور والآيات القصيرة", types: ["mcq", "complete"], timer: 30, choices: 3, ai: 1 },
-  { id: "l2", level: 2, title: "أساسي", hint: "آيات قصيرة مألوفة وإكمال يسير", types: ["mcq", "complete", "order"], timer: 30, choices: 3, ai: 2 },
-  { id: "l3", level: 3, title: "سهل", hint: "إكمال آيات مألوفة وترتيب كلماتها", types: ["mcq", "complete", "order"], timer: 30, choices: 4, ai: 3 },
-  { id: "l4", level: 4, title: "متوسط", hint: "تمييز مراجع الآيات ومتشابهاتها الأولى", types: ["mcq", "complete", "order", "mutashabihat"], timer: 20, choices: 4, ai: 4 },
-  { id: "l5", level: 5, title: "متوسط+", hint: "إكمال وترتيب أدق مع متشابهات", types: ["mcq", "complete", "order", "mutashabihat", "tafsir"], timer: 20, choices: 4, ai: 5 },
-  { id: "l6", level: 6, title: "متقدم", hint: "متشابهات بفروق دقيقة واكتشاف الكلمة الدخيلة", types: ["mcq", "complete", "mutashabihat", "tafsir", "error"], timer: 20, choices: 4, ai: 6 },
-  { id: "l7", level: 7, title: "متقدم+", hint: "علاقات الآيات ومفردات القرآن ومعانيه", types: ["mcq", "complete", "mutashabihat", "tafsir", "error", "order"], timer: 20, choices: 5, ai: 7 },
-  { id: "l8", level: 8, title: "خبير", hint: "متشابهات مركّبة وترتيب دقيق", types: ["mcq", "complete", "mutashabihat", "tafsir", "error", "order"], timer: 15, choices: 5, ai: 8 },
-  { id: "l9", level: 9, title: "محترف", hint: "تفاصيل قرآنية دقيقة وتمييز عالٍ", types: ["mcq", "complete", "mutashabihat", "tafsir", "error", "order"], timer: 15, choices: 5, ai: 9 },
-  { id: "l10", level: 10, title: "نخبة", hint: "أعلى درجات الدقة في المتشابهات والمعاني", types: ["mcq", "complete", "mutashabihat", "tafsir", "error", "order"], timer: 15, choices: 6, ai: 10 },
+  { id: "l1", level: 1, title: "مبتدئ", hint: "تعرف واضح على السور والآيات القصيرة", types: ["mcq", "complete", "truefalse"], timer: 30, choices: 3, ai: 1 },
+  { id: "l2", level: 2, title: "أساسي", hint: "آيات قصيرة مألوفة وإكمال يسير", types: ["mcq", "complete", "order", "truefalse"], timer: 30, choices: 3, ai: 2 },
+  { id: "l3", level: 3, title: "سهل", hint: "إكمال آيات مألوفة وترتيب كلماتها", types: ["mcq", "complete", "order", "truefalse"], timer: 30, choices: 4, ai: 3 },
+  { id: "l4", level: 4, title: "متوسط", hint: "تمييز مراجع الآيات ومتشابهاتها الأولى", types: ["mcq", "complete", "order", "mutashabihat", "truefalse"], timer: 20, choices: 4, ai: 4 },
+  { id: "l5", level: 5, title: "متوسط+", hint: "إكمال وترتيب أدق مع متشابهات", types: ["mcq", "complete", "order", "mutashabihat", "truefalse"], timer: 20, choices: 4, ai: 5 },
+  { id: "l6", level: 6, title: "متقدم", hint: "متشابهات بفروق دقيقة واكتشاف الكلمة الدخيلة", types: ["mcq", "complete", "mutashabihat", "error", "truefalse"], timer: 20, choices: 4, ai: 6 },
+  { id: "l7", level: 7, title: "متقدم+", hint: "علاقات الآيات ومفردات القرآن ومعانيه", types: ["mcq", "complete", "mutashabihat", "error", "order", "truefalse", "write"], timer: 20, choices: 5, ai: 7 },
+  { id: "l8", level: 8, title: "خبير", hint: "متشابهات مركّبة وترتيب دقيق", types: ["mcq", "complete", "mutashabihat", "error", "order", "truefalse", "write"], timer: 15, choices: 5, ai: 8 },
+  { id: "l9", level: 9, title: "محترف", hint: "تفاصيل قرآنية دقيقة وتمييز عالٍ", types: ["mcq", "complete", "mutashabihat", "error", "order", "truefalse", "write"], timer: 15, choices: 5, ai: 9 },
+  { id: "l10", level: 10, title: "نخبة", hint: "أعلى درجات الدقة في المتشابهات والمعاني", types: ["mcq", "complete", "mutashabihat", "error", "order", "truefalse", "write"], timer: 15, choices: 6, ai: 10 },
 ];
 
 const LEGACY_LEVEL: Record<string, number> = { beginner: 1, easy: 3, intermediate: 5, advanced: 7, expert: 10 };
@@ -462,6 +465,76 @@ function surahsInScope(scope: QuranScope | undefined): number[] | null {
   return null;
 }
 
+/* حدود الآيات الدقيقة للنطاق: النطاق المحدد لا يعرض آية من خارجه. */
+type AyahWindow = { surah: number; ayah: number; toSurah: number; toAyah: number };
+
+const ayahCountOf = (surah: number) => surahAyahCounts[surah - 1] ?? 0;
+const ayahKey = (surah: number, ayah: number) => surah * 1000 + ayah;
+
+/** نهاية الجزء = الآية التي قبل بداية الجزء التالي. */
+function juzWindows(juzs: number[]): AyahWindow[] {
+  const out: AyahWindow[] = [];
+  for (const juz of juzs) {
+    const start = juzStarts.find((item) => item.juz === juz);
+    if (!start) continue;
+    const next = juzStarts.find((item) => item.juz === juz + 1);
+    let toSurah = 114;
+    let toAyah = ayahCountOf(114);
+    if (next) {
+      if (next.ayah > 1) {
+        toSurah = next.surah;
+        toAyah = next.ayah - 1;
+      } else {
+        toSurah = Math.max(1, next.surah - 1);
+        toAyah = ayahCountOf(toSurah);
+      }
+    }
+    out.push({ surah: start.surah, ayah: start.ayah, toSurah, toAyah });
+  }
+  return out;
+}
+
+function scopeAyahWindows(scope: QuranScope | undefined): AyahWindow[] | null {
+  if (!scope || scope.kind === "all" || scope.kind === "surah") return null;
+  if (scope.kind === "juz") {
+    const windows = juzWindows(scope.juzs);
+    return windows.length ? windows : null;
+  }
+  const from = {
+    surah: Math.max(1, Math.min(114, Number(scope.fromSurah) || 1)),
+    ayah: Math.max(1, Number(scope.fromAyah) || 1),
+  };
+  const to = {
+    surah: Math.max(1, Math.min(114, Number(scope.toSurah) || 114)),
+    ayah: Math.max(1, Number(scope.toAyah) || 1),
+  };
+  if (ayahKey(to.surah, to.ayah) < ayahKey(from.surah, from.ayah)) {
+    return [{ surah: to.surah, ayah: to.ayah, toSurah: from.surah, toAyah: from.ayah }];
+  }
+  return [{ surah: from.surah, ayah: from.ayah, toSurah: to.surah, toAyah: to.ayah }];
+}
+
+function inAyahWindows(surah: number, ayah: number, windows: AyahWindow[] | null): boolean {
+  if (!windows) return true;
+  const value = ayahKey(surah, ayah);
+  return windows.some(
+    (window) => value >= ayahKey(window.surah, window.ayah) && value <= ayahKey(window.toSurah, window.toAyah),
+  );
+}
+
+/** خيارات أسماء السور: من داخل النطاق فقط عندما يكون النطاق محددًا. */
+function surahOptions(name: string, number: number, namesPool: number[] | null, limit = 3): string[] {
+  if (!namesPool || !namesPool.length) return similarSurahNames(name, number, limit);
+  const near = namesPool
+    .filter((n) => n !== number)
+    .map((n) => ({ n, name: surahName(n) }))
+    .sort((a, b) => Math.abs(a.n - number) - Math.abs(b.n - number))
+    .slice(0, limit)
+    .map((row) => row.name)
+    .filter(Boolean);
+  return near.length ? unique(near) : similarSurahNames(name, number, limit);
+}
+
 /** أرقام متشابهة قريبة من الإجابة الصحيحة لجعل الخيارات صعبة. */
 function numberChoices(value: number, limit = 3): string[] {
   const near = unique([
@@ -497,7 +570,7 @@ function similarSurahNames(name: string, number: number, limit = 3): string[] {
   return shuffle(pool).slice(0, limit);
 }
 
-async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
+async function quranSeeds(allowedSurahs?: number[] | null, windows?: AyahWindow[] | null): Promise<Seed[]> {
   const seeds: Seed[] = [];
   const pool = allowedSurahs && allowedSurahs.length
     ? allowedSurahs.filter((n) => n >= 1 && n <= 114)
@@ -514,15 +587,25 @@ async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
     }),
   );
   const valid = loaded.filter((item): item is NonNullable<typeof item> => Boolean(item) && item!.ayahs.length > 0);
+  /* الآيات داخل النطاق المختار فقط، مع الاحتفاظ بعدد آيات السورة الكامل. */
+  const fullCounts = new Map(valid.map((item) => [item.number, item.ayahs.length] as const));
+  const scoped = valid
+    .map((item) => ({
+      ...item,
+      ayahs: item.ayahs.filter((row) => inAyahWindows(row.surah, row.ayah, windows ?? null)),
+    }))
+    .filter((item) => item.ayahs.length > 0);
+  if (!scoped.length) return [];
+  const namesPool = allowedSurahs && allowedSurahs.length ? scoped.map((item) => item.number) : null;
   /* مصرف كلمات ثابت لخيارات «الكلمة الناقصة» — يُبنى مرة واحدة لكل بناء. */
   const wordPool = unique(
-    valid
+    scoped
       .slice(0, 12)
       .flatMap((item) => item.ayahs)
       .flatMap((item) => item.text.split(/\s+/).filter((word) => word.length >= 3)),
   ).slice(0, 400);
-  for (const surah of valid) {
-    const count = surah.ayahs.length;
+  for (const surah of scoped) {
+    const count = fullCounts.get(surah.number) ?? surah.ayahs.length;
     const difficultyOf = (text: string): 1 | 2 | 3 | 4 | 5 => {
       const words = text.split(/\s+/).filter(Boolean).length;
       if (words <= 5) return 1;
@@ -543,7 +626,7 @@ async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
         difficulty,
         type: "mcq",
         prompt: `من أي سورة هذه الآية؟\n«${ayah.text}»`,
-        options: shuffle(unique([name, ...similarSurahNames(name, surah.number)])),
+        options: shuffle(unique([name, ...surahOptions(name, surah.number, namesPool)])),
         answer: name,
         explanation: `هي من ${name}: ${reference}.`,
         reference,
@@ -796,21 +879,29 @@ async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
     { category: "quran", difficulty: 5, type: "mcq", prompt: "أي سورة contains «إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ»؟", options: ["القدر", "الدخان", "البقرة", "الإسراء"], answer: "القدر", explanation: "القدر ١.", reference: "القرآن: القدر ١." },
   ];
   /* تبقى فقط أسئلة مبنية على نص آية من المصحف، أو أسئلة أرقام تُحجب في المباراة العامة. */
+  /* الحقائق الثابتة لا تُقبل إلا إذا كان نص الآية المذكور في السؤال داخل النطاق. */
+  const scopedTexts = scoped.flatMap((item) => item.ayahs.map((ayah) => normalizeQuranWord(ayah.text)));
+  const quoteInScope = (prompt: string): boolean => {
+    const quote = /«([^»]+)»/.exec(prompt)?.[1];
+    if (!quote) return false;
+    const needle = normalizeQuranWord(quote);
+    if (needle.length < 6) return false;
+    return scopedTexts.some((text) => text.includes(needle));
+  };
   seeds.push(
     ...quranFacts
-      .filter((seed) => seed.prompt.includes("«"))
+      .filter((seed) => quoteInScope(seed.prompt))
       .map((seed) => {
         const prompt = seed.prompt.replace(/ contains /g, " وردت فيها ");
         return /^كم عدد/.test(prompt) ? { ...seed, prompt, numeric: true } : { ...seed, prompt };
       }),
   );
   /* الأنواع القرآنية الثلاثة الإضافية، مبنية من نص المصحف المضمّن فقط. */
-  seeds.push(...mutashabihatFromSurahs(valid));
-  seeds.push(...errorSeedsFromSurahs(valid));
-  seeds.push(...tafsirSeeds(pool));
+  seeds.push(...mutashabihatFromSurahs(scoped, namesPool));
+  seeds.push(...errorSeedsFromSurahs(scoped));
 
   /* ترتيب آيتين متتاليتين: لا يُذكر اسم السورة في السؤال، ويُناسب الوقت طول الآيتين. */
-  for (const surah of valid) {
+  for (const surah of scoped) {
     for (let i = 0; i + 1 < surah.ayahs.length; i += 2) {
       const a = surah.ayahs[i];
       const b = surah.ayahs[i + 1];
@@ -834,65 +925,8 @@ async function quranSeeds(allowedSurahs?: number[] | null): Promise<Seed[]> {
 }
 
 /* ------------------------------------------------------------------ */
-/* أنواع قرآنية إضافية: المتشابهات، المعاني والتفسير، اكتشاف الدخيل      */
+/* أنواع قرآنية إضافية: المتشابهات، واكتشاف الدخيل — من نص المصحف فقط   */
 /* ------------------------------------------------------------------ */
-
-/** معاني قرآنية مختارة، كل لفظ مربوط بسورة وآية من المصحف. */
-const QURAN_MEANINGS: Array<{ word: string; meaning: string; surah: number; ayah: number }> = [
-  { word: "الرَّحْمَن", meaning: "ذو الرحمة الواسعة العامة", surah: 1, ayah: 3 },
-  { word: "الرَّحِيم", meaning: "الراحم لعباده المؤمنين", surah: 1, ayah: 3 },
-  { word: "الصَّمَد", meaning: "السيد الذي تُقصد إليه الحوائج", surah: 112, ayah: 2 },
-  { word: "أَبَابِيل", meaning: "جماعات متفرقة", surah: 105, ayah: 3 },
-  { word: "سِجِّيل", meaning: "حجارة من طين متحجّر", surah: 105, ayah: 4 },
-  { word: "حَنَانًا", meaning: "رحمة ورأفة", surah: 19, ayah: 13 },
-  { word: "أَوَّاه", meaning: "كثير التضرّع والدعاء", surah: 9, ayah: 114 },
-  { word: "صَرْصَر", meaning: "ريح شديدة البرد والصوت", surah: 54, ayah: 19 },
-  { word: "الطَّاغُوت", meaning: "ما يُعبد من دون الله", surah: 2, ayah: 256 },
-  { word: "قَانِتِين", meaning: "مطيعين خاشعين", surah: 2, ayah: 238 },
-  { word: "الرَّقِيم", meaning: "اللوح المكتوب", surah: 18, ayah: 9 },
-  { word: "هَبَاءً", meaning: "الغبار المتطاير", surah: 25, ayah: 23 },
-  { word: "جُذَاذًا", meaning: "قطعًا مكسّرة", surah: 21, ayah: 58 },
-  { word: "هَشِيمًا", meaning: "يابسًا متفتتًا", surah: 18, ayah: 45 },
-  { word: "سَلْسَبِيلًا", meaning: "سهلًا لذيذًا", surah: 76, ayah: 18 },
-  { word: "أَبًّا", meaning: "المرعى والكلأ", surah: 80, ayah: 31 },
-  { word: "غُثَاء", meaning: "اليابس من النبات", surah: 87, ayah: 5 },
-  { word: "أَحْوَى", meaning: "أسود", surah: 87, ayah: 5 },
-  { word: "مُدْهَامَّتَان", meaning: "سوداوان من شدة الخضرة", surah: 55, ayah: 64 },
-  { word: "زَبُورًا", meaning: "كتابًا", surah: 4, ayah: 163 },
-  { word: "حَصَب", meaning: "وقود وحجارة", surah: 21, ayah: 98 },
-  { word: "قَسْوَرَة", meaning: "الأسد", surah: 74, ayah: 51 },
-  { word: "أَكْوَاب", meaning: "أوانٍ بلا عرى", surah: 56, ayah: 18 },
-  { word: "أَبَارِيق", meaning: "أوانٍ لها عرى", surah: 56, ayah: 18 },
-  { word: "آسِن", meaning: "متغيّر الريح", surah: 47, ayah: 15 },
-  { word: "غِسْلِين", meaning: "صديد أهل النار", surah: 69, ayah: 36 },
-  { word: "حَمِيم", meaning: "ماء حارّ", surah: 55, ayah: 44 },
-  { word: "ضَرِيع", meaning: "نبات شوكي", surah: 88, ayah: 6 },
-  { word: "آنِيَة", meaning: "بلغت نهاية الحرارة", surah: 88, ayah: 5 },
-  { word: "لَاغِيَة", meaning: "كلمة لغو وباطل", surah: 88, ayah: 11 },
-  { word: "بَاخِع", meaning: "قاتل نفسك حزنًا", surah: 18, ayah: 6 },
-  { word: "زُلْفَى", meaning: "قربة", surah: 39, ayah: 3 },
-];
-
-function tafsirSeeds(allowedSurahs?: number[] | null): Seed[] {
-  const pool = allowedSurahs && allowedSurahs.length ? new Set(allowedSurahs) : null;
-  const chosen = QURAN_MEANINGS.filter((item) => !pool || pool.has(item.surah));
-  return chosen.map((item, index) => {
-    const others = unique(
-      chosen.filter((row) => row.meaning !== item.meaning).map((row) => row.meaning),
-    );
-    const options = shuffle([item.meaning, ...shuffle(others).slice(0, 3)]);
-    return {
-      category: "quran" as const,
-      difficulty: (index % 3 === 0 ? 5 : index % 3 === 1 ? 4 : 3) as 1 | 2 | 3 | 4 | 5,
-      type: "tafsir" as const,
-      prompt: `ما معنى «${item.word}» في سورة ${surahName(item.surah)}؟`,
-      options,
-      answer: item.meaning,
-      explanation: `«${item.word}» في سورة ${surahName(item.surah)} تعني: ${item.meaning}.`,
-      reference: `سورة ${surahName(item.surah)} — الآية ${item.ayah}؛ المعنى اللغوي (معاجم العربية وتفسير الجلالين).`,
-    };
-  });
-}
 
 function normalizeQuranWord(word: string): string {
   return word
@@ -906,6 +940,7 @@ function normalizeQuranWord(word: string): string {
 /** متشابهات حقيقية: آيتان تشتركان في افتتاح أربع كلمات من سورتين مختلفتين. */
 function mutashabihatFromSurahs(
   valid: Array<{ number: number; ayahs: Array<{ surah: number; ayah: number; text: string }> }>,
+  namesPool?: number[] | null,
 ): Seed[] {
   const buckets = new Map<string, Array<{ surah: number; ayah: number; text: string; words: string[] }>>();
   for (const surah of valid) {
@@ -927,7 +962,7 @@ function mutashabihatFromSurahs(
     if (!twin) continue;
     const baseName = surahName(base.surah);
     const twinName = surahName(twin.surah);
-    const options = shuffle(unique([baseName, twinName, ...similarSurahNames(baseName, base.surah, 3)]));
+    const options = shuffle(unique([baseName, twinName, ...surahOptions(baseName, base.surah, namesPool ?? null, 3)]));
     if (options.length < 3) continue;
     const baseLength = base.words.length;
     seeds.push({
@@ -949,7 +984,7 @@ function mutashabihatFromSurahs(
           difficulty: 4,
           type: "mutashabihat",
           prompt: `أي سورة وردت فيها هذه الآية؟\n«${third.text}»`,
-          options: shuffle(unique([thirdName, baseName, twinName, ...similarSurahNames(thirdName, third.surah, 2)])),
+          options: shuffle(unique([thirdName, baseName, twinName, ...surahOptions(thirdName, third.surah, namesPool ?? null, 2)])),
           answer: thirdName,
           explanation: `هي من سورة ${thirdName} (${third.ayah})، وتتقارب ألفاظها مع آيات في ${baseName} و${twinName}.`,
           reference: `سورة ${thirdName} — الآية ${third.ayah}.`,
@@ -995,6 +1030,32 @@ function errorSeedsFromSurahs(
       });
     }
   }
+
+  /* ترتيب آيات: رتّب ٢–٣ آيات متجاورة كما في المصحف. */
+  for (const surah of valid) {
+    for (let ai = 0; ai < surah.ayahs.length - 1; ai += 1) {
+      const a = surah.ayahs[ai];
+      const b = surah.ayahs[ai + 1];
+      if (!a || !b) continue;
+      const verses = [a.text, b.text];
+      const c = surah.ayahs[ai + 2];
+      if (c && Math.random() < 0.4) verses.push(c.text);
+      if (verses.length < 2) continue;
+      const d = (a.text.split(/\s+/).length >= 4 ? 3 : 2) as 1 | 2 | 3 | 4 | 5;
+      seeds.push({
+        category: "quran",
+        difficulty: Math.min(5, d + 1) as 1 | 2 | 3 | 4 | 5,
+        type: "order",
+        prompt: `رتّب الآيات كما في المصحف:\n«${verses.map((v) => v.slice(0, 40)).join(" … ")}»`,
+        options: [],
+        answer: verses.join(" "),
+        words: shuffle([...verses]),
+        explanation: `الترتيب الصحيح: «${verses.join(" — ")}».`,
+        reference: `سورة ${surahName(surah.number)} — الآيات ${a.ayah}–${b.ayah}.`,
+      });
+    }
+  }
+
   return seeds;
 }
 
@@ -1210,6 +1271,62 @@ function saveSeenQuestionKeys(playerId: string, keys: Set<string>): void {
   }
 }
 
+/** حلّ رمز المصادقة (حساب أو ضيف) لمزامنة السجل مع الخادم. */
+function resolveArenaToken(): string | null {
+  try {
+    const session = getApiSession();
+    if (session?.token) return session.token;
+  } catch {
+    /* ignore */
+  }
+  try {
+    const guest = loadArenaGuest();
+    if (guest?.token) return guest.token;
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
+/** جلب مفاتيح الأسئلة المُشاهدة من الخادم (مزامنة عبر الأجهزة/إعادة التثبيت). */
+async function fetchServerSeenKeys(): Promise<Set<string>> {
+  const token = resolveArenaToken();
+  if (!token) return new Set();
+  try {
+    const res = await rpcArgs<{ keys?: unknown }>("thimar_quran_seen_list", { p_token: token, p_limit: 50000 });
+    const keys = Array.isArray((res as any)?.keys) ? (res as any).keys : [];
+    return new Set(keys.map(String));
+  } catch {
+    return new Set();
+  }
+}
+
+/** تسجيل مفاتيح الأسئلة المُشاهدة على الخادم ( authoritative، متزامن-safe). */
+async function recordServerSeenKeys(keys: string[]): Promise<void> {
+  const token = resolveArenaToken();
+  if (!token || keys.length === 0) return;
+  try {
+    await rpcArgs("thimar_quran_seen_record", { p_token: token, p_keys: keys, p_source: "virtual" });
+  } catch {
+    /* best-effort */
+  }
+}
+
+/** تشغيل التوليد على الخادم عند الحاجة (نفاد المخزون). */
+async function triggerGenerationIfNeeded(): Promise<void> {
+  const token = resolveArenaToken();
+  if (!token) return;
+  try {
+    await rpcArgs("thimar_quran_generate_batch", { p_token: token, p_count: 20, p_qtype: null });
+  } catch {
+    try {
+      await rpcArgs("thimar_quran_generate_service", { p_count: 20, p_qtype: null });
+    } catch {
+      /* best-effort */
+    }
+  }
+}
+
 export async function buildArenaQuestions(configInput: Partial<ArenaConfig>, count?: number, playerId?: string): Promise<ArenaQuestion[]> {
   const config = normalizeConfig(configInput);
   const total = Math.max(3, Math.min(20, count ?? config.count));
@@ -1217,7 +1334,7 @@ export async function buildArenaQuestions(configInput: Partial<ArenaConfig>, cou
   const bank: Seed[] = [];
   if (categories.includes("quran")) {
     const allowed = surahsInScope(config.quranScope);
-    bank.push(...(await quranSeeds(allowed)));
+    bank.push(...(await quranSeeds(allowed, scopeAyahWindows(config.quranScope))));
   }
   if (categories.includes("tuhfa")) bank.push(...tuhfaSeeds());
   if (categories.includes("islamic")) bank.push(...islamicSeeds());
@@ -1248,7 +1365,13 @@ export async function buildArenaQuestions(configInput: Partial<ArenaConfig>, cou
     `${seed.category}:${seed.type}:${seed.prompt.replace(/\s+/g, " ").trim().toLowerCase()}:${seed.answer.trim().toLowerCase()}`;
 
   // تتبّع الأسئلة المُشاهدة مسبقًا (unseen-first).
-  const seenKeys = playerId ? loadSeenQuestionKeys(playerId) : new Set<string>();
+  const localSeen = playerId ? loadSeenQuestionKeys(playerId) : new Set<string>();
+  const serverSeen = playerId ? await fetchServerSeenKeys() : new Set<string>();
+  const seenKeys = new Set<string>([...localSeen, ...serverSeen]);
+  // إذا نفد المخزون (لا أسئلة غير مشاهدة) شغّل التوليد في الخلفية.
+  if (playerId && seenKeys.size > 0 && localSeen.size + serverSeen.size >= 1000) {
+    void triggerGenerationIfNeeded();
+  }
 
   const chosen: Seed[] = [];
   const chosenKeys: string[] = [];
@@ -1328,11 +1451,16 @@ export async function buildArenaQuestions(configInput: Partial<ArenaConfig>, cou
     (q) => (allowedTypes as string[]).includes(q.type) && validateArenaQuestion(q).ok,
   );
   const final = dedupeArenaQuestions(valid).kept;
-  // حفظ الأسئلة المُشاهدة (unseen-first في المباريات اللاحقة).
+  // حفظ الأسئلة المُشاهدة (unseen-first في المباريات اللاحقة) محليًا + على الخادم.
   if (playerId) {
     const keys = loadSeenQuestionKeys(playerId);
     for (const key of chosenKeys) keys.add(key);
     saveSeenQuestionKeys(playerId, keys);
+    void recordServerSeenKeys(chosenKeys);
+  }
+  // توليد عند الحاجة: إذا لم نتمكن من جمع العدد المطلوب، شغّل التوليد.
+  if (playerId && chosen.length < total) {
+    void triggerGenerationIfNeeded();
   }
   return final;
 }
@@ -1403,7 +1531,7 @@ export function validateArenaQuestion(q: ArenaQuestion): { ok: boolean; reason?:
   }
   const uniqueOpts = new Set(q.options.map((o) => o.trim().toLowerCase()));
   if (uniqueOpts.size !== q.options.length) return { ok: false, reason: "duplicate-options" };
-  if (["mcq", "numbers", "complete", "mutashabihat", "tafsir", "error"].includes(q.type) && q.options.length < 2) {
+  if (["mcq", "numbers", "complete", "mutashabihat", "error"].includes(q.type) && q.options.length < 2) {
     return { ok: false, reason: "mcq-needs-options" };
   }
   if (q.type === "truefalse" && q.options.length !== 2) return { ok: false, reason: "truefalse-options" };

@@ -114,9 +114,14 @@ Deno.serve(async (request) => {
   const allowedOrigins = new Set([
     "https://thimar.freebuff.page",
     "https://thimar.freebuff.page:443",
+    "https://thimar.eu.org",
+    "https://thimar-0xk.pages.dev",
     "http://localhost:3000",
     "http://localhost:5173",
   ]);
+  /* نسمح أيضًا بمعاينات Cloudflare Pages الخاصة بالمشروع فقط. */
+  const isAllowedOrigin = (origin: string) =>
+    allowedOrigins.has(origin) || /^https:\/\/([a-z0-9-]+\.)*thimar-0xk\.pages\.dev$/.test(origin);
   const requestOrigin = request.headers.get("Origin") ?? "";
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -127,7 +132,7 @@ Deno.serve(async (request) => {
     "Access-Control-Max-Age": "86400",
     Vary: "Origin",
   };
-  if (allowedOrigins.has(requestOrigin)) headers["Access-Control-Allow-Origin"] = requestOrigin;
+  if (isAllowedOrigin(requestOrigin)) headers["Access-Control-Allow-Origin"] = requestOrigin;
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
 
   try {

@@ -68,9 +68,15 @@ async function clearLoginFailures(supabase: ReturnType<typeof createClient>, key
 
 const SESSION_ALLOWED_ORIGINS = new Set([
   "https://thimar.freebuff.page",
+  "https://thimar.eu.org",
+  "https://thimar-0xk.pages.dev",
   "http://localhost:3000",
   "http://localhost:5173",
 ]);
+
+/* معاينات Cloudflare Pages الخاصة بالمشروع فقط، لا أي أصل أجنبي. */
+const isAllowedSessionOrigin = (origin: string) =>
+  SESSION_ALLOWED_ORIGINS.has(origin) || /^https:\/\/([a-z0-9-]+\.)*thimar-0xk\.pages\.dev$/.test(origin);
 
 const corsHeaders = (origin: string) => {
   const headers: Record<string, string> = {
@@ -81,7 +87,7 @@ const corsHeaders = (origin: string) => {
     Vary: "Origin",
   };
   /* لا نعكس أي أصل: الأصل غير المعروف لا يحصل على سماح CORS. */
-  if (SESSION_ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
+  if (isAllowedSessionOrigin(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
 };
 

@@ -2837,6 +2837,28 @@ button, input, select, textarea {
   .messages-page .conversation-avatar { width: 32px; height: 32px; }
 }
 
+/* ---------------- الدردشة: ملء الشاشة بلا شريط تمرير ظاهر ---------------- */
+/* الصفحة لا تتحرك في الخلفية، والرسائل تُمرَّر داخلها بلا خط سحب جانبي. */
+.app-shell:has(.messages-page) .app-main { padding-bottom: 6px; }
+.messages-page { min-height: 0; }
+.messages-page .thread-messages,
+.messages-page .conversation-list,
+.messages-page .chat-sidebar { scrollbar-width: none; -ms-overflow-style: none; }
+.messages-page .thread-messages::-webkit-scrollbar,
+.messages-page .conversation-list::-webkit-scrollbar,
+.messages-page .chat-sidebar::-webkit-scrollbar { width: 0; height: 0; }
+.messages-page .thread-messages { overscroll-behavior: contain; }
+
+/* صندوق الدردشة ثابت بقياس الشاشة: لا يتحرك بسحب ولا تتغير مساحته. */
+body:has(.messages-page) { overflow: hidden; }
+.app-shell:has(.messages-page) .app-main { padding-bottom: 6px; overflow: hidden; }
+.messages-page { min-height: 0; overflow: hidden; }
+.messages-page .chat-layout {
+  height: calc(100dvh - var(--nav-h) - 34px);
+  max-height: calc(100dvh - var(--nav-h) - 34px);
+  min-height: 0;
+}
+
 /* ---------------- Tafsir: range + inline tafsir under each ayah ---------------- */
 .tafsir-toolbar input[type="number"] {
   width: 84px;

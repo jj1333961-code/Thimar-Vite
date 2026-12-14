@@ -44,6 +44,9 @@ packaging/android/*.keystore
 # المصحف الكامل (218MB) يُنشر كأصل إصدار على GitHub، لا داخل شجرة Git.
 public/quran/mushaf.pdf
 
+# قرارات المراجعة البشرية لموسوعة المتشابهات: محلية، وقد تحوي أسماء مراجعين.
+data/mutashabihat/review/
+
 # نسخ iOS المبنية وأرشيفات المصدر
 ios/App/App/public/
 ios/App/Pods/
@@ -59,6 +62,9 @@ Thumbs.db
 # أدوات التحقق المحلية (سجلات ولقطات ومفاتيح رفع)
 .verify/
 deploy-dist/
+
+# نسخة R2 المجهّزة للرفع (29.5 MB، تُعاد بـnode scripts/stage-ort-wasm.mjs)
+pages-r2/
 
 # نسخة احتياطية من مفتاح التوقيع: لا تُرفع أبدًا
 backups/signing-*/
@@ -77,3 +83,10 @@ SIGNING-CREDENTIALS.txt
 .storepass
 .keypass
 backups/
+
+# محلي: ملفات مؤقتة وأرشيفات ولقطات (لا تُرفع)
+.tmp/
+archive/
+shots/
+.wrangler/
+trophy-live.png

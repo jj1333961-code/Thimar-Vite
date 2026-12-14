@@ -6,8 +6,7 @@ const NotificationsPage = lazy(() => import("./dashboard/NotificationsPage"));
 const HomeworkPage = lazy(() => import("./dashboard/HomeworkPage"));
 const ReportsPage = lazy(() => import("./dashboard/ReportsPage"));
 const ChildrenPage = lazy(() => import("./dashboard/ChildrenPage"));
-const ChallengesPage = lazy(() => import("./dashboard/ChallengesPage"));
-const ChallengeArena = lazy(() => import("./dashboard/ChallengeArena"));
+const ChallengeHub = lazy(() => import("./dashboard/ChallengeHub"));
 const SettingsPage = lazy(() => import("./dashboard/SettingsPage"));
 const RecitationCoach = lazy(() => import("./dashboard/RecitationCoach"));
 const FatwaPage = lazy(() => import("./dashboard/FatwaPage"));
@@ -34,6 +33,7 @@ import { loadAccounts, isGuestAccount } from "../lib/auth";
 import { requireAuth, setGateAccount } from "../lib/authGate";
 import { CLOUD_EVENT } from "../lib/cloud";
 import { syncPushSubscription } from "../lib/push";
+import { confirmDuelLeave } from "../lib/duelGuard";
 import { registerNativePush, setNativeMessagePreview } from "../lib/nativePush";
 
 
@@ -47,6 +47,9 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
   }, [account.id]);
   /** محادثة يطلبها إشعار (من الضغط على إشعار الرسائل). */
   const [openConversation, setOpenConversation] = useState<string | null>(null);
+  /* التبويب الحالي في مرجع، ليعرف حارس الانسحاب إلى أين يعود. */
+  const activeRef = useRef(active);
+  activeRef.current = active;
 
   /* كل ما يحتاج حفظًا في الحساب يطلب الدخول أولًا بدل منع الزائر من التطبيق. */
   /* التحديات متاحة للضيف بالكامل: جلسة ضيف خادمية تحفظ النتائج محليًا. */
@@ -55,6 +58,8 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
   /* كل صفحة تُفتح تُضاف إلى سجل الهاتف، فرجوع الجهاز يعيد للصفحة السابقة. */
   const navigate = (tab: string) => {
     if (tab === active) return;
+    /* أثناء تحدي عبر الإنترنت: تأكيد الانسحاب قبل الانتقال لأي صفحة. */
+    if (!confirmDuelLeave()) return;
     if (tab !== "home" && gatedReasons[tab] && !requireAuth(gatedReasons[tab])) return;
     if (tab === "home") {
       setActive("home");
@@ -80,12 +85,26 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
   useEffect(() => {
     const onPop = () => {
       const state = window.history.state as { thimarTab?: string } | null;
+      const next = state?.thimarTab ?? "home";
+      /* رجوع الجهاز أيضًا يطلب تأكيد الانسحاب من تحدٍّ جارٍ. */
+      if (next !== activeRef.current && !confirmDuelLeave()) {
+        window.history.pushState({ thimarTab: activeRef.current }, "");
+        return;
+      }
       if (state?.thimarTab) setActive(state.thimarTab);
       else if (!state) setActive("home");
       // حالات الطبقات الفرعية (نوافذ/مصحف) لا تغيّر التبويب الحالي.
     };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  /* رابط غرفة مشارك: نفتح صفحة التحدي كي يظهر نموذج الانضمام بالرمز. */
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("room")) return;
+    if (activeRef.current === "challenge") return;
+    window.history.pushState({ thimarTab: "challenge" }, "");
+    setActive("challenge");
   }, []);
 
   useEffect(() => {
@@ -180,7 +199,6 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       { id: "home", label: t(L, "nav.home"), icon: "home" as const },
       { id: "messages", label: t(L, "nav.messages"), icon: "chat" as const },
       { id: "path", label: t(L, "nav.path"), icon: "book" as const },
-      { id: "games", label: t(L, "nav.games"), icon: "sparkles" as const },
       { id: "challenge", label: t(L, "nav.challenge"), icon: "chart" as const },
       { id: "settings", label: t(L, "nav.settings"), icon: "settings" as const },
     ],
@@ -346,12 +364,13 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
         return <ReportsPage account={account} />;
       case "children":
         return <ChildrenPage account={account} />;
+      /* «الألغاز» كانت نسخة قديمة من صفحة التحدي؛ صارت تفتح الصفحة الجديدة. */
       case "games":
-        return <ChallengesPage account={account} />;
+        return <ChallengeHub account={account} />;
       case "path":
         return <MemoHome account={account} />;
       case "challenge":
-        return <ChallengeArena account={account} />;
+        return <ChallengeHub account={account} />;
       case "quran":
         return <QuranPage onBack={() => navigate("home")} onOpenSettings={() => navigate("settings")} />;
       case "quran-circle":

@@ -9,8 +9,13 @@ type ServiceAccount = { project_id: string; client_email: string; private_key: s
 
 const ALLOWED_ORIGINS = new Set([
   "https://thimar.freebuff.page",
+  "https://thimar.eu.org",
+  "https://thimar-0xk.pages.dev",
   "https://site-a02c574077ed41d78e9450f109cacfd2.freebuff.page",
 ]);
+
+const isAllowedOrigin = (origin: string) =>
+  ALLOWED_ORIGINS.has(origin) || /^https:\/\/([a-z0-9-]+\.)*thimar-0xk\.pages\.dev$/.test(origin);
 
 const encoder = new TextEncoder();
 let cached: { token: string; expiresAt: number } | null = null;
@@ -58,7 +63,7 @@ async function accessToken(account: ServiceAccount): Promise<string> {
 function corsHeaders(request: Request): Record<string, string> {
   const origin = request.headers.get("Origin") ?? "";
   return {
-    "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://thimar.freebuff.page",
+    "Access-Control-Allow-Origin": isAllowedOrigin(origin) ? origin : "https://thimar.freebuff.page",
     "Access-Control-Allow-Headers": "authorization, apikey, content-type",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     Vary: "Origin",

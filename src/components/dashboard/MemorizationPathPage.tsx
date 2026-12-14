@@ -16,7 +16,7 @@ import { playNotificationSound } from "../../lib/sound";
 import { celebrate } from "../../lib/celebrate";
 import type { Account } from "../../lib/auth";
 import { Icon, type IconName } from "./ui";
-import OnlineChallenge from "./OnlineChallenge";
+import ChallengeHub from "./ChallengeHub";
 
 type BookKind = "quran" | "tuhfa";
 
@@ -2473,7 +2473,7 @@ export default function MemorizationPathPage({ account }: { account: Account }) 
       <div className="page standalone-page" style={{ paddingBottom: 90 }}>
         <div style={{ maxWidth: 900, margin: "0 auto", padding: "6px 12px" }}>
           <button className="ghost-button" onClick={() => setScreen("home")}>→ رجوع</button>
-          <OnlineChallenge account={{ id: account.id, fullName: account.fullName }} />
+          <ChallengeHub account={account} />
         </div>
       </div>
     );

@@ -15,6 +15,7 @@ import "./styles-mushaf-fit.css";
 import "./styles-memo.css";
 import "./styles-challenges.css";
 import "./styles-arena.css";
+import "./styles-duel.css";
 import "./styles-lighting.css";
 
 /* مراقبة أخطاء الإنتاج: مستمعات عامة + سياق الحساب عند الدخول. */
@@ -94,6 +95,13 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>,
 );
+
+/* أداة فحص محرّك التحدي: تُحمَّل عند الطلب فقط عبر ?duelAudit=1، ولا تظهر للمستخدم. */
+if (typeof window !== "undefined" && new URLSearchParams(window.location.search).has("duelAudit")) {
+  void import("./lib/duelAudit")
+    .then((module) => module.installDuelAuditBridge())
+    .catch(() => undefined);
+}
 
 /* لا نُجهّز محرك التسميع تلقائيًا عند الإقلاع: تحميله يستهلك المعالج والذاكرة
    ويبطئ التطبيق على الأجهزة المتوسطة. يُحمَّل عند فتح التسميع فقط. */
