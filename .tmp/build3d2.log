@@ -1,0 +1,73 @@
+
+> thimar@0.1.0 build
+> vite build
+
+vite v6.4.6 building for production...
+transforming...
+✓ 724 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                            11.07 kB │ gzip:     3.95 kB
+dist/assets/ort-wasm-simd-threaded.jsep-Dt5UNR3U.wasm  29,520.97 kB │ gzip: 6,983.99 kB
+dist/assets/IncomingCallHost-D0Ba6Vw9.css                   6.82 kB │ gzip:     1.85 kB
+dist/assets/index-CME7YGPy.css                            384.07 kB │ gzip:    69.41 kB
+dist/assets/mediaRef-BUomIFpr.js                            0.26 kB │ gzip:     0.21 kB
+dist/assets/adhanLog-BFf6AZzZ.js                            0.62 kB │ gzip:     0.37 kB
+dist/assets/esm-CUnD5hqY.js                                 0.81 kB │ gzip:     0.44 kB
+dist/assets/recitation-JXAavWso.js                          0.83 kB │ gzip:     0.52 kB
+dist/assets/ui-KGxLCaAR.js                                  1.16 kB │ gzip:     0.56 kB
+dist/assets/DailyReminder-CWAkl56D.js                       1.17 kB │ gzip:     0.69 kB
+dist/assets/reciters-Lhxx_w0S.js                            1.17 kB │ gzip:     0.61 kB
+dist/assets/recitationMatch-CW_vPjf7.js                     1.19 kB │ gzip:     0.64 kB
+dist/assets/tuhfaVerseAudio-4GdHSw4h.js                     1.43 kB │ gzip:     0.85 kB
+dist/assets/juzSurahs-a29lY4Wb.js                           1.49 kB │ gzip:     0.64 kB
+dist/assets/recorder-CeVYhw5K.js                            2.13 kB │ gzip:     1.11 kB
+dist/assets/dialect-4WXjo_u_.js                             2.48 kB │ gzip:     1.20 kB
+dist/assets/speech-DIPOVn_c.js                              2.60 kB │ gzip:     1.02 kB
+dist/assets/ChildrenPage-U7uAcz4R.js                        3.45 kB │ gzip:     1.39 kB
+dist/assets/fatwaOffline-DqhTvWNx.js                        3.87 kB │ gzip:     1.70 kB
+dist/assets/chatPeers-BVToz0jl.js                           4.00 kB │ gzip:     1.79 kB
+dist/assets/GameProgressCard-MhUXfQVj.js                    4.28 kB │ gzip:     1.50 kB
+dist/assets/quran-DUo3xRZA.js                               4.45 kB │ gzip:     1.60 kB
+dist/assets/web-CZzY-Dm7.js                                 4.69 kB │ gzip:     1.42 kB
+dist/assets/mushafTasmee-DlO0UuRD.js                        4.74 kB │ gzip:     2.02 kB
+dist/assets/quranAsrAssessment-HWgH57Z7.js                  5.86 kB │ gzip:     2.37 kB
+dist/assets/NotificationsPage-D6DnMDe1.js                   5.86 kB │ gzip:     1.76 kB
+dist/assets/ReportsPage-DNyad9Km.js                         6.00 kB │ gzip:     2.20 kB
+dist/assets/AdhanLogPage-CNsXk7Fs.js                        7.69 kB │ gzip:     2.94 kB
+dist/assets/tasmeeEngines-BN0b-KQz.js                       7.90 kB │ gzip:     3.34 kB
+dist/assets/RecitationCoach-BcRuyzJ1.js                     8.73 kB │ gzip:     3.51 kB
+dist/assets/quranAsrSmall-Dub5pKyw.js                       8.91 kB │ gzip:     4.16 kB
+dist/assets/TasbihPage-a4na9NEs.js                          9.62 kB │ gzip:     3.60 kB
+dist/assets/FatwaPage-CAX1MgAc.js                          11.82 kB │ gzip:     4.58 kB
+dist/assets/tuhfa-D1xhbkSp.js                              12.46 kB │ gzip:     3.95 kB
+dist/assets/HomePage-Vh2znAZu.js                           13.52 kB │ gzip:     5.09 kB
+dist/assets/ai-D-WR4Hu7.js                                 15.71 kB │ gzip:     5.80 kB
+dist/assets/Exam-BPuPIHDm.js                               16.74 kB │ gzip:     6.27 kB
+dist/assets/ChallengesPage-C0VP_CgR.js                     17.45 kB │ gzip:     5.09 kB
+dist/assets/AdhanNotifier-C1Y3R8-0.js                      19.43 kB │ gzip:     7.84 kB
+dist/assets/MessagesPage-DKIT4q8O.js                       20.65 kB │ gzip:     6.32 kB
+dist/assets/AdhkarPage-qBTYGc8k.js                         22.06 kB │ gzip:     5.69 kB
+dist/assets/adhanBridge-BhtKpVvu.js                        23.32 kB │ gzip:     4.66 kB
+dist/assets/MushafTasmeeSheet-BUog-SMZ.js                  25.53 kB │ gzip:     8.35 kB
+dist/assets/TuhfaTasmeeReader-JkF6aWQM.js                  25.62 kB │ gzip:     8.73 kB
+dist/assets/TasmeeReader-BOWmYf_n.js                       29.15 kB │ gzip:     9.38 kB
+dist/assets/HomeworkPage-Cufrkrj5.js                       30.30 kB │ gzip:     7.88 kB
+dist/assets/MemoHome-EKkXL2-w.js                           41.46 kB │ gzip:    12.49 kB
+dist/assets/IncomingCallHost-QY5I15E8.js                   42.73 kB │ gzip:    13.71 kB
+dist/assets/challenges-BQbABMnD.js                         46.17 kB │ gzip:    11.93 kB
+dist/assets/StudyPages-BSEPq33t.js                         56.84 kB │ gzip:    17.87 kB
+dist/assets/SettingsPage-BYnVGCVU.js                       68.67 kB │ gzip:    19.28 kB
+dist/assets/QuranReadingEntry-BmA91tQl.js                  68.89 kB │ gzip:    22.76 kB
+dist/assets/adhkarLibrary-DcpYDa2P.js                     144.58 kB │ gzip:    26.76 kB
+dist/assets/ChallengeArena-C1UC2nF7.js                    298.65 kB │ gzip:    93.35 kB
+dist/assets/ort.bundle.min-Cme17g1k.js                    418.30 kB │ gzip:   114.95 kB
+dist/assets/index-C-tVXg3z.js                             663.84 kB │ gzip:   202.01 kB
+dist/assets/SceneHost-CeWbjGCS.js                         834.67 kB │ gzip:   224.82 kB
+dist/assets/tilawaRecitation-BpjSFqmK.js                1,054.12 kB │ gzip:   280.97 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 9.93s

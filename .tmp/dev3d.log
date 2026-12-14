@@ -1,0 +1,19 @@
+
+> thimar@0.1.0 dev
+> vite
+
+
+  VITE v6.4.6  ready in 253 ms
+
+  ➜  Local:   http://localhost:3000/
+  ➜  Network: http://10.90.0.47:3000/
+2:25:36 AM [vite] (client) page reload deploy-dist/index.html
+2:25:41 AM [vite] (client) page reload deploy-dist/index.html
+2:26:22 AM [vite] (client) page reload .tmp/live.html
+2:26:24 AM [vite] (client) page reload .tmp/live.html
+2:26:25 AM [vite] (client) page reload .tmp/live.html
+2:30:32 AM [vite] (client) hmr update /src/components/three/SceneHost.tsx
+2:31:15 AM [vite] (client) page reload deploy-dist/index.html
+2:31:22 AM [vite] (client) page reload deploy-dist/index.html
+2:31:22 AM [vite] (client) page reload .tmp/live.html
+2:31:54 AM [vite] (client) page reload .tmp/live2.html

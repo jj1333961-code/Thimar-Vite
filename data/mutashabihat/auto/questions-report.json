@@ -1,0 +1,33 @@
+{
+  "built_at": "2026-12-14T09:37:07.975Z",
+  "index_hash": "a74faca99dbfbcebbbd8",
+  "source_records": 4144,
+  "candidates": 21269,
+  "rejected": 7,
+  "reasons": {
+    "خيارات بين السور غير صالحة": 7
+  },
+  "duplicates_removed": 2240,
+  "total": 3600,
+  "target": 3600,
+  "kinds": {
+    "guard": 514,
+    "order": 514,
+    "word": 514,
+    "cross": 514,
+    "diff": 515,
+    "complete": 515,
+    "position": 514
+  },
+  "patterns": {
+    "shared_phrase": 3449,
+    "deletion": 44,
+    "substitution": 39,
+    "addition": 58,
+    "reorder": 3,
+    "identical": 7
+  },
+  "surahs_covered": 102,
+  "per_surah_min": 1,
+  "per_surah_max": 70
+}

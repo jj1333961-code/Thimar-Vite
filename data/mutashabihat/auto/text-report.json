@@ -1,0 +1,25 @@
+{
+  "ok": true,
+  "built_at": "2026-12-14T09:37:03.908Z",
+  "source": {
+    "app": "public/quran/hafs/text.json.gz",
+    "crosscheck": "data/mutashabihat/sources/hafs.json.gz",
+    "mushaf": "حفص عن عاصم",
+    "version": "2026-12-12",
+    "app_sha256": "d38e32aedc5f82cbc612485a7f76c6de827f3cfc2dbcaf3417565c67c511dc21",
+    "cross_sha256": "c2918860b6e892a432b3c63b512fc606266b96ace356e1fa49f7519cc5049ece"
+  },
+  "counts": {
+    "surahs": 114,
+    "ayahs": 6236,
+    "words": 77631
+  },
+  "checks": {
+    "exact_text_match": true,
+    "all_surahs_present": true,
+    "all_ayahs_present": true,
+    "numbering_contiguous": true
+  },
+  "problems": [],
+  "problem_count": 0
+}

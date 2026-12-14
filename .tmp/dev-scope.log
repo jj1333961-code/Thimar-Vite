@@ -1,0 +1,11 @@
+
+> thimar@0.1.0 dev
+> vite
+
+
+  VITE v6.4.6  ready in 214 ms
+
+  ➜  Local:   http://localhost:3000/
+  ➜  Network: http://10.90.36.34:3000/
+10:14:50 AM [vite] (client) page reload src/lib/arena.ts
+10:17:30 AM [vite] (client) hmr update /src/components/dashboard/ChallengeArena.tsx

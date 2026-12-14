@@ -1,0 +1,115 @@
+{
+  "checked_at": "2026-12-14T15:29:07.546Z",
+  "sample_size": 1000,
+  "tests": [
+    {
+      "name": "1. عيّنة عشوائية من الأسئلة",
+      "sampled": 1000,
+      "kinds": {
+        "order": 132,
+        "guard": 140,
+        "word": 140,
+        "diff": 148,
+        "complete": 153,
+        "cross": 146,
+        "position": 141
+      },
+      "failures": 0
+    },
+    {
+      "name": "2. كل أسئلة اكتشف الاختلاف",
+      "total": 515,
+      "phrase": 515,
+      "word": 515,
+      "real": 515,
+      "failures": 0
+    },
+    {
+      "name": "3. أسئلة الترتيب والتقديم والتأخير والحذف والزيادة",
+      "total": 144,
+      "by_pattern_kind": {
+        "deletion/cross": 8,
+        "deletion/position": 10,
+        "substitution/diff": 8,
+        "addition/complete": 9,
+        "addition/order": 6,
+        "deletion/order": 6,
+        "addition/position": 11,
+        "substitution/word": 3,
+        "addition/guard": 8,
+        "deletion/guard": 7,
+        "deletion/complete": 3,
+        "deletion/word": 5,
+        "substitution/order": 9,
+        "substitution/guard": 3,
+        "addition/word": 5,
+        "substitution/complete": 2,
+        "deletion/diff": 5,
+        "reorder/guard": 1,
+        "addition/cross": 15,
+        "substitution/cross": 9,
+        "substitution/position": 5,
+        "addition/diff": 4,
+        "reorder/word": 1,
+        "reorder/cross": 1
+      },
+      "patterns": {
+        "identical": 18,
+        "shared_phrase": 3909,
+        "deletion": 73,
+        "reorder": 11,
+        "addition": 80,
+        "substitution": 53
+      },
+      "failures": 0
+    },
+    {
+      "name": "4. الأسئلة المتشابهة في الصياغة",
+      "templates": 16,
+      "repeated_templates": 16,
+      "repeated_option_sets": 0,
+      "near_pair_candidates": 0,
+      "failures": 0
+    },
+    {
+      "name": "5. لا إجابة صحيحة ثانية",
+      "checked": 2571,
+      "failures": 0
+    },
+    {
+      "name": "6. جودة ضوابط الحفظ الآلية",
+      "guards": 514,
+      "labelled": 514,
+      "transmitted_claims": 0,
+      "failures": 0
+    },
+    {
+      "name": "10. النسخة السابقة والاستعادة",
+      "previous_exists": true,
+      "manifest_previous": "3c59b8da5f9c24f1fd9fb9cd84bcf6f522a241ec4b86ba2d83df34368c9bbb15",
+      "previous_items": 3600,
+      "previous_sha_matches_manifest": true,
+      "restore_works": true,
+      "current_restored_after_test": true
+    },
+    {
+      "name": "8. مطابقة البنك والبيان (لب كسر التخزين المؤقت)",
+      "items": 3600,
+      "sha256": "11d73c26f4aefa3b1c115cf2f99df43dd8ad69602be2b75e045ecf16c35e971c",
+      "manifest_sha256": "11d73c26f4aefa3b1c115cf2f99df43dd8ad69602be2b75e045ecf16c35e971c",
+      "matches": true,
+      "missing": 0,
+      "failures": 0
+    }
+  ],
+  "failures": [],
+  "notes": [],
+  "summary": {
+    "questions": 3600,
+    "lexical": 4144,
+    "thematic": 3593,
+    "tests": 8,
+    "failures": 0,
+    "passed": true
+  }
+}

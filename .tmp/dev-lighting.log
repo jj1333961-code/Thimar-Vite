@@ -1,0 +1,11 @@
+
+> thimar@0.1.0 dev
+> vite
+
+
+  VITE v6.4.6  ready in 305 ms
+
+  ➜  Local:   http://localhost:3000/
+  ➜  Network: http://10.90.93.171:3000/
+1:29:44 AM [vite] (client) hmr update /src/styles-lighting.css
+1:32:16 AM [vite] (client) hmr update /src/styles-lighting.css

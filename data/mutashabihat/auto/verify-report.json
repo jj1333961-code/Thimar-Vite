@@ -1,0 +1,22 @@
+{
+  "checked_at": "2026-12-14T09:37:09.354Z",
+  "lexical": 4144,
+  "thematic": 3593,
+  "questions": 3600,
+  "bank_items": 3600,
+  "kinds": {
+    "guard": 514,
+    "order": 514,
+    "word": 514,
+    "cross": 514,
+    "diff": 515,
+    "complete": 515,
+    "position": 514
+  },
+  "surahs": 102,
+  "failures": 0,
+  "failure_samples": [],
+  "notes": [
+    "إعادة الترتيب: اكتُشفت 1 كلمات متحركة و0 انقلابًا في الاختبار الذاتي."
+  ]
+}
