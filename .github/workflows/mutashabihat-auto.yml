@@ -1,0 +1,58 @@
+name: Auto Mutashabihat Bank
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+  push:
+    paths:
+      - "data/mutashabihat/**"
+      - "public/quran/hafs/**"
+      - "scripts/mutashabihat/**"
+      - "src/lib/duelBank.ts"
+      - ".github/workflows/mutashabihat-auto.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutashabihat-auto
+  cancel-in-progress: false
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify text, detect, generate, verify, publish atomically
+        run: npm run auto:mutashabihat
+      - name: TypeScript validation
+        run: npm run typecheck
+      - name: Build production assets
+        run: npm run build:pages
+      - name: Keep audit artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutashabihat-audit
+          path: |
+            data/mutashabihat/auto/*.json
+            data/mutashabihat/auto/run-log.jsonl
+            public/duel-bank/mutashabihat-manifest.json
+            public/duel-bank/mutashabihat-expert.json.gz
+            public/duel-bank/mutashabihat-expert.previous.json.gz
+          retention-days: 30
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: thimar
+          directory: dist
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
