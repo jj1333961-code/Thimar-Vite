@@ -1152,7 +1152,7 @@ function CreateSheet({
           {ROOM_TYPES.map((entry) => {
             const hasList = state.types.length > 0;
             const on = !hasList || state.types.includes(entry.id);
-            const locked = state.level !== "expert" && (entry.id === "prevayah" || entry.id === "writeprev");
+            const locked = state.level !== "expert" && entry.id === "writeprev";
             return (
               <button
                 key={entry.id}

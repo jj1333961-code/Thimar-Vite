@@ -126,9 +126,9 @@ export const ROOM_TYPES: Array<{ id: (typeof UNIFIED_QUESTION_TYPES)[number]; la
   { id: "writenext", label: "اكتب الآية التالية" },
 ];
 
-/** أسئلة الآية السابقة للمستوى المحترف فقط. */
+/** سؤال «اكتب الآية السابقة» للمستوى المحترف فقط. */
 export function isExpertOnlyType(id: string): boolean {
-  return id === "writeprev" || id === "prevayah";
+  return id === "writeprev";
 }
 
 /** هل يُسمح بنوع السؤال في هذه الإعدادات؟ */

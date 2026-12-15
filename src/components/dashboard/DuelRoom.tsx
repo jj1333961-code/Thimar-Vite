@@ -1408,7 +1408,7 @@ export default function DuelRoom({
               {ROOM_TYPES.map((entry) => {
                 const current = info.settings.types ?? [];
                 const on = !current.length || current.includes(entry.id);
-                const locked = info.settings.level !== "expert" && (entry.id === "prevayah" || entry.id === "writeprev");
+                const locked = info.settings.level !== "expert" && entry.id === "writeprev";
                 return (
                   <button
                     key={entry.id}
