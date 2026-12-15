@@ -1620,3 +1620,57 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
+
+/* --------------------- إعدادات التحدي العامة (زر التقييم) --------------------- */
+
+.duel-rank-value {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.duel-rank-settings {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  color: var(--duel-emerald);
+  background: color-mix(in srgb, var(--duel-gold) 14%, transparent);
+  border-color: color-mix(in srgb, var(--duel-gold) 38%, transparent);
+}
+
+[data-theme="dark"] .duel-rank-settings { color: var(--duel-gold-soft); }
+
+/* --------------------- نموذج إعداد مختصر --------------------- */
+
+.duel-sheet.is-compact .duel-sheet-body {
+  gap: 10px;
+  padding: 12px 14px 18px;
+}
+
+.duel-sheet.is-compact .duel-sheet-body > h3 { margin: 2px 0; font-size: 0.98em; }
+
+.duel-sheet.is-compact .duel-field { gap: 5px; }
+
+.duel-sheet.is-compact .duel-field input:not([type="range"]):not([type="checkbox"]) {
+  padding: 8px 11px;
+  border-radius: 10px;
+}
+
+.duel-sheet.is-compact .duel-seg { padding: 3px; gap: 4px; border-radius: 11px; }
+
+.duel-sheet.is-compact .duel-seg button { padding: 7px 6px; font-size: 0.82em; }
+
+.duel-sheet.is-compact .duel-check { padding: 7px 10px; font-size: 0.82em; }
+
+.duel-sheet.is-compact .duel-type-grid {
+  grid-template-columns: repeat(auto-fit, minmax(104px, 1fr));
+  gap: 5px;
+}
+
+.duel-sheet.is-compact .duel-type-grid button {
+  padding: 6px 8px;
+  border-radius: 10px;
+  font-size: calc(11.5px * var(--app-font-scale, 1));
+}
+
+.duel-sheet.is-compact .duel-hint { font-size: 0.76em; line-height: 1.7; }

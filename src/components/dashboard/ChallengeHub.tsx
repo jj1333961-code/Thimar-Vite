@@ -14,9 +14,7 @@ import { quickMatch } from "../../lib/matchmaking";
 import { takeExpiredAbandon } from "../../lib/duelGuard";
 import {
   DUEL_LEVELS,
-  EXPERT_DEFAULT,
   EXPERT_MAX,
-  EXPERT_MIN,
   MOTIVATION,
   ROOM_TYPES,
   buildQuestionSet,
@@ -29,7 +27,6 @@ import {
   makeRoomCode,
   makeRoomNumber,
   nextMotivation,
-  questionCountFor,
   saveDuelProfile,
   settingsSignature,
   validateScope,
@@ -44,6 +41,33 @@ import {
 type Sheet = null | "online" | "create" | "join";
 
 const DEFAULT_SCOPE: DuelScope = { kind: "full", juzs: [], surahs: [] };
+
+/* إعدادات عامة لكل التحديات: الاسم وظهور التقييم، تُحفظ على الجهاز. */
+type DuelPrefs = { name: string; showRating: boolean };
+const PREFS_KEY = "thimar.duel.prefs.v1";
+
+function loadDuelPrefs(account: Account): DuelPrefs {
+  const fallback = { name: account.fullName || account.username || "لاعب", showRating: false };
+  try {
+    const raw = localStorage.getItem(PREFS_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Partial<DuelPrefs>;
+    return {
+      name: typeof parsed.name === "string" ? parsed.name : fallback.name,
+      showRating: Boolean(parsed.showRating),
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function saveDuelPrefs(prefs: DuelPrefs): void {
+  try {
+    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+  } catch {
+    /* التخزين غير متاح: تبقى القيم في الذاكرة. */
+  }
+}
 
 const MODE_LABEL: Record<string, string> = {
   online: "عبر الإنترنت",
@@ -123,7 +147,18 @@ export default function ChallengeHub({ account }: { account: Account }) {
   const [opponentBot, setOpponentBot] = useState("");
   const [notice, setNotice] = useState("");
   const [joinCode, setJoinCode] = useState("");
+  const [prefs, setPrefs] = useState<DuelPrefs>(() => loadDuelPrefs(account));
+  const [prefsOpen, setPrefsOpen] = useState(false);
   const sessionRef = useRef<RoomSetup | null>(null);
+
+  /** يحفظ إعدادًا عامًا ويطبقه على كل التحديات. */
+  const updatePrefs = (patch: Partial<DuelPrefs>) => {
+    setPrefs((prev) => {
+      const next = { ...prev, ...patch };
+      saveDuelPrefs(next);
+      return next;
+    });
+  };
   sessionRef.current = session;
 
   /* رابط غرفة في العنوان: يفتح نموذج الانضمام برمز جاهز. */
@@ -142,7 +177,7 @@ export default function ChallengeHub({ account }: { account: Account }) {
     }
   }, []);
 
-  const displayName = account.fullName || account.username || "لاعب";
+  const displayName = prefs.name.trim() || account.fullName || account.username || "لاعب";
   /* هوية اللاعب في المباراة: لكل تبويب/جهاز هوية مستقلة، حتى لو دخل الحساب نفسه مرتين. */
   const playerId = useMemo(() => {
     try {
@@ -404,7 +439,17 @@ export default function ChallengeHub({ account }: { account: Account }) {
         <span className="duel-rank-divider" aria-hidden="true" />
         <div className="duel-rank-main">
           <span className="duel-rank-label">تقييمك</span>
-          <strong className="duel-rank-number">{profile.rating}</strong>
+          <span className="duel-rank-value">
+            <strong className="duel-rank-number">{profile.rating}</strong>
+            <button
+              type="button"
+              className="duel-icon-button duel-rank-settings"
+              onClick={() => setPrefsOpen(true)}
+              aria-label="إعدادات التحدي"
+            >
+              <Icon name="settings" size={15} />
+            </button>
+          </span>
         </div>
       </div>
 
@@ -454,7 +499,9 @@ export default function ChallengeHub({ account }: { account: Account }) {
       {sheet === "online" ? (
         <OnlineSheet
           myId={playerId}
-          defaultName={displayName}
+          defaultName={prefs.name}
+          showRating={prefs.showRating}
+          onSaveName={(value) => updatePrefs({ name: value })}
           onClose={() => setSheet(null)}
           onStart={(setup) => {
             setSheet(null);
@@ -465,8 +512,10 @@ export default function ChallengeHub({ account }: { account: Account }) {
 
       {sheet === "create" ? (
         <CreateSheet
-          defaultName={displayName}
+          defaultName={prefs.name}
+          showRating={prefs.showRating}
           myId={playerId}
+          onSaveName={(value) => updatePrefs({ name: value })}
           onClose={() => setSheet(null)}
           onStart={(setup) => {
             setSheet(null);
@@ -477,25 +526,55 @@ export default function ChallengeHub({ account }: { account: Account }) {
 
       {sheet === "join" ? (
         <JoinSheet
-          defaultName={displayName}
+          defaultName={prefs.name}
           initialCode={joinCode}
+          onSaveName={(value) => updatePrefs({ name: value })}
           onClose={() => setSheet(null)}
-          onJoin={(code, playerName) => {
+          onJoin={(code, playerName, settings) => {
             setSheet(null);
             setSession({
               code,
               mode: "room",
               myName: playerName,
-              settings: { level: "intermediate", scope: DEFAULT_SCOPE, seconds: 20, count: 20, speed: false },
+              settings,
               tricky: [],
               rated: false,
               teams: false,
               seed: hashSeed(code),
               hostId: "",
               hostName: "",
+              showRating: prefs.showRating,
             });
           }}
         />
+      ) : null}
+
+      {prefsOpen ? (
+        <Sheet title="إعدادات التحدي" onClose={() => setPrefsOpen(false)}>
+          <Field label="الاسم في التحدي" hint="يُحفظ ويُستخدم في كل تحدٍّ، فلا تكتبه كل مرة.">
+            <input
+              value={prefs.name}
+              onChange={(event) => updatePrefs({ name: event.target.value })}
+              placeholder="اكتب اسمك"
+              maxLength={24}
+              autoComplete="name"
+            />
+          </Field>
+          <label className="duel-check">
+            <input
+              type="checkbox"
+              checked={prefs.showRating}
+              onChange={(event) => updatePrefs({ showRating: event.target.checked })}
+            />
+            <span>أظهر تقييمي للاعبين الآخرين أثناء التحدي</span>
+          </label>
+          <p className="duel-hint">
+            عند الإطفاء يبقى تقييمك ظاهرًا لك وحدك، ولا يراه منافسوك.
+          </p>
+          <button type="button" className="duel-gold-button is-wide" onClick={() => setPrefsOpen(false)}>
+            تم
+          </button>
+        </Sheet>
       ) : null}
     </div>
   );
@@ -521,79 +600,49 @@ function Field({
   );
 }
 
-function LevelPicker({
-  level,
-  expertCount,
-  onLevel,
-  onCount,
-  allowExpertCount = true,
-}: {
-  level: DuelLevel;
-  expertCount: number;
-  onLevel: (level: DuelLevel) => void;
-  onCount: (count: number) => void;
-  /** المحترف يغيّر العدد في الغرفة ووجهًا لوجه فقط. */
-  allowExpertCount?: boolean;
-}) {
+function LevelPicker({ level, onLevel }: { level: DuelLevel; onLevel: (level: DuelLevel) => void }) {
   return (
-    <>
-      <div className="duel-seg">
-        {DUEL_LEVELS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            className={level === item.id ? "is-on" : ""}
-            onClick={() => onLevel(item.id)}
-          >
-            {item.label}
-            <small>{item.id === "expert" && allowExpertCount ? `${EXPERT_MIN}–${EXPERT_MAX}` : `${item.count} أسئلة`}</small>
-          </button>
-        ))}
-      </div>
-      {level === "expert" && allowExpertCount ? (
-        <Field label={`عدد الأسئلة: ${expertCount}`}>
-          <input
-            type="range"
-            min={EXPERT_MIN}
-            max={EXPERT_MAX}
-            step={10}
-            value={expertCount}
-            onChange={(event) => onCount(Number(event.target.value))}
-          />
-        </Field>
-      ) : null}
-    </>
+    <div className="duel-seg">
+      {DUEL_LEVELS.map((item) => (
+        <button key={item.id} type="button" className={level === item.id ? "is-on" : ""} onClick={() => onLevel(item.id)}>
+          {item.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
-function useSettingsState(defaultSeconds = 20) {
+function useSettingsState(defaultSeconds = 20, initialCount = 10) {
   const [level, setLevel] = useState<DuelLevel>("beginner");
   const [scope, setScope] = useState<DuelScope>(DEFAULT_SCOPE);
   const [seconds, setSeconds] = useState(defaultSeconds);
-  const [expertCount, setExpertCount] = useState(EXPERT_DEFAULT);
+  const [count, setCount] = useState(initialCount);
   const [speed, setSpeed] = useState(false);
   /* أنواع الأسئلة: فارغة = كل الأنواع المسموحة للمستوى. */
   const [types, setTypes] = useState<string[]>([]);
   const settings: DuelSettings = useMemo(
-    () => ({ level, scope, seconds, count: questionCountFor(level, expertCount), speed, types }),
-    [level, scope, seconds, expertCount, speed, types],
+    () => ({ level, scope, seconds, count, speed, types }),
+    [level, scope, seconds, count, speed, types],
   );
-  return { level, setLevel, scope, setScope, seconds, setSeconds, expertCount, setExpertCount, speed, setSpeed, types, setTypes, settings };
+  return { level, setLevel, scope, setScope, seconds, setSeconds, count, setCount, speed, setSpeed, types, setTypes, settings };
 }
 
 function OnlineSheet({
   myId,
   defaultName,
+  showRating,
+  onSaveName,
   onClose,
   onStart,
 }: {
   myId: string;
   defaultName: string;
+  showRating: boolean;
+  onSaveName: (name: string) => void;
   onClose: () => void;
   onStart: (setup: RoomSetup) => void;
 }) {
-    /* لا اسم افتراضي: كل لاعب يكتب اسمه بنفسه في كل تحدي. */
-  const [name, setName] = useState("");
+  const [name, setName] = useState(defaultName);
   const state = useSettingsState(20);
   const [error, setError] = useState("");
 
@@ -642,6 +691,7 @@ function OnlineSheet({
     const scopeError = validateScope(state.scope);
     if (scopeError) return setError(scopeError);
     if (name.trim().length < 2) return setError("اكتب اسمك أولًا.");
+    onSaveName(name.trim());
     usedRef.current.clear();
     pickPhrase();
     matchedCodeRef.current = "";
@@ -776,6 +826,7 @@ function OnlineSheet({
       hostId: "",
       hostName: name.trim(),
       myName: name.trim(),
+      showRating,
       questions: questionsRef.current.length ? questionsRef.current : undefined,
       prebuiltSeed: seedRef.current || undefined,
       onlineHost: undefined,
@@ -804,6 +855,7 @@ function OnlineSheet({
       hostId: "",
       hostName: name.trim(),
       myName: name.trim(),
+      showRating,
       questions: questionsRef.current.length ? questionsRef.current : undefined,
       prebuiltSeed: seedRef.current || undefined,
       onlineHost: hostRef.current,
@@ -819,7 +871,7 @@ function OnlineSheet({
         (!botQuery.trim() || bot.name.includes(botQuery.trim()) || String(bot.rating).includes(botQuery.trim())),
     );
     return (
-      <Sheet title="تحدٍ عبر الإنترنت" onClose={onClose}>
+      <Sheet title="تحدٍ عبر الإنترنت" onClose={onClose} compact>
         <h3>لا يوجد منافس حاليًا</h3>
         <p className="duel-hint">
           اختر بوتًا من القائمة، ولكل بوت تصنيف وتقييم. مباراة البوت مقيّمة وتُسجّل في سجلك.
@@ -887,7 +939,7 @@ function OnlineSheet({
 
   if (searching) {
     return (
-      <Sheet title="تحدٍ عبر الإنترنت" onClose={onClose}>
+      <Sheet title="تحدٍ عبر الإنترنت" onClose={onClose} compact>
         <div className="duel-countdown" role="status" aria-live="polite">
           <div className="duel-countdown-number" key={left}>{left > 0 ? left : "•"}</div>
           <p className="duel-countdown-phrase" key={`p-${phraseIdx}`}>{ENCOURAGEMENT_PHRASES[phraseIdx]}</p>
@@ -931,7 +983,7 @@ function OnlineSheet({
   }
 
   return (
-    <Sheet title="تحدٍ عبر الإنترنت" onClose={onClose}>
+    <Sheet title="تحدٍ عبر الإنترنت" onClose={onClose} compact>
       <Field label="اسمك" hint={`اكتب اسمك ليظهر لمنافسك. اسم حسابك: ${defaultName}`}>
         <input
           value={name}
@@ -945,12 +997,16 @@ function OnlineSheet({
         <PacePicker seconds={state.seconds} onChange={state.setSeconds} />
       </div>
       <Field label="المستوى">
-        <LevelPicker
-          level={state.level}
-          expertCount={state.expertCount}
-          onLevel={state.setLevel}
-          onCount={state.setExpertCount}
-          allowExpertCount={false}
+        <LevelPicker level={state.level} onLevel={state.setLevel} />
+      </Field>
+      <Field label={`عدد الأسئلة: ${state.count}`}>
+        <input
+          type="range"
+          min={5}
+          max={30}
+          step={5}
+          value={state.count}
+          onChange={(event) => state.setCount(Number(event.target.value))}
         />
       </Field>
       <Field label="نطاق الأسئلة">
@@ -962,7 +1018,7 @@ function OnlineSheet({
       </label>
       {error ? <p className="duel-error" role="alert">{error}</p> : null}
       <button type="button" className="duel-gold-button is-wide" onClick={start}>
-        ابدأ
+        انشر التغييرات وابدأ
       </button>
     </Sheet>
   );
@@ -970,17 +1026,20 @@ function OnlineSheet({
 
 function CreateSheet({
   defaultName,
+  showRating,
   myId,
+  onSaveName,
   onClose,
   onStart,
 }: {
   defaultName: string;
+  showRating: boolean;
   myId: string;
+  onSaveName: (name: string) => void;
   onClose: () => void;
   onStart: (setup: RoomSetup) => void;
 }) {
-  /* لا اسم افتراضي: كل لاعب يكتب اسمه بنفسه في كل تحدي. */
-  const [name, setName] = useState("");
+  const [name, setName] = useState(defaultName);
   const [step, setStep] = useState<"form" | "share">("form");
   const [room, setRoom] = useState<{ code: string; number: string; seed: number } | null>(null);
   const [qr, setQr] = useState("");
@@ -996,6 +1055,7 @@ function CreateSheet({
     const scopeError = validateScope(state.scope);
     if (scopeError) return setError(scopeError);
     if (name.trim().length < 2) return setError("اكتب اسمك أولًا.");
+    onSaveName(name.trim());
     const code = makeRoomCode();
     const number = makeRoomNumber();
     const seed = hashSeed(code);
@@ -1066,7 +1126,7 @@ function CreateSheet({
 
   if (step === "share" && room) {
     return (
-      <Sheet title="غرفتك جاهزة" onClose={onClose}>
+      <Sheet title="غرفتك جاهزة" onClose={onClose} compact>
         <div className="duel-room-code">
           <span>رمز الغرفة</span>
           <strong>{room.code}</strong>
@@ -1109,6 +1169,7 @@ function CreateSheet({
               hostId: myId,
               hostName: name.trim(),
               myName: name.trim(),
+              showRating,
               questions: prep.questions.length ? prep.questions : undefined,
               prebuiltSeed: prep.questions.length ? room.seed : undefined,
             })
@@ -1122,7 +1183,7 @@ function CreateSheet({
   }
 
   return (
-    <Sheet title="إنشاء غرفة" onClose={onClose}>
+    <Sheet title="إنشاء غرفة" onClose={onClose} compact>
       <Field label="اسمك" hint={`اكتب اسمك ليظهر لأعضاء الغرفة. اسم حسابك: ${defaultName}`}>
         <input
           value={name}
@@ -1132,11 +1193,16 @@ function CreateSheet({
         />
       </Field>
       <Field label="المستوى">
-        <LevelPicker
-          level={state.level}
-          expertCount={state.expertCount}
-          onLevel={state.setLevel}
-          onCount={state.setExpertCount}
+        <LevelPicker level={state.level} onLevel={state.setLevel} />
+      </Field>
+      <Field label={`عدد الأسئلة: ${state.count}`}>
+        <input
+          type="range"
+          min={5}
+          max={60}
+          step={5}
+          value={state.count}
+          onChange={(event) => state.setCount(Number(event.target.value))}
         />
       </Field>
       <Field label="نطاق الأسئلة">
@@ -1199,17 +1265,18 @@ function CreateSheet({
 function JoinSheet({
   defaultName,
   initialCode = "",
+  onSaveName,
   onClose,
   onJoin,
 }: {
   defaultName: string;
   initialCode?: string;
+  onSaveName: (name: string) => void;
   onClose: () => void;
-  onJoin: (code: string, name: string) => void;
+  onJoin: (code: string, name: string, settings: DuelSettings) => void;
 }) {
   const [code, setCode] = useState(initialCode);
-  /* لا اسم افتراضي: كل لاعب يكتب اسمه بنفسه في كل تحدي. */
-  const [name, setName] = useState("");
+  const [name, setName] = useState(defaultName);
   const [scan, setScan] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -1226,7 +1293,14 @@ function JoinSheet({
       setError("لا توجد غرفة بهذا الرمز الآن. تأكد من الرمز أو اطلب من صديقك فتح غرفته.");
       return;
     }
-    onJoin(clean, name.trim());
+    onSaveName(name.trim());
+    onJoin(clean, name.trim(), {
+      level: "intermediate",
+      scope: DEFAULT_SCOPE,
+      seconds: 20,
+      count: 20,
+      speed: false,
+    });
   };
 
   return (
@@ -1339,15 +1413,17 @@ function Scanner({ onClose, onCode }: { onClose: () => void; onCode: (code: stri
 function Sheet({
   title,
   onClose,
+  compact = false,
   children,
 }: {
   title: string;
   onClose: () => void;
+  compact?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="duel-sheet-backdrop" onClick={onClose} role="presentation">
-      <div className="duel-sheet" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
+      <div className={`duel-sheet${compact ? " is-compact" : ""}`} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-label={title}>
         <header>
           <h3>{title}</h3>
           <button type="button" className="duel-icon-button" onClick={onClose} aria-label="إغلاق">

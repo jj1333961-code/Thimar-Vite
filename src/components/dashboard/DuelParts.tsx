@@ -258,7 +258,9 @@ export function PlayersRail({
               <small>
                 {group ? `${group} · ` : player.team ? `المجموعة ${player.team === "A" ? "أ" : "ب"} · ` : ""}
                 {player.isBot && !hideBotTag ? "ذكاء اصطناعي" : `${player.score} نقطة`}
-                {showRatings && typeof player.rating === "number" ? ` · التقييم ${player.rating}` : ""}
+                {showRatings && typeof player.rating === "number" && player.rating > 0
+                  ? ` · التقييم ${player.rating}`
+                  : ""}
                 {clickable ? (together ? " · اضغط للانفصال" : " · اضغط للمجموعة") : ""}
               </small>
             </div>

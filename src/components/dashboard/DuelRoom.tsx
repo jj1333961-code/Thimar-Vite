@@ -10,7 +10,6 @@ import {
   isFibRoom,
   loadAyahPool,
   normalizeDuelAnswer,
-  ROOM_TYPES,
   playAnswerSound,
   seededRandom,
   simulateBot,
@@ -86,8 +85,13 @@ export default function DuelRoom({
   onBotSelected?: (bot: DuelBot) => void;
 }) {
   const me = useMemo(
-    () => ({ id: account.id, name: setup.myName?.trim() || account.fullName || "لاعب", rating: myRating }),
-    [account.id, account.fullName, myRating, setup.myName],
+    () => ({
+      id: account.id,
+      name: setup.myName?.trim() || account.fullName || "لاعب",
+      /* التقييم لا يُرسل للآخرين إن أغلق اللاعب ظهوره من إعدادات التحدي. */
+      rating: setup.showRating ? myRating : 0,
+    }),
+    [account.id, account.fullName, myRating, setup.myName, setup.showRating],
   );
   const channel = useDuelChannel(setup.code, me, true);
   const [info, setInfo] = useState<RoomSetup>(setup);
@@ -122,12 +126,7 @@ export default function DuelRoom({
   /* مجموعات الغرفة: اسم المجموعة لكل لاعب. */
   const [groups, setGroups] = useState<Record<string, string>>({});
   const [groupDraft, setGroupDraft] = useState("");
-  /* لوحة إعدادات الغرفة (⚙️) للمشرف. */
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [roomNameDraft, setRoomNameDraft] = useState(setup.roomName ?? "");
-  const [coverDraft, setCoverDraft] = useState(setup.coverImage ?? "");
-  const [showRatingDraft, setShowRatingDraft] = useState(setup.showRating ?? false);
-  const [rebuildKey, setRebuildKey] = useState(0);
+  const rebuildKey = 0;
   /* إجابة محيرة: إجابات اللاعبين الخاطئة، ثم خيارات التصويت، ثم الأصوات والنقاط. */
   const [fibLies, setFibLies] = useState<Record<number, Record<string, FibLie>>>({});
   const [fibPack, setFibPack] = useState<Record<number, FibOption[]>>({});
@@ -386,7 +385,6 @@ export default function DuelRoom({
         hostName: me.name,
         roomName: infoRef.current.roomName,
         coverImage: infoRef.current.coverImage,
-        showRating: infoRef.current.showRating,
       });
     share();
     const timer = window.setInterval(share, 2500);
@@ -731,7 +729,6 @@ export default function DuelRoom({
             hostName: String(message.hostName ?? prev.hostName),
             roomName: typeof message.roomName === "string" ? message.roomName : prev.roomName,
             coverImage: typeof message.coverImage === "string" ? message.coverImage : prev.coverImage,
-            showRating: typeof message.showRating === "boolean" ? message.showRating : prev.showRating,
           }));
           if (Number(message.startAt)) setStartAt(Number(message.startAt));
           break;
@@ -1248,200 +1245,6 @@ export default function DuelRoom({
     submit(picked.join(" "));
   };
 
-  /* ---------- إعدادات الغرفة (⚙️) — المشرف فقط ---------- */
-
-  /** يحفظ إعدادات الغرفة ويبثّها لكل من فيها. */
-  const saveRoomSettings = (patch: {
-    roomName?: string;
-    coverImage?: string;
-    showRating?: boolean;
-    seconds?: number;
-    types?: string[];
-    rebuild?: boolean;
-  }) => {
-    const nextSettings: DuelSettings = {
-      ...infoRef.current.settings,
-      ...(patch.seconds !== undefined ? { seconds: patch.seconds } : {}),
-      ...(patch.types !== undefined ? { types: patch.types } : {}),
-    };
-    const next: RoomSetup = {
-      ...infoRef.current,
-      settings: nextSettings,
-      roomName: patch.roomName ?? infoRef.current.roomName,
-      coverImage: patch.coverImage ?? infoRef.current.coverImage,
-      showRating: patch.showRating ?? infoRef.current.showRating,
-    };
-    infoRef.current = next;
-    setInfo(next);
-    channel.send({
-      t: "info",
-      settings: nextSettings,
-      tricky: next.tricky,
-      rated: next.rated,
-      teams: next.teams,
-      seed: next.seed,
-      startAt: startAtRef.current,
-      hostId: account.id,
-      hostName: me.name,
-      roomName: next.roomName,
-      coverImage: next.coverImage,
-      showRating: next.showRating,
-    });
-    if (patch.rebuild) {
-      setQuestions([]);
-      questionsRef.current = [];
-      secretsRef.current = new Map();
-      setStatus("loading");
-      setRebuildKey((value) => value + 1);
-    }
-  };
-
-  /** صورة الغرفة: تُصغَّر قبل الحفظ حتى لا تثقل الغرفة. */
-  const pickCover = async (file: File | null) => {
-    if (!file) return;
-    const raw = await new Promise<string>((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result ?? ""));
-      reader.onerror = () => reject(new Error("تعذّر قراءة الصورة"));
-      reader.readAsDataURL(file);
-    }).catch(() => "");
-    if (!raw) return;
-    const image = await new Promise<HTMLImageElement | null>((resolve) => {
-      const element = new Image();
-      element.onload = () => resolve(element);
-      element.onerror = () => resolve(null);
-      element.src = raw;
-    });
-    if (!image) {
-      setCoverDraft(raw);
-      saveRoomSettings({ coverImage: raw });
-      return;
-    }
-    const width = Math.min(900, image.width || 900);
-    const height = Math.round(((image.height || 600) / (image.width || 900)) * width);
-    const canvas = document.createElement("canvas");
-    canvas.width = width;
-    canvas.height = height;
-    canvas.getContext("2d")?.drawImage(image, 0, 0, width, height);
-    const scaled = canvas.toDataURL("image/jpeg", 0.75);
-    setCoverDraft(scaled);
-    saveRoomSettings({ coverImage: scaled });
-  };
-
-  /** شاشة إعدادات الغرفة: الاسم والصورة والتقييم والوقت والأنواع. */
-  const roomSettingsSheet = settingsOpen ? (
-    <div className="duel-sheet-backdrop" role="presentation">
-      <div className="duel-sheet" role="dialog" aria-modal="true" aria-label="إعدادات الغرفة">
-        <header>
-          <h3>إعدادات الغرفة</h3>
-          <button type="button" className="duel-icon-button" onClick={() => setSettingsOpen(false)} aria-label="إغلاق">
-            <Icon name="x" size={18} />
-          </button>
-        </header>
-        <div className="duel-sheet-body">
-          <div className="duel-field">
-            <span>اسم التحدي</span>
-            <input
-              value={roomNameDraft}
-              onChange={(event) => setRoomNameDraft(event.target.value)}
-              onBlur={() => saveRoomSettings({ roomName: roomNameDraft.trim().slice(0, 40) })}
-              placeholder="اسم يظهر في الغرفة"
-              maxLength={40}
-            />
-          </div>
-          <div className="duel-field">
-            <span>صورة السورة أو الغرفة</span>
-            {coverDraft ? (
-              <div className="duel-cover-edit">
-                <img src={coverDraft} alt="صورة الغرفة" />
-                <button
-                  type="button"
-                  className="duel-ghost-button"
-                  onClick={() => {
-                    setCoverDraft("");
-                    saveRoomSettings({ coverImage: "" });
-                  }}
-                >
-                  أزل الصورة
-                </button>
-              </div>
-            ) : null}
-            <label className="duel-upload">
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(event) => void pickCover(event.target.files?.[0] ?? null)}
-              />
-              {coverDraft ? "استبدل الصورة" : "ارفع صورة"}
-            </label>
-            <p className="duel-hint">الصورة اختيارية. تظهر في الغرفة طوال التحدي.</p>
-          </div>
-          <label className="duel-check">
-            <input
-              type="checkbox"
-              checked={showRatingDraft}
-              onChange={(event) => {
-                setShowRatingDraft(event.target.checked);
-                saveRoomSettings({ showRating: event.target.checked });
-              }}
-            />
-            <span>أظهر تقييم كل لاعب للآخرين بجوار النقاط</span>
-          </label>
-          <div className="duel-field">
-            <span>وقت السؤال</span>
-            <div className="duel-seg">
-              {[30, 20, 15, 10].map((seconds) => (
-                <button
-                  key={seconds}
-                  type="button"
-                  className={info.settings.seconds === seconds ? "is-on" : ""}
-                  onClick={() => saveRoomSettings({ seconds, rebuild: true })}
-                >
-                  {seconds} ثانية
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="duel-field">
-            <span>أنواع الأسئلة</span>
-            <div className="duel-type-grid">
-              {ROOM_TYPES.map((entry) => {
-                const current = info.settings.types ?? [];
-                const on = !current.length || current.includes(entry.id);
-                const locked = info.settings.level !== "expert" && entry.id === "writeprev";
-                return (
-                  <button
-                    key={entry.id}
-                    type="button"
-                    className={on ? "is-on" : ""}
-                    disabled={locked}
-                    title={locked ? "للمستوى المحترف فقط" : undefined}
-                    onClick={() => {
-                      const all = ROOM_TYPES.map((item) => item.id);
-                      const base = current.length ? current : all;
-                      const next = base.includes(entry.id)
-                        ? base.filter((item) => item !== entry.id)
-                        : [...base, entry.id];
-                      if (!next.length) return;
-                      saveRoomSettings({ types: next, rebuild: true });
-                    }}
-                  >
-                    {entry.label}
-                    {locked ? " (محترف)" : ""}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="duel-hint">كل تغيير يعيد تحضير أسئلة الغرفة بنوعها الجديد.</p>
-          </div>
-          <button type="button" className="duel-gold-button is-wide" onClick={() => setSettingsOpen(false)}>
-            تم
-          </button>
-        </div>
-      </div>
-    </div>
-  ) : null;
-
   /* ---------- الواجهة ---------- */
   if (status === "loading") {
     return (
@@ -1477,16 +1280,6 @@ export default function DuelRoom({
             <small>{info.mode === "online" ? `${info.settings.count} سؤال` : setup.code} </small>
           </div>
           <div className="duel-topbar-actions">
-            {info.mode === "room" && isHost ? (
-              <button
-                type="button"
-                className="duel-icon-button"
-                onClick={() => setSettingsOpen(true)}
-                aria-label="إعدادات الغرفة"
-              >
-                <Icon name="settings" size={18} />
-              </button>
-            ) : null}
             <button type="button" className="duel-icon-button" onClick={() => setChatOpen(true)} aria-label="الدردشة">
               <Icon name="chat" size={18} />
               {unread ? <i className="duel-dot" /> : null}
@@ -1495,13 +1288,6 @@ export default function DuelRoom({
         </div>
 
         {error ? <p className="duel-error" role="alert">{error}</p> : null}
-
-        {info.mode === "room" && (info.roomName || info.coverImage) ? (
-          <div className="duel-room-hero">
-            {info.coverImage ? <img src={info.coverImage} alt={info.roomName || "صورة الغرفة"} /> : null}
-            {info.roomName ? <strong>{info.roomName}</strong> : null}
-          </div>
-        ) : null}
 
         {info.mode === "online" && channel.players.length < 2 && !chosenBot ? null : (
           <div className="duel-card">
@@ -1513,7 +1299,7 @@ export default function DuelRoom({
               groups={groups}
               onPlayerClick={info.mode === "room" ? toggleGroupWith : undefined}
               hideBotTag={info.mode === "room"}
-              showRatings={Boolean(info.showRating)}
+              showRatings={Boolean(setup.showRating)}
             />
             {info.mode === "room" && isHost ? (
               <div className="duel-actions">
@@ -1680,7 +1466,6 @@ export default function DuelRoom({
         {chatOpen ? (
           <ChatPanel messages={chat} onSend={sendChat} onClose={() => { setChatOpen(false); setUnread(0); }} hostName={hostName} />
         ) : null}
-        {roomSettingsSheet}
       </div>
     );
   }
@@ -1803,16 +1588,6 @@ export default function DuelRoom({
           <small>{info.settings.speed ? "وضع الأسرع" : "وقت موحّد"} · {setup.code}</small>
         </div>
         <div className="duel-topbar-actions">
-          {info.mode === "room" && isHost ? (
-            <button
-              type="button"
-              className="duel-icon-button"
-              onClick={() => setSettingsOpen(true)}
-              aria-label="إعدادات الغرفة"
-            >
-              <Icon name="settings" size={18} />
-            </button>
-          ) : null}
           <button type="button" className="duel-icon-button" onClick={() => setChatOpen(true)} aria-label="الدردشة">
             <Icon name="chat" size={18} />
             {unread ? <i className="duel-dot" /> : null}
@@ -1834,7 +1609,7 @@ export default function DuelRoom({
         groups={groups}
         onPlayerClick={info.mode === "room" ? toggleGroupWith : undefined}
         hideBotTag={info.mode === "room"}
-        showRatings={Boolean(info.showRating)}
+        showRatings={Boolean(setup.showRating)}
       />
 
       <div className="duel-question">
@@ -2027,7 +1802,6 @@ export default function DuelRoom({
       {chatOpen ? (
         <ChatPanel messages={chat} onSend={sendChat} onClose={() => { setChatOpen(false); setUnread(0); }} hostName={hostName} />
       ) : null}
-      {roomSettingsSheet}
 
       {confirmExit ? (
         <div className="duel-sheet-backdrop" role="presentation">
