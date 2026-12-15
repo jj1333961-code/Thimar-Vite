@@ -63,5 +63,5 @@ test("application wiring respects the user's explicit choice", async () => {
   assert.equal(register.includes("rememberThisDevice("), false);
   assert.equal(login.includes("const [remember, setRemember] = useState(false)"), true);
   assert.equal(auth.split("if (remember) {").length - 1, 2);
-  assert.equal(auth.split("clearRememberedDevice();").length - 1, 3);
+  assert.equal(auth.split("clearRememberedDevice();").length - 1, 4);
 });

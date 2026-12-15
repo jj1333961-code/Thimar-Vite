@@ -8,7 +8,6 @@ import {
   averageScore,
   scoreTrend,
   latestSubmissionOf,
-  loadGameProgress,
   loadRecitationAttempts,
   homeworkSurahRange,
   type HomeworkMethod,
@@ -79,7 +78,6 @@ export default function ReportsPage({ account }: { account: Account }) {
   }, [selectedId]);
 
   const selectedStudent = students.find((student) => student.id === selectedId);
-  const gameProgress = selectedStudent ? loadGameProgress(selectedStudent.id) : null;
   const recitationAttempts = selectedStudent ? loadRecitationAttempts(selectedStudent.id) : [];
   const studentHomework = selectedStudent
     ? loadHomework()
@@ -161,9 +159,7 @@ export default function ReportsPage({ account }: { account: Account }) {
                   </div>
                 </SectionCard>
 
-                {gameProgress ? (
-                  <GameProgressCard progress={gameProgress} recitations={recitationAttempts} />
-                ) : null}
+                <GameProgressCard recitations={recitationAttempts} />
 
                 <SectionCard title="تفاصيل الواجبات وتقييم السور" subtitle="كل واجب ونطاق السور وتقييم المعلم لكل سورة على حدة">
                   {studentHomework.length === 0 ? (

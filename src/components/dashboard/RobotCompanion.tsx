@@ -382,7 +382,7 @@ export default function RobotCompanion({
 
   const quickPrompts =
     account.type === "student"
-      ? ["كيف أسمّع؟", "أعطني خطة حفظ", "كيف أراجع وردي؟", "ما هي الألغاز؟"]
+      ? ["كيف أسمّع؟", "أعطني خطة حفظ", "كيف أراجع وردي؟", "ما هي التحديات؟"]
       : account.type === "teacher"
         ? ["كيف أصحّح تسميعًا؟", "كيف أنشئ واجبًا؟", "ما هي التقارير؟", "كيف أتابع طلابي؟"]
         : account.type === "guardian"

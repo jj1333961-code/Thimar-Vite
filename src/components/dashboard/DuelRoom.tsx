@@ -226,7 +226,7 @@ export default function DuelRoom({
 
   const question = questions[index];
   const myAnswer = answers[index]?.[account.id];
-  const remaining = Math.max(0, Math.ceil((endsAt - now) / 1000));
+  const remaining = endsAt > 0 ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0;
   const startCount = startAt ? Math.max(0, Math.ceil((startAt - now) / 1000)) : 0;
 
   /* تنبيه صوتي عند بدء السؤال وعند دخول آخر ٣ ثوانٍ. */
@@ -255,7 +255,7 @@ export default function DuelRoom({
     if (!startedRef.current || finishedRef.current) return;
     markPendingAbandon({
       lastSeen: Date.now(),
-      limitMs: (infoRef.current.settings.seconds || 20) * 1000,
+      limitMs: (infoRef.current.settings.seconds > 0 ? infoRef.current.settings.seconds : 120) * 1000,
       rated: infoRef.current.rated && infoRef.current.mode === "online",
       human: infoRef.current.rated && infoRef.current.mode === "online",
       players: playersRef.current.length,
@@ -549,8 +549,9 @@ export default function DuelRoom({
   };
 
   const openQuestion = (position: number) => {
-    const seconds = infoRef.current.settings.seconds || 20;
-    const endsAtValue = Date.now() + seconds * 1000;
+    const rawSeconds = infoRef.current.settings.seconds;
+    const seconds = rawSeconds > 0 ? rawSeconds : 0;
+    const endsAtValue = seconds > 0 ? Date.now() + seconds * 1000 : 0;
     const fib = fibRef.current;
     setIndex(position);
     indexRef.current = position;
@@ -569,7 +570,11 @@ export default function DuelRoom({
     const current = questionsRef.current[position];
     if (!current) return;
     botsRef.current.forEach((bot, order) => {
-      const plan = simulateBot(infoRef.current.settings.level, seconds, setup.seed + position * 97 + order * 13);
+      const plan = simulateBot(
+        infoRef.current.settings.level,
+        seconds > 0 ? seconds : 30,
+        setup.seed + position * 97 + order * 13,
+      );
       /* البوت المختار سريع: يجيب في أول ثلاث ثوانٍ تقريبًا. */
       const botDelay = Math.min(fib ? 4200 : 3000, Math.max(900, plan.delay * 0.35));
       later(() => {
@@ -649,7 +654,8 @@ export default function DuelRoom({
       const j = Math.floor(rng() * (i + 1));
       [options[i], options[j]] = [options[j], options[i]];
     }
-    const seconds = Math.min(45, Math.max(8, infoRef.current.settings.seconds || 20));
+    const rawSeconds = infoRef.current.settings.seconds;
+    const seconds = rawSeconds > 0 ? Math.min(45, Math.max(8, rawSeconds)) : 30;
     const ends = Date.now() + seconds * 1000;
     setFibPack((prev) => ({ ...prev, [position]: options }));
     setPhase("fib-vote");
@@ -768,7 +774,10 @@ export default function DuelRoom({
             ...prev,
             settings: {
               ...prev.settings,
-              seconds: Number(message.seconds) || prev.settings.seconds,
+              seconds:
+                typeof message.seconds === "number" || typeof message.seconds === "string"
+                  ? Number(message.seconds)
+                  : prev.settings.seconds,
               speed: Boolean(message.speed),
             },
           }));
@@ -948,6 +957,7 @@ export default function DuelRoom({
     if (status !== "playing" || phase !== "question" || !isHost) return undefined;
     const answered = answers[index] ?? {};
     const everyone = players.length > 0 && players.every((player) => answered[player.id]);
+    if (!everyone && !endsAt) return undefined;
     const delay = everyone ? 700 : Math.max(0, endsAt - Date.now()) + 300;
     const timer = window.setTimeout(() => reveal(index), delay);
     return () => window.clearTimeout(timer);
@@ -961,6 +971,7 @@ export default function DuelRoom({
     if (!isHost || !fibMode || status !== "playing" || phase !== "fib-write") return undefined;
     const collected = fibLies[index] ?? {};
     const everyone = players.length > 0 && players.every((player) => Boolean(collected[player.id]?.text));
+    if (!everyone && !endsAt) return undefined;
     const delay = everyone ? 600 : Math.max(0, endsAt - Date.now()) + 250;
     const timer = window.setTimeout(() => buildFibPack(index), delay);
     return () => window.clearTimeout(timer);
@@ -972,6 +983,7 @@ export default function DuelRoom({
     if (!isHost || !fibMode || status !== "playing" || phase !== "fib-vote") return undefined;
     const votes = fibVotes[index] ?? {};
     const everyone = players.length > 0 && players.every((player) => Boolean(votes[player.id]));
+    if (!everyone && !endsAt) return undefined;
     const delay = everyone ? 600 : Math.max(0, endsAt - Date.now()) + 250;
     const timer = window.setTimeout(() => finishFib(index), delay);
     return () => window.clearTimeout(timer);
@@ -1616,7 +1628,9 @@ export default function DuelRoom({
         </button>
         <div>
           <strong>سؤال {index + 1} من {questions.length}</strong>
-          <small>{info.settings.speed ? "وضع الأسرع" : "وقت موحّد"} · {setup.code}</small>
+          <small>
+            {info.settings.speed ? "وضع الأسرع" : info.settings.seconds > 0 ? "وقت موحّد" : "بلا وقت"} · {setup.code}
+          </small>
         </div>
         <div className="duel-topbar-actions">
           <button type="button" className="duel-icon-button" onClick={() => setChatOpen(true)} aria-label="الدردشة">
@@ -1626,12 +1640,18 @@ export default function DuelRoom({
         </div>
       </div>
 
-      <div className="duel-timer">
-        <div className="duel-timer-bar">
-          <span style={{ width: `${Math.max(0, Math.min(100, (remaining / info.settings.seconds) * 100))}%` }} />
+      {info.settings.seconds > 0 ? (
+        <div className="duel-timer">
+          <div className="duel-timer-bar">
+            <span style={{ width: `${Math.max(0, Math.min(100, (remaining / info.settings.seconds) * 100))}%` }} />
+          </div>
+          <strong>{remaining}</strong>
         </div>
-        <strong>{remaining}</strong>
-      </div>
+      ) : (
+        <div className="duel-timer duel-timer-none">
+          <strong>بلا وقت</strong>
+        </div>
+      )}
 
       <PlayersRail
         players={players}
@@ -1814,7 +1834,15 @@ export default function DuelRoom({
 
         {phase === "reveal" ? (
           <div className="duel-reveal">
-            <strong>{myAnswer?.correct ? "إجابة صحيحة" : myAnswer ? "إجابة خاطئة" : "انتهى الوقت"}</strong>
+            <strong>
+              {myAnswer?.correct
+                ? "إجابة صحيحة"
+                : myAnswer
+                  ? "إجابة خاطئة"
+                  : info.settings.seconds > 0
+                    ? "انتهى الوقت"
+                    : "لم تُجب"}
+            </strong>
             <span>الصحيح: {answerOf(question)}</span>
             <small>{referenceOf(question)}</small>
           </div>

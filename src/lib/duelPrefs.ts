@@ -66,3 +66,28 @@ export function saveDuelPrefs(storage: WritableStorage, accountId: string, prefs
     /* التخزين غير متاح: تبقى القيم في الذاكرة. */
   }
 }
+
+const TOUR_REQUEST_PREFIX = "thimar.duel.tour.";
+
+type RemovableStorage = ReadableStorage & WritableStorage & { removeItem(key: string): void };
+
+/** يطلب جولة شرح صفحة التحدي عند فتح الصفحة (من زر إعادة الجولة في الإعدادات). */
+export function requestDuelTour(storage: WritableStorage, accountId: string): void {
+  try {
+    storage.setItem(`${TOUR_REQUEST_PREFIX}${accountId}`, "1");
+  } catch {
+    /* التخزين غير متاح. */
+  }
+}
+
+/** يقرأ طلب الجولة ويستهلكه حتى لا تتكرر الجولة مع كل فتح للصفحة. */
+export function takeDuelTourRequest(storage: RemovableStorage, accountId: string): boolean {
+  const key = `${TOUR_REQUEST_PREFIX}${accountId}`;
+  try {
+    if (storage.getItem(key) !== "1") return false;
+    storage.removeItem(key);
+    return true;
+  } catch {
+    return false;
+  }
+}

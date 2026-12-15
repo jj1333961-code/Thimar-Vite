@@ -4,6 +4,7 @@ import FatwaOfflineCard from "./FatwaOfflineCard";
 import AppFilesCard from "./AppFilesCard";
 import { loadAccounts, setAccountStatus, loadComplaints, resolveComplaint,   deleteAccount, banAccount, unbanAccount, type Account, type Complaint } from "../../lib/auth";
 import { showFloatingToast } from "../../lib/floatingToast";
+import { requestDuelTour } from "../../lib/duelPrefs";
 import { verifyPassword } from "../../lib/password";
 import {
   loadSettings,
@@ -796,6 +797,21 @@ export default function SettingsPage({
       </div>
       )}
 
+      {!activeGroup && (
+        <SectionCard title="شرح صفحة التحدي" subtitle="جولة قصيرة تحدد كل خانة في صفحة التحدي وتشرحها خطوة بخطوة">
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => {
+              requestDuelTour(localStorage, account.id);
+              window.dispatchEvent(new CustomEvent("thimar:open-challenge-tour"));
+            }}
+          >
+            <Icon name="play" size={16} /> إعادة جولة الشرح
+          </button>
+        </SectionCard>
+      )}
+
       {activeGroup === "appearance" && (
       <SectionCard title="اللغة والخط">
         <div className="settings-grid">
@@ -1302,7 +1318,7 @@ export default function SettingsPage({
       )}
 
       {activeGroup === "ai" && (
-      <SectionCard title="رفيق ثمار والذكاء الاصطناعي (Gemini)" subtitle="توليد الاختبارات والألغاز، تصحيح التسميع، ردود الشكاوى، والرفيق الصوتي">
+      <SectionCard title="رفيق ثمار والذكاء الاصطناعي (Gemini)" subtitle="توليد الاختبارات، تصحيح التسميع، ردود الشكاوى، والرفيق الصوتي">
         <div className="settings-grid">
           <label>
             <span>ظهور رفيق ثمار على الواجهة</span>

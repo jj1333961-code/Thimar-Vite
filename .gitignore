@@ -77,3 +77,6 @@ SIGNING-CREDENTIALS.txt
 .storepass
 .keypass
 backups/
+
+deploy-dist-preview/
+deploy-manifest-preview.json

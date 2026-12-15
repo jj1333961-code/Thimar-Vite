@@ -6,7 +6,6 @@ const NotificationsPage = lazy(() => import("./dashboard/NotificationsPage"));
 const HomeworkPage = lazy(() => import("./dashboard/HomeworkPage"));
 const ReportsPage = lazy(() => import("./dashboard/ReportsPage"));
 const ChildrenPage = lazy(() => import("./dashboard/ChildrenPage"));
-const ChallengesPage = lazy(() => import("./dashboard/ChallengesPage"));
 const ChallengeHub = lazy(() => import("./dashboard/ChallengeHub"));
 const SettingsPage = lazy(() => import("./dashboard/SettingsPage"));
 const RecitationCoach = lazy(() => import("./dashboard/RecitationCoach"));
@@ -75,6 +74,16 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     };
     window.addEventListener("thimar:open-chat", openChat);
     return () => window.removeEventListener("thimar:open-chat", openChat);
+  }, []);
+
+  /* زر «إعادة جولة الشرح» في الإعدادات يفتح صفحة التحدي لتشغيل الجولة. */
+  useEffect(() => {
+    const openChallengeTour = () => {
+      window.history.pushState({ thimarTab: "challenge" }, "");
+      setActive("challenge");
+    };
+    window.addEventListener("thimar:open-challenge-tour", openChallengeTour);
+    return () => window.removeEventListener("thimar:open-challenge-tour", openChallengeTour);
   }, []);
 
   useEffect(() => {
@@ -180,7 +189,6 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       { id: "home", label: t(L, "nav.home"), icon: "home" as const },
       { id: "messages", label: t(L, "nav.messages"), icon: "chat" as const },
       { id: "path", label: t(L, "nav.path"), icon: "book" as const },
-      { id: "games", label: t(L, "nav.games"), icon: "sparkles" as const },
       { id: "challenge", label: t(L, "nav.challenge"), icon: "chart" as const },
       { id: "settings", label: t(L, "nav.settings"), icon: "settings" as const },
     ],
@@ -346,8 +354,6 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
         return <ReportsPage account={account} />;
       case "children":
         return <ChildrenPage account={account} />;
-      case "games":
-        return <ChallengesPage account={account} />;
       case "path":
         return <MemoHome account={account} />;
       case "challenge":

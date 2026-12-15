@@ -119,11 +119,23 @@ export function ScopePicker({
 
 /* ------------------------- سرعة الإجابة ------------------------- */
 
-/** ثلاث سرعات ثابتة: بطيء 30، متوسط 18، سريع 10. بلا شريط وقت. */
-export function PacePicker({ seconds, onChange }: { seconds: number; onChange: (seconds: number) => void }) {
+/** سرعات ثابتة (بطيء 30، متوسط 18، سريع 10) مع خيار «بلا وقت» عند السماح به. */
+export function PacePicker({
+  seconds,
+  onChange,
+  allowNone = true,
+}: {
+  seconds: number;
+  onChange: (seconds: number) => void;
+  allowNone?: boolean;
+}) {
+  const options: Array<{ id: string; label: string; seconds: number }> = [
+    ...DUEL_PACE,
+    ...(allowNone ? [{ id: "none", label: "بلا وقت", seconds: 0 }] : []),
+  ];
   return (
-    <div className="duel-seg">
-      {DUEL_PACE.map((pace) => (
+    <div className="duel-seg duel-pace-seg">
+      {options.map((pace) => (
         <button
           key={pace.id}
           type="button"
@@ -131,7 +143,7 @@ export function PacePicker({ seconds, onChange }: { seconds: number; onChange: (
           onClick={() => onChange(pace.seconds)}
         >
           {pace.label}
-          <small>{pace.seconds} ثانية</small>
+          <small>{pace.seconds > 0 ? `${pace.seconds} ثانية` : "بلا حد"}</small>
         </button>
       ))}
     </div>

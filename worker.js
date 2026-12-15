@@ -1,4 +1,4 @@
-import { handlePush } from "./freebuff-sites-build/push.js";
+import { handlePush } from "./worker-push.js";
 
 const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/openai";
 const DEFAULT_MODEL = "gemini-3.5-flash";
@@ -373,6 +373,32 @@ async function route(request, env) {
 
     // إشعارات الدفع (Web Push + FCM) — تعمل والتطبيق مغلق.
     if (url.pathname.startsWith("/api/push/")) {
+      /* تشخيص المزودين حساس: لا يُكشف إلا لخادم يملك السر. */
+      if (url.pathname === "/api/push/health") {
+        const secret = String(env.THIMAR_PUSH_SECRET || "").trim();
+        if (!secret || !sameSecret(request.headers.get("x-push-secret") || "", secret)) {
+          return json(404, { error: "NOT_FOUND" });
+        }
+      }
+      /* الإرسال يتطلب مصادقة خادمية: سر مشترك (خادم/CI) أو جلسة ثمار سارية
+         ولمستخدم يرسل إلى حسابه نفسه فقط. لا إرسال مجهول ولا لأطراف أخرى. */
+      if (url.pathname === "/api/push/send" || url.pathname === "/api/push/test") {
+        if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+        const secret = String(env.THIMAR_PUSH_SECRET || "").trim();
+        const provided = request.headers.get("x-push-secret") || "";
+        const serverAuthorized = Boolean(secret) && sameSecret(provided, secret);
+        if (!serverAuthorized) {
+          const sub = await verifySession(request, env);
+          if (!sub) return json(401, { error: "AUTH_REQUIRED" });
+          let body = null;
+          try { body = JSON.parse(await request.clone().text()); } catch { body = null; }
+          const rawIds = Array.isArray(body?.accountIds) ? body.accountIds : body?.accountId ? [body.accountId] : [];
+          const ids = rawIds.filter((value) => typeof value === "string" && value);
+          if (!ids.length || ids.some((id) => id !== sub)) {
+            return json(403, { error: "RECIPIENT_NOT_ALLOWED" });
+          }
+        }
+      }
       const handled = await handlePush(request, env, url);
       if (handled) return handled;
     }

@@ -12,10 +12,12 @@ import { ENCOURAGEMENT_PHRASES, SALAWAT_PHRASE } from "../../lib/encouragement";
 import { roomExists } from "../../lib/duelNet";
 import { quickMatch } from "../../lib/matchmaking";
 import { takeExpiredAbandon } from "../../lib/duelGuard";
-import { loadDuelPrefs, saveDuelPrefs, type DuelPrefs } from "../../lib/duelPrefs";
+import { loadDuelPrefs, saveDuelPrefs, takeDuelTourRequest, type DuelPrefs } from "../../lib/duelPrefs";
+import DuelTour, { type DuelTourStep } from "./DuelTour";
 import { prependDuelMatch } from "../../lib/duelLog";
 import {
   DUEL_LEVELS,
+  DUEL_MAX_SETUP_QUESTIONS,
   EXPERT_MAX,
   MOTIVATION,
   ROOM_TYPES,
@@ -29,6 +31,7 @@ import {
   makeRoomCode,
   makeRoomNumber,
   nextMotivation,
+  onlineCountFor,
   saveDuelProfile,
   settingsSignature,
   validateScope,
@@ -43,6 +46,45 @@ import {
 type Sheet = null | "online" | "create" | "join";
 
 const DEFAULT_SCOPE: DuelScope = { kind: "full", juzs: [], surahs: [] };
+
+/* خطوات جولة الشرح: كل خطوة تحدد خانة وتشرحها برسالة عائمة بجوارها. */
+const TOUR_STEPS: DuelTourStep[] = [
+  {
+    target: '[data-tour="rank"]',
+    title: "التقييم والترتيب",
+    body: "هنا ترى ترتيبك بين اللاعبين وتقييمك الحالي. التقييم يتغير في تحديات الإنترنت مع لاعب حقيقي فقط.",
+  },
+  {
+    target: '[data-tour="prefs"]',
+    title: "إعدادات التحدي",
+    body: "اضغط هنا لتغيير اسمك في التحدي، وإظهار تقييمك، وصوت التنبيه والاهتزاز، ونسخ رمز الغرفة تلقائيًا، وتحديد ما يُسجّل في سجل المباريات.",
+  },
+  {
+    target: '[data-tour="online"]',
+    title: "تحدٍ عبر الإنترنت",
+    body: "ابحث عن منافس بنفس إعداداتك. إن لم يوجد منافس حاليًا تظهر قائمة بوتات تختار منها.",
+  },
+  {
+    target: '[data-tour="create"]',
+    title: "إنشاء غرفة",
+    body: "أنشئ غرفة خاصة لأصدقائك. تحصل على رمز ورابط ورمز QR، ويمكن نسخ الرمز تلقائيًا.",
+  },
+  {
+    target: '[data-tour="join"]',
+    title: "الانضمام لغرفة",
+    body: "أدخل رمز الغرفة أو امسح رمز QR أو افتح رابط الدعوة لتدخل إلى غرفة صديقك.",
+  },
+  {
+    target: '[data-tour="offline"]',
+    title: "بدون إنترنت (وجهاً لوجه)",
+    body: "العب مع من بجوارك على جهاز واحد بدون اتصال بالإنترنت.",
+  },
+  {
+    target: '[data-tour="log"]',
+    title: "سجل المباريات",
+    body: "كل مبارياتك تُحفظ هنا. اضغط على أي مباراة لترى نتيجتها ومراجعة أسئلتها.",
+  },
+];
 
 /* إعدادات التحدي عامة لكل تحديات الحساب: الاسم وظهور التقييم، وتُحفظ لكل حساب على حدة. */
 function accountFallbackName(account: Account): string {
@@ -131,7 +173,7 @@ export default function ChallengeHub({ account }: { account: Account }) {
     loadDuelPrefs(localStorage, account.id, accountFallbackName(account)),
   );
   const [prefsOpen, setPrefsOpen] = useState(false);
-  const [introOpen, setIntroOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const sessionRef = useRef<RoomSetup | null>(null);
   const prefsRef = useRef(prefs);
   prefsRef.current = prefs;
@@ -151,12 +193,12 @@ export default function ChallengeHub({ account }: { account: Account }) {
   };
   sessionRef.current = session;
 
-  /* شرح مختصر يظهر أول مرة يدخل فيها اللاعب صفحة التحدي (لكل حساب). */
+  /* جولة الشرح تظهر أول مرة يدخل فيها اللاعب صفحة التحدي (لكل حساب)، أو عند طلبها من الإعدادات. */
   useEffect(() => {
-    if (!prefs.introSeen) setIntroOpen(true);
+    if (!prefs.introSeen || takeDuelTourRequest(localStorage, account.id)) setTourOpen(true);
   }, [prefs.introSeen, account.id]);
-  const closeIntro = () => {
-    setIntroOpen(false);
+  const closeTour = () => {
+    setTourOpen(false);
     updatePrefs({ introSeen: true });
   };
 
@@ -434,26 +476,27 @@ export default function ChallengeHub({ account }: { account: Account }) {
 
   return (
     <div className="page duel-hub" dir="rtl">
-      <div className="duel-rank-box">
-        <div className="duel-rank-main">
-          <span className="duel-rank-label">ترتيبك</span>
-          <strong className="duel-rank-number">#{rank.rank}</strong>
-        </div>
-        <span className="duel-rank-divider" aria-hidden="true" />
-        <div className="duel-rank-main">
-          <span className="duel-rank-label">تقييمك</span>
-          <span className="duel-rank-value">
+      <div className="duel-top-row">
+        <div className="duel-rank-box" data-tour="rank">
+          <div className="duel-rank-main">
+            <span className="duel-rank-label">ترتيبك</span>
+            <strong className="duel-rank-number">#{rank.rank}</strong>
+          </div>
+          <span className="duel-rank-divider" aria-hidden="true" />
+          <div className="duel-rank-main">
+            <span className="duel-rank-label">تقييمك</span>
             <strong className="duel-rank-number">{profile.rating}</strong>
-            <button
-              type="button"
-              className="duel-icon-button duel-rank-settings"
-              onClick={() => setPrefsOpen(true)}
-              aria-label="إعدادات التحدي"
-            >
-              <Icon name="settings" size={15} />
-            </button>
-          </span>
+          </div>
         </div>
+        <button
+          type="button"
+          className="duel-rank-settings"
+          data-tour="prefs"
+          onClick={() => setPrefsOpen(true)}
+          aria-label="إعدادات التحدي"
+        >
+          <Icon name="settings" size={22} />
+        </button>
       </div>
 
       {notice ? (
@@ -465,7 +508,7 @@ export default function ChallengeHub({ account }: { account: Account }) {
 
       <div className="duel-tiles">
         {tiles.map((tile) => (
-          <button key={tile.id} type="button" className={`duel-tile duel-tile-${tile.tone}`} onClick={tile.onClick}>
+          <button key={tile.id} type="button" className={`duel-tile duel-tile-${tile.tone}`} data-tour={tile.id} onClick={tile.onClick}>
             <span className="duel-tile-glyph">
               <Icon name={tile.icon} size={30} />
             </span>
@@ -474,7 +517,7 @@ export default function ChallengeHub({ account }: { account: Account }) {
         ))}
       </div>
 
-      <section className="duel-matches">
+      <section className="duel-matches" data-tour="log">
         <header>
           <h3>سجل المباريات</h3>
           <span>{profile.matches} مباراة · {profile.wins} فوز · {profile.log.length} في السجل</span>
@@ -621,21 +664,7 @@ export default function ChallengeHub({ account }: { account: Account }) {
         </Sheet>
       ) : null}
 
-      {introOpen ? (
-        <Sheet title="شرح مختصر" onClose={closeIntro}>
-          <p className="duel-hint">
-            أهلاً بك في ساحة التحدي. اختر تحدٍّا عبر الإنترنت، أو أنشئ غرفة لأصدقائك، أو انضم إلى غرفة برمزها، أو العب وجهاً لوجه بلا إنترنت.
-          </p>
-          <ul className="duel-intro-list">
-            <li>التقييم يتغير عبر الإنترنت فقط، ومباريات الغرف والبوت لا تغيّره.</li>
-            <li>زر الإعدادات بجوار تقييمك يحفظ اسمك ويضبط الصوت والاهتزاز والسجل.</li>
-            <li>لكل لاعب اسم يكتبه مرة واحدة، ويُستخدم في كل تحدياته.</li>
-          </ul>
-          <button type="button" className="duel-gold-button is-wide" onClick={closeIntro}>
-            ابدأ
-          </button>
-        </Sheet>
-      ) : null}
+      {tourOpen ? <DuelTour steps={TOUR_STEPS} onClose={closeTour} /> : null}
     </div>
   );
 }
@@ -704,6 +733,11 @@ function OnlineSheet({
 }) {
   const [name, setName] = useState(defaultName);
   const state = useSettingsState(20);
+  /* عبر الإنترنت: المستوى يحدد عدد الأسئلة (10 / 16 / 24)، واللاعب يختار السرعة فقط. */
+  const onlineSettings = useMemo<DuelSettings>(
+    () => ({ ...state.settings, count: onlineCountFor(state.level), speed: false }),
+    [state.settings, state.level],
+  );
   const [error, setError] = useState("");
 
   const [searching, setSearching] = useState(false);
@@ -770,7 +804,7 @@ function OnlineSheet({
     setBotLimit(40);
     setError("");
 
-    const settings = state.settings;
+    const settings = onlineSettings;
     /*
      * بذرة واحدة لكل إعدادات في نافذة عشر دقائق، حتى يتحضّر الطرفان
      * بالأسئلة نفسها قبل اللقاء بدل الانتظار بعد العد التنازلي.
@@ -871,7 +905,7 @@ function OnlineSheet({
     matchRef.current?.cancel();
     matchRef.current = null;
     setSearching(false);
-    const settings = state.settings;
+    const settings = onlineSettings;
     const bucket = Math.floor(Date.now() / (10 * 60 * 1000));
     const code = `O${settingsSignature(settings)}${bucket.toString(36).slice(-4).toUpperCase()}`;
     onStart({
@@ -903,7 +937,7 @@ function OnlineSheet({
     matchRef.current?.cancel();
     matchRef.current = null;
     setSearching(false);
-    const settings = state.settings;
+    const settings = onlineSettings;
     onStart({
       code: matchedCodeRef.current,
       mode: "online",
@@ -1052,33 +1086,19 @@ function OnlineSheet({
           autoComplete="name"
         />
       </Field>
-      <div className="duel-field">
-        <span>سرعة الإجابة</span>
-        <PacePicker seconds={state.seconds} onChange={state.setSeconds} />
-      </div>
-      <Field label="المستوى">
+      <Field label="المستوى" hint={`عدد الأسئلة: ${onlineSettings.count} سؤالًا — يحدده المستوى تلقائيًا.`}>
         <LevelPicker level={state.level} onLevel={state.setLevel} />
       </Field>
-      <Field label={`عدد الأسئلة: ${state.count}`}>
-        <input
-          type="range"
-          min={5}
-          max={30}
-          step={5}
-          value={state.count}
-          onChange={(event) => state.setCount(Number(event.target.value))}
-        />
-      </Field>
+      <div className="duel-field">
+        <span>السرعة</span>
+        <PacePicker seconds={state.seconds} onChange={state.setSeconds} allowNone={false} />
+      </div>
       <Field label="نطاق الأسئلة">
         <ScopePicker scope={state.scope} onChange={state.setScope} />
       </Field>
-      <label className="duel-check">
-        <input type="checkbox" checked={state.speed} onChange={(event) => state.setSpeed(event.target.checked)} />
-        <span>وضع الأسرع: أول إجابة صحيحة تُلغي السؤال عند الباقين</span>
-      </label>
       {error ? <p className="duel-error" role="alert">{error}</p> : null}
       <button type="button" className="duel-gold-button is-wide" onClick={start}>
-        انشر التغييرات وابدأ
+        ابحث عن منافس وابدأ
       </button>
     </Sheet>
   );
@@ -1224,7 +1244,9 @@ function CreateSheet({
         <p className="duel-hint" role="status">
           {roomReady
             ? "الغرفة جاهزة بالكامل. يمكنك الدخول الآن."
-            : `نجهّز الغرفة… ${prep.done ? "الأسئلة جاهزة" : `الأسئلة ${Math.round(prep.progress * 100)}%`} · يُفتح الباب بعد ${countdown} ثانية`}
+            : countdown > 0
+              ? `نجهّز الغرفة… ${prep.done ? "الأسئلة جاهزة" : `الأسئلة ${Math.round(prep.progress * 100)}%`} · يُفتح الباب بعد ${countdown} ثانية`
+              : `نجهّز الأسئلة… ${Math.round(prep.progress * 100)}% · يُفتح الباب فور جهوزها`}
         </p>
         <button
           type="button"
@@ -1267,14 +1289,14 @@ function CreateSheet({
           autoComplete="name"
         />
       </Field>
-      <Field label="المستوى">
+      <Field label="المستوى" hint="تُولَّد الأسئلة حسب المستوى المختار.">
         <LevelPicker level={state.level} onLevel={state.setLevel} />
       </Field>
       <Field label={`عدد الأسئلة: ${state.count}`}>
         <input
           type="range"
           min={5}
-          max={60}
+          max={DUEL_MAX_SETUP_QUESTIONS}
           step={5}
           value={state.count}
           onChange={(event) => state.setCount(Number(event.target.value))}
@@ -1284,8 +1306,8 @@ function CreateSheet({
         <ScopePicker scope={state.scope} onChange={state.setScope} />
       </Field>
       <div className="duel-field">
-        <span>سرعة الإجابة</span>
-        <PacePicker seconds={state.seconds} onChange={state.setSeconds} />
+        <span>وقت الإجابة</span>
+        <PacePicker seconds={state.seconds} onChange={state.setSeconds} allowNone />
       </div>
       <div className="duel-field">
         <span>أنواع الأسئلة</span>

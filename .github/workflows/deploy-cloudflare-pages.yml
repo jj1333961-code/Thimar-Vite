@@ -5,8 +5,16 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+  security-events: write
+
 jobs:
+  security:
+    uses: ./.github/workflows/security.yml
+
   deploy:
+    needs: security
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

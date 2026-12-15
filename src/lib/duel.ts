@@ -56,6 +56,20 @@ export function levelInfo(level: DuelLevel) {
   return DUEL_LEVELS.find((item) => item.id === level) ?? DUEL_LEVELS[0];
 }
 
+/** عدد أسئلة التحدي عبر الإنترنت يحدده المستوى: 10 / 16 / 24. */
+export const ONLINE_LEVEL_COUNTS: Record<DuelLevel, number> = {
+  beginner: 10,
+  intermediate: 16,
+  expert: 24,
+};
+
+export function onlineCountFor(level: DuelLevel): number {
+  return ONLINE_LEVEL_COUNTS[level] ?? 10;
+}
+
+/** أقصى عدد أسئلة في الغرف الخاصة والتحدي وجهاً لوجه. */
+export const DUEL_MAX_SETUP_QUESTIONS = 50;
+
 export function questionCountFor(level: DuelLevel, expertCount: number): number {
   if (level !== "expert") return levelInfo(level).count;
   return Math.max(EXPERT_MIN, Math.min(EXPERT_MAX, Math.round(expertCount || EXPERT_DEFAULT)));
@@ -926,7 +940,8 @@ export function simulateBot(level: DuelLevel, seconds: number, seed: number): Bo
   const info = levelInfo(level);
   const accuracy = Math.max(0.28, Math.min(0.9, info.accuracy + (rng() - 0.5) * 0.16));
   const correct = rng() < accuracy;
-  const base = Math.min(seconds - 1, info.think + rng() * (seconds / 2));
+  const span = seconds > 0 ? seconds : 30;
+  const base = Math.min(span - 1, info.think + rng() * (span / 2));
   return { correct, delay: Math.max(1.2, base) * 1000 };
 }
 

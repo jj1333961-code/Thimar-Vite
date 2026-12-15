@@ -8,7 +8,7 @@
 import { loadHafsSurah } from "./mushafText";
 import { surahs } from "../data/surahs";
 import { tuhfaSections } from "../data/tuhfa";
-import { ISLAMIC_BANK } from "./challenges";
+import { ISLAMIC_BANK } from "./islamicBank";
 import { surahsForJuzs, juzOfSurah, surahAyahCounts, juzStarts } from "../data/juzSurahs";
 
 export type ArenaCategory = "quran" | "tuhfa" | "islamic" | "mutashabihat" | "tajweed" | "rulings" | "vocabulary" | "surahjuz";

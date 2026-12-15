@@ -1,0 +1,13 @@
+{
+  "policy": "كل استثناء يحتاج سببًا ومالكًا وتاريخ انتهاء. الاستثناء المنتهي يُفشل الفحص.",
+  "exceptions": [
+    {
+      "id": "google-api-key:packaging/android/app/google-services.json:18",
+      "rule": "google-api-key",
+      "file": "packaging/android/app/google-services.json",
+      "reason": "مفتاح Firebase Android العام (client API key) يُشحن داخل التطبيق بطبيعته ويُقيَّد في Google Cloud بحزمة التطبيق وبصمة SHA؛ ليس سرًا خادميًا.",
+      "owner": "security-team",
+      "expires": "2027-06-30"
+    }
+  ]
+}

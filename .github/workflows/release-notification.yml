@@ -12,14 +12,19 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
+  security-events: write
 
 concurrency:
   group: thimar-release-notification
   cancel-in-progress: false
 
 jobs:
+  security:
+    uses: ./.github/workflows/security.yml
+
   notify:
+    needs: security
     if: ${{ github.event_name == 'workflow_dispatch' || github.event.release.prerelease == false }}
     runs-on: ubuntu-latest
     steps:

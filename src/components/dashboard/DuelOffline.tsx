@@ -5,15 +5,13 @@ import { PacePicker, ScopePicker } from "./DuelParts";
 import { vibrate } from "../../lib/sound";
 import {
   DUEL_LEVELS,
-  EXPERT_DEFAULT,
-  EXPERT_MAX,
-  EXPERT_MIN,
+  DUEL_MAX_SETUP_QUESTIONS,
+  ROOM_TYPES,
   buildQuestionSet,
   loadAyahPool,
   playAnswerSound,
   playQuestionStartSound,
   playTimeWarningSound,
-  questionCountFor,
   type DuelLevel,
   type DuelQuestion,
   type DuelScope,
@@ -43,7 +41,9 @@ export default function DuelOffline({
   const [level, setLevel] = useState<DuelLevel>("beginner");
   const [scope, setScope] = useState<DuelScope>({ kind: "full", juzs: [], surahs: [] });
   const [seconds, setSeconds] = useState(20);
-  const [expertCount, setExpertCount] = useState(EXPERT_DEFAULT);
+  const [count, setCount] = useState(10);
+  /* أنواع الأسئلة: فارغة = كل الأنواع المسموحة للمستوى. */
+  const [types, setTypes] = useState<string[]>([]);
   const [questions, setQuestions] = useState<DuelQuestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -68,7 +68,6 @@ export default function DuelOffline({
   const readyRef = useRef(ready);
   readyRef.current = ready;
 
-  const count = questionCountFor(level, expertCount);
   /* الأسماء كما كتبها اللاعبون فقط: لا اسم تلقائي. */
   const activeNames = useMemo(() => names.map((name) => name.trim()), [names]);
 
@@ -77,19 +76,19 @@ export default function DuelOffline({
     return () => window.clearInterval(timer);
   }, []);
 
-  const remaining = ready ? Math.max(0, Math.ceil((deadline - now) / 1000)) : seconds;
+  const remaining = ready && seconds > 0 ? Math.max(0, Math.ceil((deadline - now) / 1000)) : seconds;
   const question = questions[index];
 
   /* تنبيه صوتي عند بدء الدور وعند دخول آخر ٣ ثوانٍ. */
   const warningSoundKeyRef = useRef("");
   useEffect(() => {
-    if (!soundAlert || stage !== "playing" || !ready || reveal) return;
+    if (!soundAlert || stage !== "playing" || !ready || reveal || seconds <= 0) return;
     if (remaining > 3 || remaining <= 0) return;
     const key = `${index}-${turn}`;
     if (warningSoundKeyRef.current === key) return;
     warningSoundKeyRef.current = key;
     playTimeWarningSound();
-  }, [soundAlert, stage, ready, reveal, remaining, index, turn]);
+  }, [soundAlert, stage, ready, reveal, remaining, seconds, index, turn]);
 
   const start = async () => {
     if (activeNames.length < 2) {
@@ -103,9 +102,10 @@ export default function DuelOffline({
     setLoading(true);
     setError("");
     try {
+      const allowedTypes = types.filter((id) => level === "expert" || id !== "writeprev");
       const built = await buildQuestionSet(
         () => loadAyahPool(scope, Math.min(count * 3 + 100, 3600)),
-        { level, scope, seconds, count, speed: false },
+        { level, scope, seconds, count, speed: false, types: allowedTypes },
         Date.now() % 100000,
         [],
       );
@@ -131,7 +131,7 @@ export default function DuelOffline({
     setReady(true);
     setPicked([]);
     setWriteValue("");
-    setDeadline(Date.now() + seconds * 1000);
+    setDeadline(seconds > 0 ? Date.now() + seconds * 1000 : 0);
     setNow(Date.now());
     warningSoundKeyRef.current = "";
     if (soundAlert) playQuestionStartSound();
@@ -158,7 +158,8 @@ export default function DuelOffline({
       question.type === "write"
         ? normalize(choice) === normalize(question.answer)
         : choice === question.answer;
-    const spent = Math.max(0, seconds - Math.max(0, Math.ceil((deadline - Date.now()) / 1000)));
+    const spent =
+      seconds > 0 ? Math.max(0, seconds - Math.max(0, Math.ceil((deadline - Date.now()) / 1000))) : 0;
     /* نثبّت صاحب الدور الآن: تحديث الحالة يُنفَّذ بعد أن يتغيّر turnRef إلى اللاعب التالي. */
     const turnIndex = turnRef.current;
     const player = activeNames[turnIndex];
@@ -193,7 +194,7 @@ export default function DuelOffline({
   };
 
   useEffect(() => {
-    if (stage !== "playing" || !ready || reveal) return undefined;
+    if (stage !== "playing" || !ready || reveal || seconds <= 0) return undefined;
     if (Date.now() >= deadline) {
       record("");
       return undefined;
@@ -271,24 +272,55 @@ export default function DuelOffline({
               </button>
             ))}
           </div>
-          {level === "expert" ? (
-            <label className="duel-field">
-              <span>عدد الأسئلة ({expertCount})</span>
-              <input
-                type="range"
-                min={EXPERT_MIN}
-                max={EXPERT_MAX}
-                step={10}
-                value={expertCount}
-                onChange={(event) => setExpertCount(Number(event.target.value))}
-              />
-            </label>
-          ) : null}
+          <label className="duel-field">
+            <span>عدد الأسئلة ({count})</span>
+            <input
+              type="range"
+              min={5}
+              max={DUEL_MAX_SETUP_QUESTIONS}
+              step={5}
+              value={count}
+              onChange={(event) => setCount(Number(event.target.value))}
+            />
+          </label>
 
           <div className="duel-field">
-            <span>سرعة الإجابة</span>
-            <PacePicker seconds={seconds} onChange={setSeconds} />
+            <span>وقت الإجابة</span>
+            <PacePicker seconds={seconds} onChange={setSeconds} allowNone />
           </div>
+        </div>
+
+        <div className="duel-card">
+          <h3>أنواع الأسئلة</h3>
+          <div className="duel-type-grid">
+            {ROOM_TYPES.map((entry) => {
+              const hasList = types.length > 0;
+              const on = !hasList || types.includes(entry.id);
+              const locked = level !== "expert" && entry.id === "writeprev";
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  className={on ? "is-on" : ""}
+                  disabled={locked}
+                  title={locked ? "للمستوى المحترف فقط" : undefined}
+                  onClick={() => {
+                    const all = ROOM_TYPES.map((item) => item.id);
+                    const base = hasList ? types : all;
+                    const next = base.includes(entry.id)
+                      ? base.filter((item) => item !== entry.id)
+                      : [...base, entry.id];
+                    if (!next.length) return;
+                    setTypes(next);
+                  }}
+                >
+                  {entry.label}
+                  {locked ? " (محترف)" : ""}
+                </button>
+              );
+            })}
+          </div>
+          <p className="duel-hint">اترك الكل مفعّلًا لتنويع الأسئلة، أو اختر الأنواع التي تريدها.</p>
         </div>
 
         <div className="duel-card">
@@ -402,12 +434,18 @@ export default function DuelOffline({
 
       {!ready ? null : (
         <>
-          <div className="duel-timer">
-            <div className="duel-timer-bar">
-              <span style={{ width: `${Math.max(0, Math.min(100, (remaining / seconds) * 100))}%` }} />
+          {seconds > 0 ? (
+            <div className="duel-timer">
+              <div className="duel-timer-bar">
+                <span style={{ width: `${Math.max(0, Math.min(100, (remaining / seconds) * 100))}%` }} />
+              </div>
+              <strong>{remaining}</strong>
             </div>
-            <strong>{remaining}</strong>
-          </div>
+          ) : (
+            <div className="duel-timer duel-timer-none">
+              <strong>بلا وقت</strong>
+            </div>
+          )}
 
           <div className="duel-question">
             <p className="duel-prompt">{question.prompt}</p>

@@ -43,8 +43,9 @@ export default function StudentCard({
     const win = window.open("", "_blank", "width=460,height=700");
     if (!win) return;
     const markup = cardRef.current?.innerHTML ?? "";
+    const safeTitle = String(student.fullName ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch] as string));
     win.document.write(`<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8" />
-      <title>بطاقة ${student.fullName}</title>
+      <title>بطاقة ${safeTitle}</title>
       <style>
         body{margin:0;padding:24px;font-family:"Segoe UI",Tahoma,sans-serif;background:#fff}
         .student-card{width:340px;border:1px solid #d8e2dc;border-radius:18px;padding:18px;margin:auto;color:#0f2f25}

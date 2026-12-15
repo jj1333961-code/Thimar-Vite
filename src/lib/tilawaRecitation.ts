@@ -10,7 +10,7 @@ import {
   ORT_WASM_BYTES,
   ORT_WASM_FILE,
   ORT_WASM_SHA256,
-} from "./ortWasm";
+} from "./ortWasm.ts";
 
 export type TilawaStorage = {
   get(key: string): Promise<Uint8Array | null>;
