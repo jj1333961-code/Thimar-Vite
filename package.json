@@ -17,6 +17,7 @@
     "test:release-targeting": "node --test tests/release-targeting.test.mjs tests/metadata-display.test.mjs",
     "test:admin-diagnostics": "node --test tests/admin-diagnostics.test.mjs",
     "test:duel-prefs": "node --test tests/duel-prefs.test.mjs",
+    "test:duel-log": "node --test tests/duel-log.test.mjs",
     "test:worker": "node --test tests/worker-r2.test.mjs",
     "test:android-security": "node --test tests/android-security.test.mjs",
     "build:quran-search-index": "node scripts/build-quran-search-index.mjs",

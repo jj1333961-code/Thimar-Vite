@@ -13,6 +13,7 @@ import { roomExists } from "../../lib/duelNet";
 import { quickMatch } from "../../lib/matchmaking";
 import { takeExpiredAbandon } from "../../lib/duelGuard";
 import { loadDuelPrefs, saveDuelPrefs, type DuelPrefs } from "../../lib/duelPrefs";
+import { prependDuelMatch } from "../../lib/duelLog";
 import {
   DUEL_LEVELS,
   EXPERT_MAX,
@@ -212,20 +213,17 @@ export default function ChallengeHub({ account }: { account: Account }) {
       ...current,
       rating,
       matches: current.matches + 1,
-      log: [
-        {
-          at: pending.lastSeen,
-          mode: "online" as const,
-          place: pending.players,
-          players: pending.players,
-          correct: pending.correct,
-          total: pending.total,
-          rating,
-          rated,
-          withdrawn: true,
-        },
-        ...current.log,
-      ].slice(0, 1000),
+      log: prependDuelMatch(current.log, {
+        at: pending.lastSeen,
+        mode: "online",
+        place: pending.players,
+        players: pending.players,
+        correct: pending.correct,
+        total: pending.total,
+        rating,
+        rated,
+        withdrawn: true,
+      }),
     };
     saveDuelProfile(account.id, next);
     setProfile(next);
@@ -267,21 +265,18 @@ export default function ChallengeHub({ account }: { account: Account }) {
       Boolean(opponentBot) || result.players.some((player) => player.id !== account.id && player.isBot);
     const shouldLog = mode === "room" ? prefsRef.current.recordRoom : againstBot ? prefsRef.current.recordBot : true;
     if (shouldLog) {
-      next.log = [
-        {
-          at: Date.now(),
-          mode,
-          place: result.myPlace,
-          players: result.players.length,
-          correct: result.correct,
-          total: result.total,
-          rating: next.rating,
-          rated,
-          opponent: opponentBot || undefined,
-          review: result.review.slice(0, 50),
-        },
-        ...current.log,
-      ].slice(0, 1000);
+      next.log = prependDuelMatch(current.log, {
+        at: Date.now(),
+        mode,
+        place: result.myPlace,
+        players: result.players.length,
+        correct: result.correct,
+        total: result.total,
+        rating: next.rating,
+        rated,
+        opponent: opponentBot || undefined,
+        review: result.review.slice(0, 50),
+      });
     }
     saveDuelProfile(account.id, next);
     setProfile(next);
@@ -301,21 +296,18 @@ export default function ChallengeHub({ account }: { account: Account }) {
       rating: rated ? Math.max(200, current.rating - 20) : current.rating,
       matches: current.matches + 1,
       log: shouldLog
-        ? [
-            {
-              at: Date.now(),
-              mode,
-              place: info.players,
-              players: info.players,
-              correct: info.correct,
-              total: info.total,
-              rating: rated ? Math.max(200, current.rating - 20) : current.rating,
-              rated,
-              withdrawn: true,
-              opponent: opponentBot || undefined,
-            },
-            ...current.log,
-          ].slice(0, 1000)
+        ? prependDuelMatch(current.log, {
+            at: Date.now(),
+            mode,
+            place: info.players,
+            players: info.players,
+            correct: info.correct,
+            total: info.total,
+            rating: rated ? Math.max(200, current.rating - 20) : current.rating,
+            rated,
+            withdrawn: true,
+            opponent: opponentBot || undefined,
+          })
         : current.log,
     };
     saveDuelProfile(account.id, next);

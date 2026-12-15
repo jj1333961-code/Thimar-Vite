@@ -5,6 +5,7 @@
  */
 import { fetchJuz, fetchSurah, type Ayah } from "./quran";
 import { surahs } from "../data/surahs";
+import { PROFILE_PREFIX, saveDuelProfileToStorage, trimDuelLog } from "./duelLog";
 
 export type DuelLevel = "beginner" | "intermediate" | "expert";
 export type ScopeKind = "juz" | "surah" | "full";
@@ -991,7 +992,6 @@ export type DuelProfile = {
   log: DuelMatchLog[];
 };
 
-const PROFILE_PREFIX = "thimar.duel.profile.v1.";
 export const DUEL_EVENT = "thimar:duel";
 
 export function loadDuelProfile(userId: string): DuelProfile {
@@ -1007,7 +1007,7 @@ export function loadDuelProfile(userId: string): DuelProfile {
         phraseOrder: Array.isArray(parsed.phraseOrder) && parsed.phraseOrder.length === MOTIVATION.length
           ? parsed.phraseOrder
           : shuffled(MOTIVATION.map((_, index) => index), Math.random),
-        log: Array.isArray(parsed.log) ? parsed.log.slice(0, 1000) : [],
+        log: Array.isArray(parsed.log) ? trimDuelLog(parsed.log) : [],
       };
     }
   } catch {
@@ -1023,13 +1023,10 @@ export function loadDuelProfile(userId: string): DuelProfile {
   };
 }
 
-export function saveDuelProfile(userId: string, profile: DuelProfile): void {
-  try {
-    localStorage.setItem(PROFILE_PREFIX + userId, JSON.stringify(profile));
-    window.dispatchEvent(new CustomEvent(DUEL_EVENT));
-  } catch {
-    /* تجاهل */
-  }
+export function saveDuelProfile(userId: string, profile: DuelProfile): boolean {
+  const saved = saveDuelProfileToStorage(localStorage, userId, profile);
+  if (saved) window.dispatchEvent(new CustomEvent(DUEL_EVENT));
+  return saved;
 }
 
 export function nextMotivation(profile: DuelProfile): { text: string; profile: DuelProfile } {
