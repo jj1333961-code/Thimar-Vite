@@ -7,7 +7,7 @@ const HomeworkPage = lazy(() => import("./dashboard/HomeworkPage"));
 const ReportsPage = lazy(() => import("./dashboard/ReportsPage"));
 const ChildrenPage = lazy(() => import("./dashboard/ChildrenPage"));
 const GamesPage = lazy(() => import("./dashboard/GamesPage"));
-const OnlineChallenge = lazy(() => import("./dashboard/OnlineChallenge"));
+const ChallengeHub = lazy(() => import("./dashboard/ChallengeHub"));
 const SettingsPage = lazy(() => import("./dashboard/SettingsPage"));
 const RecitationCoach = lazy(() => import("./dashboard/RecitationCoach"));
 const FatwaPage = lazy(() => import("./dashboard/FatwaPage"));
@@ -373,7 +373,7 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       case "path":
         return <MemorizationPathPage account={account} />;
       case "challenge":
-        return <OnlineChallenge account={{ id: account.id, fullName: account.fullName }} />;
+        return <ChallengeHub account={account} />;
       case "quran":
         return <QuranPage onBack={() => navigate("home")} onOpenSettings={() => navigate("settings")} />;
       case "quran-circle":

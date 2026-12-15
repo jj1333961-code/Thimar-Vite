@@ -1484,7 +1484,7 @@ export default function DuelRoom({
                 onClick={() => setSettingsOpen(true)}
                 aria-label="إعدادات الغرفة"
               >
-                <span aria-hidden="true">⚙️</span>
+                <Icon name="settings" size={18} />
               </button>
             ) : null}
             <button type="button" className="duel-icon-button" onClick={() => setChatOpen(true)} aria-label="الدردشة">
@@ -1810,7 +1810,7 @@ export default function DuelRoom({
               onClick={() => setSettingsOpen(true)}
               aria-label="إعدادات الغرفة"
             >
-              <span aria-hidden="true">⚙️</span>
+              <Icon name="settings" size={18} />
             </button>
           ) : null}
           <button type="button" className="duel-icon-button" onClick={() => setChatOpen(true)} aria-label="الدردشة">
