@@ -89,8 +89,10 @@ export async function rpcFunction<T = unknown>(
   fn: string,
   op: string,
   data: Record<string, unknown> = {},
+  tokenOverride: string | null | undefined = undefined,
 ): Promise<T> {
   const session = getApiSession();
+  const token = tokenOverride === undefined ? session?.token ?? null : tokenOverride;
   let response: Response;
   try {
     response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
@@ -101,7 +103,7 @@ export async function rpcFunction<T = unknown>(
         Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
       },
       body: JSON.stringify({
-        p_token: session?.token ?? null,
+        p_token: token,
         p_op: op,
         p_data: data,
       }),
@@ -128,6 +130,47 @@ export async function rpcFunction<T = unknown>(
     throw new ApiError(code, typeof body === "string" ? body : undefined);
   }
 
+  return body as T;
+}
+
+/**
+ * ينادي دالة RPC بوسائط مسماة كما هي (بدون مغلّف op).
+ * يُستخدم لدوال التحدي التي تقبل (p_token, p_code).
+ */
+export async function rpcArgs<T = unknown>(
+  fn: string,
+  args: Record<string, unknown>,
+): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      },
+      body: JSON.stringify(args),
+      signal:
+        typeof AbortSignal !== "undefined" && "timeout" in AbortSignal
+          ? AbortSignal.timeout(20000)
+          : undefined,
+    });
+  } catch (error) {
+    throw new ApiError("NETWORK", error instanceof Error ? error.message : "network");
+  }
+  const text = await response.text();
+  let body: unknown = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    body = text;
+  }
+  if (!response.ok) {
+    const code = codeFromBody(body, response.status);
+    if (code === "UNAUTHENTICATED") clearApiSession();
+    throw new ApiError(code, typeof body === "string" ? body : undefined);
+  }
   return body as T;
 }
 

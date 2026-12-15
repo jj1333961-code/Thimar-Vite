@@ -29,6 +29,8 @@ export type Settings = {
   messagePreview: boolean;
   notificationSound: boolean;
   vibration: boolean;
+  /** صوت الاحتفال عند الفوز والتقدم (يمكن إيقافه من المظهر). */
+  celebrationSound: boolean;
   adhanSound: boolean;
   /** شاشة وقت الصلاة مستقلة تمامًا عن صوت الأذان. */
   adhanScreen: boolean;
@@ -59,6 +61,7 @@ export const defaultSettings: Settings = {
   messagePreview: true,
   notificationSound: true,
   vibration: true,
+  celebrationSound: true,
   adhanSound: true,
   adhanScreen: true,
   adhanId: "adhan-1",
@@ -123,8 +126,22 @@ export function resolveLanguage(pref: LanguagePref | string | undefined): Lang {
   const value = String(pref ?? "auto").toLowerCase();
   if (value === "ar" || value === "en") return value as Lang;
   try {
-    const nav = typeof navigator !== "undefined" ? navigator.language || "" : "";
-    return nav.toLowerCase().startsWith("ar") ? "ar" : "en";
+    /* لغة الجهاز: navigator.languages أولًا ثم locale النظام الأصلي (Android). */
+    const nativeLocale =
+      (typeof window !== "undefined" &&
+        (window as { ThimarNative?: { locale?: () => string } }).ThimarNative?.locale?.()) ||
+      "";
+    const list =
+      typeof navigator !== "undefined"
+        ? [nativeLocale, ...(navigator.languages ?? []), navigator.language ?? ""]
+        : [nativeLocale];
+    for (const item of list) {
+      const value = String(item ?? "").trim().toLowerCase();
+      if (!value) continue;
+      if (value.startsWith("ar")) return "ar";
+      if (value.startsWith("en")) return "en";
+    }
+    return "ar";
   } catch {
     return "ar";
   }
@@ -234,7 +251,8 @@ export function ensureDirectConversation(a: Account, b: Account): string | null 
   );
   if (existing) return existing.id;
   const conversation: Conversation = {
-    id: id("conv"),
+    /* معرّف ثابت للطرفين: الطالب والمعلم يصلان إلى المحادثة نفسها من أي جهاز. */
+    id: `dm-${[a.id, b.id].sort().join("--")}`,
     title: b.fullName || b.username,
     isGroup: false,
     memberIds: [a.id, b.id],

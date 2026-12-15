@@ -70,6 +70,7 @@ export async function loadPageLines(page: number): Promise<PageLines | null> {
       .catch(() => null)
       .then((chunk) => {
         if (chunk) linesChunksReady.set(path, chunk);
+        if (!chunk) linesChunkPromises.delete(path);
         return chunk;
       });
     linesChunkPromises.set(path, promise);

@@ -1,27 +1,34 @@
-import { useEffect, useState, type FormEvent } from "react";
-import { cloud } from "../lib/cloud";
+import { useState, type CSSProperties, type FormEvent } from "react";
 import { findAccountByUsername, login, type Account } from "../lib/auth";
+import { showFloatingToast } from "../lib/floatingToast";
+import {
+  beginOAuth,
+  exchangeLegacySession,
+  signInWithEmail,
+  signInWithUsername,
+  signUpWithEmail,
+} from "../lib/accountsV2";
 import { requestPasswordReset, resetPasswordWithDevice } from "../lib/cloud";
 import { loadSettings, resolveLanguage } from "../lib/appStore";
 import { t } from "../lib/i18n";
-import { BrandMark, EyeIcon, EyeOffIcon, LockIcon, UserIcon } from "./ui";
+import { BrandMark, EyeIcon, LockIcon, UserIcon } from "./ui";
 
 export default function LoginPage({
   onLoggedIn,
   onPending,
-  onCreateAccount,
   onFeedback,
+  initialError = "",
 }: {
   onLoggedIn: (account: Account) => void;
   onPending: (account: Account) => void;
-  onCreateAccount: () => void;
   onFeedback: () => void;
+  initialError?: string;
 }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [remember, setRemember] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError ? oauthErrorText(initialError) : "");
   const [busy, setBusy] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
   const [resetUsername, setResetUsername] = useState("");
@@ -30,34 +37,16 @@ export default function LoginPage({
   const [resetConfirm, setResetConfirm] = useState("");
   const [resetMessage, setResetMessage] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
+  const [v2Open, setV2Open] = useState(false);
+  const [v2Mode, setV2Mode] = useState<"email" | "signup" | "username">("email");
+  const [v2Email, setV2Email] = useState("");
+  const [v2Password, setV2Password] = useState("");
+  const [v2FullName, setV2FullName] = useState("");
+  const [v2Student, setV2Student] = useState("");
+  const [v2Message, setV2Message] = useState("");
+  const [v2Busy, setV2Busy] = useState(false);
   const lang = resolveLanguage(loadSettings().language);
   const L = (key: string) => t(lang, key);
-
-  useEffect(() => {
-    const onAuthError = (event: Event) => {
-      const detail = (event as CustomEvent<{ message?: string }>).detail;
-      setError(detail?.message || "تعذّر إكمال تسجيل الدخول. أعد المحاولة.");
-      setBusy(false);
-    };
-    window.addEventListener("thimar:auth-error", onAuthError);
-    return () => window.removeEventListener("thimar:auth-error", onAuthError);
-  }, []);
-
-  async function handleOAuth(provider: "google" | "facebook") {
-    setBusy(true);
-    setError("");
-    const { error: oauthError } = await cloud.auth.signInWithOAuth({
-      provider,
-      options: {
-        redirectTo: window.location.origin + window.location.pathname,
-        ...(provider === "google" ? { queryParams: { prompt: "select_account" } } : { scopes: "email,public_profile" }),
-      },
-    });
-    if (oauthError) {
-      setBusy(false);
-      setError(oauthError.message || "تعذّر بدء تسجيل الدخول عبر المزوّد.");
-    }
-  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,17 +55,6 @@ export default function LoginPage({
       return;
     }
     setBusy(true);
-    if (username.trim().includes("@")) {
-      const { error: emailError } = await cloud.auth.signInWithPassword({
-        email: username.trim(),
-        password,
-      });
-      if (emailError) {
-        setBusy(false);
-        setError("البريد الإلكتروني أو كلمة المرور غير صحيحة، أو لم يتم تأكيد البريد بعد.");
-      }
-      return;
-    }
     const result = await login(username, password, remember);
     setBusy(false);
     if (result.status === "error") {
@@ -88,7 +66,10 @@ export default function LoginPage({
       if (result.account) onPending(result.account);
       return;
     }
-    if (result.account) onLoggedIn(result.account);
+    if (result.account) {
+      showFloatingToast(`تم تسجيل الدخول — أهلًا ${result.account.fullName}`, "success");
+      onLoggedIn(result.account);
+    }
   }
 
   /* جهاز موثوق: السر محفوظ من تفويض سابق على هذا الجهاز نفسه. */
@@ -106,6 +87,39 @@ export default function LoginPage({
       };
     } catch {
       return null;
+    }
+  }
+
+  const circleStyle: CSSProperties = {
+    width: 58,
+    height: 58,
+    borderRadius: "50%",
+    border: "1px solid var(--border)",
+    background: "var(--card)",
+    display: "grid",
+    placeItems: "center",
+    cursor: "pointer",
+    boxShadow: "0 1px 4px rgba(0,0,0,0.08)",
+    padding: 0,
+  };
+
+  async function finishV2(action: () => Promise<unknown>) {
+    setV2Busy(true);
+    setV2Message("");
+    try {
+      const outcome = await action();
+      if (outcome === "CONFIRM_EMAIL") {
+        setV2Message("تم إنشاء الحساب. أكّد الرابط الذي وصل بريدك ثم سجّل الدخول.");
+        return;
+      }
+      const bridged = await exchangeLegacySession();
+      if (!bridged) throw new Error("SESSION_FAILED");
+      showFloatingToast(`تم تسجيل الدخول — أهلًا ${bridged.account.fullName}`, "success");
+      onLoggedIn(bridged.account);
+    } catch (cause) {
+      setV2Message(v2Error(cause));
+    } finally {
+      setV2Busy(false);
     }
   }
 
@@ -176,10 +190,11 @@ export default function LoginPage({
             <h1 className="login-cta-title">تسجّل الدخول</h1>
           </div>
 
+
           <form onSubmit={handleSubmit} className="stack" noValidate>
             <div className="field">
               <label className="field-label" htmlFor="login-username">
-                البريد الإلكتروني أو اسم المستخدم
+                {L("login.username")}
               </label>
               <div className="input-wrap">
                 <span className="input-icon">
@@ -190,7 +205,7 @@ export default function LoginPage({
                   className="input has-icon"
                   type="text"
                   autoComplete="username"
-                  placeholder="name@example.com أو اسم المستخدم"
+                  placeholder={L("login.usernamePlaceholder")}
                   value={username}
                   onChange={(event) => {
                     setUsername(event.target.value);
@@ -222,11 +237,12 @@ export default function LoginPage({
                 />
                 <button
                   type="button"
-                  className="input-action"
+                  className={`input-action${showPassword ? " is-shown" : ""}`}
                   aria-label={showPassword ? L("login.hidePassword") : L("login.showPassword")}
+                  onMouseDown={(event) => event.preventDefault()}
                   onClick={() => setShowPassword((prev) => !prev)}
                 >
-                  {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                  <EyeIcon />
                 </button>
               </div>
             </div>
@@ -245,7 +261,29 @@ export default function LoginPage({
             </label>
 
             {error && (
-              <div className="alert" role="alert">
+              <div
+                role="alert"
+                aria-live="assertive"
+                style={{
+                  position: "fixed",
+                  top: "calc(12px + env(safe-area-inset-top))",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  zIndex: 10000,
+                  width: "max-content",
+                  maxWidth: "calc(100vw - 32px)",
+                  padding: "12px 20px",
+                  borderRadius: 14,
+                  background: "rgba(180, 72, 60, 0.96)",
+                  color: "#fff",
+                  fontSize: 14,
+                  fontWeight: 700,
+                  lineHeight: 1.6,
+                  textAlign: "center",
+                  boxShadow: "0 8px 24px rgba(0,0,0,0.18)",
+                  direction: "rtl",
+                }}
+              >
                 {error}
               </div>
             )}
@@ -259,55 +297,200 @@ type="submit"
             </button>
           </form>
 
-          <div className="divider">
-            <span>أو الدخول مباشرةً</span>
-          </div>
 
-          <button
-            type="button"
-            className="btn btn-ghost btn-block"
-            disabled={busy}
-            onClick={() => void handleOAuth("google")}
+          <div
+            className="login-circles"
+            style={{
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: 18,
+              marginTop: 22,
+            }}
           >
-            المتابعة باستخدام Google
-          </button>
-          <button
-            type="button"
-            className="btn btn-ghost btn-block"
-            disabled={busy}
-            onClick={() => void handleOAuth("facebook")}
-          >
-            المتابعة باستخدام Facebook
-          </button>
-
-          <button
-            type="button"
-            className="btn btn-ghost btn-block"
-            onClick={onCreateAccount}
-          >
-            {L("login.create")}
-          </button>
-
-          <div className="login-links">
             <button
               type="button"
-              className="link-mini"
-              onClick={() => {
-                setResetOpen(true);
-                setResetUsername(username);
-                setResetMessage("");
-              }}
+              aria-label="تسجيل الدخول بجوجل"
+              title="تسجيل الدخول بجوجل"
+              onClick={() => void beginOAuth("google").catch((cause) => setError(v2Error(cause)))}
+              style={circleStyle}
             >
-              نسيت كلمة المرور؟
+              <svg width={26} height={26} viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.6Z" />
+                <path fill="#34A853" d="M12 23c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11 11 0 0 0 12 23Z" />
+                <path fill="#FBBC05" d="M5.6 13.7a6.6 6.6 0 0 1 0-4.2v-3H1.8a11 11 0 0 0 0 10.2l3.8-3Z" />
+                <path fill="#EA4335" d="M12 5.4c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11 11 0 0 0 1.8 6.5l3.8 3A6.5 6.5 0 0 1 12 5.4Z" />
+              </svg>
             </button>
-            <span className="dot" aria-hidden="true" />
+            <button
+              type="button"
+              aria-label="تسجيل الدخول بفيسبوك"
+              title="تسجيل الدخول بفيسبوك"
+              onClick={() => {
+                setV2Message("");
+                void beginOAuth("facebook").catch((cause) =>
+                  setV2Message(
+                    /not enabled|provider/i.test(String(cause))
+                      ? "فيسبوك غير مفعّل بعد في إعدادات المشروع."
+                      : v2Error(cause),
+                  ),
+                );
+              }}
+              style={{ ...circleStyle, color: "#1877F2", borderColor: "#1877F2" }}
+            >
+              <svg width={26} height={26} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M22 12a10 10 0 1 0-11.6 9.9v-7H7.9V12h2.5V9.8c0-2.5 1.5-3.9 3.8-3.9 1.1 0 2.2.2 2.2.2v2.5h-1.3c-1.2 0-1.6.8-1.6 1.6V12h2.8l-.4 2.9h-2.3v7A10 10 0 0 0 22 12Z" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              aria-label="تسجيل الدخول بالبريد الإلكتروني"
+              title="تسجيل الدخول بالبريد الإلكتروني"
+              onClick={() => {
+                setV2Mode("email");
+                setV2Open(true);
+                setV2Message("");
+              }}
+              style={circleStyle}
+            >
+              <svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} aria-hidden="true">
+                <rect x="3" y="5" width="18" height="14" rx="3" />
+                <path d="m4 7 8 6 8-6" />
+              </svg>
+            </button>
+          </div>
+
+          {!v2Open && v2Message ? <p className="muted" style={{ textAlign: "center", marginTop: 12 }}>{v2Message}</p> : null}
+
+          <p style={{ textAlign: "center", marginTop: 14 }}>
             <button type="button" className="link-mini" onClick={onFeedback}>
               {L("login.feedback")}
             </button>
-            <span className="dot" aria-hidden="true" />
-          </div>
+          </p>
         </section>
       </div>
+
+      {v2Open ? (
+        <div className="modal-backdrop" onClick={() => setV2Open(false)}>
+          <div className="modal" onClick={(event) => event.stopPropagation()}>
+            <h3>الدخول إلى ثمار</h3>
+            <div style={{ display: "flex", gap: 6, marginBottom: 12, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className={v2Mode === "email" ? "primary-button" : "ghost-button"}
+                onClick={() => { setV2Mode("email"); setV2Message(""); }}
+              >
+                دخول بالبريد
+              </button>
+              <button
+                type="button"
+                className={v2Mode === "signup" ? "primary-button" : "ghost-button"}
+                onClick={() => { setV2Mode("signup"); setV2Message(""); }}
+              >
+                حساب جديد
+              </button>
+              <button
+                type="button"
+                className={v2Mode === "username" ? "primary-button" : "ghost-button"}
+                onClick={() => { setV2Mode("username"); setV2Message(""); }}
+              >
+                اسم المستخدم
+              </button>
+            </div>
+
+            {v2Mode === "email" ? (
+              <form
+                className="stack"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!v2Email.trim() || v2Password.length < 8) {
+                    setV2Message("أدخل البريد وكلمة مرور 8 أحرف على الأقل.");
+                    return;
+                  }
+                  void finishV2(() => signInWithEmail(v2Email, v2Password));
+                }}
+              >
+                <label>
+                  <span>البريد الإلكتروني</span>
+                  <input type="email" autoComplete="email" value={v2Email} onChange={(event) => setV2Email(event.target.value)} />
+                </label>
+                <label>
+                  <span>كلمة المرور</span>
+                  <input type="password" autoComplete="current-password" value={v2Password} onChange={(event) => setV2Password(event.target.value)} />
+                </label>
+                <button type="submit" className="primary-button" disabled={v2Busy}>دخول</button>
+              </form>
+            ) : v2Mode === "signup" ? (
+              <form
+                className="stack"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (v2FullName.trim().length < 3) {
+                    setV2Message("اكتب اسمك الكامل ليظهر في أعلى التطبيق.");
+                    return;
+                  }
+                  if (!v2Email.trim() || v2Password.length < 8) {
+                    setV2Message("أدخل البريد وكلمة مرور 8 أحرف على الأقل.");
+                    return;
+                  }
+                  void finishV2(async () => {
+                    const result = await signUpWithEmail(v2Email, v2Password, v2FullName);
+                    return result.needsConfirmation ? "CONFIRM_EMAIL" : undefined;
+                  });
+                }}
+              >
+                <label>
+                  <span>الاسم الكامل</span>
+                  <input
+                    autoComplete="name"
+                    value={v2FullName}
+                    onChange={(event) => setV2FullName(event.target.value)}
+                    placeholder="مثال: عبد الله محمد"
+                  />
+                </label>
+                <label>
+                  <span>البريد الإلكتروني</span>
+                  <input type="email" autoComplete="email" value={v2Email} onChange={(event) => setV2Email(event.target.value)} />
+                </label>
+                <label>
+                  <span>كلمة المرور</span>
+                  <input type="password" autoComplete="new-password" value={v2Password} onChange={(event) => setV2Password(event.target.value)} />
+                </label>
+                <button type="submit" className="primary-button" disabled={v2Busy}>إنشاء الحساب والدخول</button>
+              </form>
+            ) : (
+              <form
+                className="stack"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!v2Student.trim() || !v2Password) {
+                    setV2Message("أدخل اسم المستخدم وكلمة المرور.");
+                    return;
+                  }
+                  void finishV2(() => signInWithUsername(v2Student, v2Password));
+                }}
+              >
+                <label>
+                  <span>اسم المستخدم</span>
+                  <input autoComplete="username" value={v2Student} onChange={(event) => setV2Student(event.target.value.toLowerCase())} />
+                </label>
+                <label>
+                  <span>كلمة المرور</span>
+                  <input type="password" autoComplete="current-password" value={v2Password} onChange={(event) => setV2Password(event.target.value)} />
+                </label>
+                <button type="submit" className="primary-button" disabled={v2Busy}>دخول</button>
+              </form>
+            )}
+
+            {v2Message ? <p className="muted">{v2Message}</p> : null}
+
+            <p className="muted" style={{ marginTop: 10 }}>
+              الدخول مباشر بجوجل أو فيسبوك أو البريد. حساب المعلم يُضيف طلابه من الإعدادات ← الحساب.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
 
       {resetOpen ? (
         <div className="modal-backdrop" onClick={() => setResetOpen(false)}>
@@ -368,4 +551,42 @@ type="submit"
       ) : null}
     </div>
   );
+}
+
+function oauthErrorText(raw: string): string {
+  const value = String(raw || "");
+  if (/access_denied|denied/i.test(value)) {
+    return "تم إلغاء تسجيل الدخول من مزوّد الهوية. أعد المحاولة واختر حسابك.";
+  }
+  if (/provider is not enabled/i.test(value)) {
+    return "هذه الوسيلة غير مفعّلة في إعدادات المشروع بعد.";
+  }
+  if (/invalid request|redirect/i.test(value)) {
+    return "رابط العودة غير مسجّل لدى المزوّد. أعد المحاولة أو استخدم البريد الإلكتروني.";
+  }
+  return "تعذّر إكمال تسجيل الدخول عبر المزوّد. أعد المحاولة أو استخدم البريد الإلكتروني.";
+}
+
+function v2Error(cause: unknown): string {
+  const raw = cause instanceof Error ? cause.message : String(cause);
+  if (raw === "CONFIRM_EMAIL") return "تم إنشاء الحساب. افتح بريدك وأكد الرابط ثم سجّل الدخول.";
+  if (raw === "RESET_SENT") return "إن كان البريد مسجلًا فسيصلك رابط استعادة كلمة المرور.";
+  const map: Record<string, string> = {
+    INVALID_CREDENTIALS: "اسم المستخدم أو كلمة المرور غير صحيحة.",
+    USERNAME_TAKEN: "اسم المستخدم مستخدم بالفعل — اختر اسمًا آخر.",
+    WEAK_PASSWORD: "كلمة المرور قصيرة؛ استخدم 8 أحرف على الأقل.",
+    AUTH_UPDATE_FAILED: "تعذّر حفظ كلمة المرور. أعد المحاولة.",
+    TOO_MANY_ATTEMPTS: "محاولات كثيرة. انتظر ربع ساعة ثم أعد المحاولة.",
+    UNAUTHENTICATED: "تحتاج تسجيل الدخول أولًا.",
+    SESSION_FAILED: "تعذّر إتمام الجلسة. أعد المحاولة.",
+    SESSION_EXCHANGE_FAILED: "تعذّر فتح جلسة التطبيق. أعد المحاولة.",
+    ACCOUNT_NOT_ACTIVE: "الحساب موقوف أو غير مفعّل.",
+    EMAIL_NOT_CONFIRMED: "أكد بريدك الإلكتروني أولًا.",
+    Invalid: "بيانات الدخول غير صحيحة.",
+  };
+  if (map[raw]) return map[raw];
+  if (/email not confirmed/i.test(raw)) return "أكد بريدك الإلكتروني أولًا.";
+  if (/invalid login credentials/i.test(raw)) return "البريد أو كلمة المرور غير صحيحة.";
+  if (/provider is not enabled/i.test(raw)) return "هذه الوسيلة غير مفعّلة في إعدادات المشروع بعد.";
+  return "تعذّر تسجيل الدخول. تحقق من البيانات والاتصال.";
 }

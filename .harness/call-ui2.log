@@ -1,0 +1,21 @@
+CONSOLE error Refused to load the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' because it violates the following Content Security Policy directive: "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: htt
+CONSOLE error Refused to load the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' because it violates the following Content Security Policy directive: "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: htt
+RESP 200 thimar-session {"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhY2MtMTc5NTk4ODQzNTI0NyIsImp0aSI6IjEyZWJlMjQ4LTY1ZWQtNGZhMi04Y2ExLWNmMzI1ZmMxNzc5YyIsImlhdCI6MTc5NjAwOTYyNCwiZXhwIjoxNzk2MDIwNDI0LCJzY29wZSI6InNlc3Npb24iLCJ2Ijoyf
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+CONSOLE info [call-diag] call created {callId: bd30a0aa-0565-4c3b-8c50-d035004c1bcc, peer: acc-1795988436091, mode: audio, expiresAt: 2026-11-30T03:34:47.731+00:00}
+RESP 200 thimar-calls {"callId":"bd30a0aa-0565-4c3b-8c50-d035004c1bcc","expiresAt":"2026-11-30T03:34:47.731+00:00","state":"ringing"}
+CONSOLE info [call-diag] invite broadcast {callId: bd30a0aa-0565-4c3b-8c50-d035004c1bcc, peerId: acc-1795988436091, expiresAt: 1796009687731}
+CONSOLE error Failed to load resource: the server responded with a status of 401 ()
+RESP 401 thimar-turn {"code":"UNAUTHORIZED_LEGACY_JWT","message":"Invalid JWT"}
+RESP 200 thimar-session {"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhY2MtMTc5NTk4ODQzNTI0NyIsImp0aSI6IjZiNmQ2YjIyLTA3NTMtNGMwYy1iMmNmLTU3ZGVmNDNhMmRlNSIsImlhdCI6MTc5NjAwOTY0MywiZXhwIjoxNzk2MDIwNDQzLCJzY29wZSI6InNlc3Npb24iLCJ2Ijoyf
+CONSOLE error Failed to load resource: the server responded with a status of 401 ()
+CONSOLE info [call-diag] signalingState have-local-offer
+CONSOLE info [call-diag] iceGatheringState gathering
+RESP 401 thimar-turn {"code":"UNAUTHORIZED_LEGACY_JWT","message":"Invalid JWT"}
+RESP 200 thimar-calls {"call":null}
+PAGE TEXT TAIL: الرسائل | 🤖 | مساعد ثمار الذكي | اسأل عن أي شيء: الحفظ، الخطط، الأذكار، التطبيق… | إ | إدارة ثمار (المسؤول) | تواصل مباشر مع إدارة التطبيق | لا رسائل | 2 أعضاء | 🔔 | مكالمة صوتية • جارٍ الاتصال… | المكالمة مباشرة بين الطرفين. الشبكات المقيّدة تحتاج مُرحّل TURN. | إنهاء | الرئيسية | الرسائل | الحفظ | الألغاز | الإعدادات

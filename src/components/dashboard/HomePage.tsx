@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type Account } from "../../lib/auth";
+import { type Account, isGuestAccount } from "../../lib/auth";
 import {
   loadHomework,
   loadSubmissions,
@@ -132,7 +132,7 @@ export default function HomePage({
       <section className="welcome-strip">
         <div>
           <span className="welcome-date">{hijri}</span>
-          <h1>مرحبًا، {account.fullName}</h1>
+          <h1>مرحبًا، {isGuestAccount(account) ? "" : account.fullName}</h1>
         </div>
         <div className="hero-chips">
           <button type="button" className="chip" onClick={() => onNavigate("games")} title="كل نقاطك في الألغاز والتحدي والاختبارات">

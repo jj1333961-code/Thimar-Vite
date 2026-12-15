@@ -39,6 +39,16 @@ export function celebrateOnce(key: string, kind: CelebrationKind, detail?: strin
  * مبني على WebAudio حتى لا يحتاج ملفات صوت.
  */
 export function playCelebrationSound(): void {
+  /* يتبع إعداد «صوت الاحتفال» في المظهر؛ الافتراضي مفعّل. */
+  try {
+    const raw = localStorage.getItem("thimar.settings.v1");
+    if (raw) {
+      const parsed = JSON.parse(raw) as { celebrationSound?: boolean };
+      if (parsed.celebrationSound === false) return;
+    }
+  } catch {
+    /* ignore */
+  }
   const Ctx =
     (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext })
       .AudioContext ??

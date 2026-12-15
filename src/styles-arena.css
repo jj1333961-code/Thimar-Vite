@@ -1,0 +1,2063 @@
+/* ==========================================================================
+   ثمار — تحدي الجماعة (Arena): ذهبي/داكن، RTL، لاعبون ٢–١٠
+   ========================================================================== */
+
+.arena-page {
+  display: grid;
+  gap: 16px;
+  padding-bottom: 150px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+.arena-hero {
+  position: relative;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 22px 20px;
+  color: #3c2c12;
+  background:
+    radial-gradient(120% 100% at 80% 0%, rgba(255, 255, 255, 0.55), transparent 55%),
+    linear-gradient(145deg, #f6e3b4 0%, #e9c983 45%, #d9ab5b 100%);
+  border: 1px solid rgba(150, 110, 45, 0.35);
+  box-shadow: 0 18px 40px rgba(122, 83, 26, 0.18);
+}
+.arena-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto -10% -55% -10%;
+  height: 180px;
+  background: radial-gradient(closest-side, rgba(255, 250, 235, 0.75), transparent);
+  pointer-events: none;
+}
+.arena-hero h1,
+.arena-hero-mini h2 {
+  margin: 6px 0 8px;
+  font-size: clamp(21px, 4.4vw, 30px);
+  line-height: 1.35;
+  font-weight: 900;
+  letter-spacing: -0.2px;
+}
+.arena-hero p,
+.arena-hero-mini p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.75;
+  max-width: 56ch;
+  color: #5b451f;
+}
+.arena-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  color: #6e5220;
+  text-transform: uppercase;
+}
+.arena-hero-mini {
+  border-radius: 22px;
+  padding: 18px;
+  background: linear-gradient(150deg, rgba(246, 227, 180, 0.95), rgba(233, 201, 131, 0.9));
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  color: #3c2c12;
+}
+.arena-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.arena-stats span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(255, 252, 244, 0.65);
+  border: 1px solid rgba(150, 110, 45, 0.28);
+  font-size: 12px;
+  color: #5b451f;
+}
+.arena-stats strong {
+  font-size: 17px;
+  color: #3a2a0e;
+}
+
+/* الأوضاع الثلاثة */
+.arena-modes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.arena-mode-card {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  text-align: right;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(156, 116, 50, 0.28);
+  background: linear-gradient(160deg, rgba(255, 250, 238, 0.95), rgba(244, 228, 194, 0.9));
+  color: #3b2b11;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+  box-shadow: 0 6px 18px rgba(120, 84, 28, 0.08);
+}
+.arena-mode-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(156, 116, 50, 0.55);
+  box-shadow: 0 14px 28px rgba(120, 84, 28, 0.15);
+}
+.arena-mode-card:active {
+  transform: scale(0.99);
+}
+.arena-mode-icon {
+  display: inline-flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  color: #4a3512;
+  background: linear-gradient(150deg, #f4e2b4, #dcb371);
+  border: 1px solid rgba(150, 110, 45, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+.arena-mode-card strong {
+  font-size: 16px;
+  font-weight: 900;
+}
+.arena-mode-card > span:not(.arena-mode-icon) {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #6a5327;
+}
+.arena-mode-card em {
+  font-style: normal;
+  font-weight: 800;
+  font-size: 12px;
+  color: #8f6518;
+}
+.arena-mode-card.public .arena-mode-icon {
+  background: linear-gradient(150deg, #f8e8bf, #e3b96f);
+}
+.arena-mode-card.private .arena-mode-icon {
+  background: linear-gradient(150deg, #f3e0b0, #d6a557);
+}
+.arena-mode-card.join {
+  background: linear-gradient(160deg, rgba(255, 253, 247, 0.95), rgba(247, 236, 210, 0.9));
+}
+
+/* بلا إنترنت */
+.arena-offline {
+  display: grid;
+  gap: 10px;
+}
+.arena-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px;
+}
+.arena-section-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  color: #3f2e12;
+}
+.arena-section-head span {
+  font-size: 11.5px;
+  color: #7c6433;
+}
+.arena-grid.two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.arena-offline-card {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  text-align: right;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(156, 116, 50, 0.28);
+  background: linear-gradient(160deg, #fffaf0, #f1e2c2);
+  color: #3b2b11;
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.arena-offline-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 26px rgba(120, 84, 28, 0.14);
+}
+.arena-offline-card strong {
+  font-size: 15px;
+  font-weight: 900;
+}
+.arena-offline-card span {
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: #6a5327;
+}
+.arena-offline-card em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 800;
+  color: #8f6518;
+}
+
+/* السجل */
+.arena-history {
+  display: grid;
+  gap: 8px;
+}
+.arena-history-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 18px;
+  border: 1px solid rgba(156, 116, 50, 0.22);
+  background: rgba(255, 251, 242, 0.92);
+}
+.arena-history-rank {
+  display: inline-flex;
+  width: 30px;
+  height: 30px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-weight: 900;
+  font-size: 13px;
+  color: #3f2e12;
+  background: linear-gradient(150deg, #f2dfb0, #d8a95e);
+}
+.arena-history-rank.rank-1 {
+  background: linear-gradient(150deg, #ffe9a8, #d9a43c);
+  box-shadow: 0 0 0 2px rgba(217, 164, 60, 0.35);
+}
+.arena-history-row > div {
+  display: grid;
+  gap: 2px;
+  flex: 1;
+}
+.arena-history-row strong {
+  font-size: 13px;
+  color: #3f2e12;
+}
+.arena-history-row span {
+  font-size: 11.5px;
+  color: #7c6433;
+}
+.arena-history-winner {
+  font-size: 12px;
+  font-weight: 800;
+  color: #8f6518;
+}
+
+/* الأزرار */
+.arena-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(143, 101, 24, 0.45);
+  background: linear-gradient(160deg, #f3ddab, #d9ab5b);
+  color: #3a2a0d;
+  font-weight: 900;
+  font-size: 13.5px;
+  cursor: pointer;
+  box-shadow: 0 8px 18px rgba(122, 83, 26, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 140ms ease, filter 140ms ease;
+}
+.arena-primary:hover:not(:disabled) {
+  filter: brightness(1.03);
+  transform: translateY(-1px);
+}
+.arena-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  filter: grayscale(0.2);
+}
+.arena-primary.outline {
+  background: rgba(255, 250, 238, 0.7);
+}
+.arena-wide {
+  width: 100%;
+}
+.arena-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.arena-actions > * {
+  flex: 1 1 200px;
+}
+
+/* الرأس والعودة */
+.arena-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+}
+.arena-top .ghost-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(156, 116, 50, 0.25);
+  background: rgba(255, 251, 243, 0.8);
+  color: #4a3614;
+  font-weight: 800;
+  font-size: 12.5px;
+}
+.arena-round,
+.arena-pill {
+  margin-inline-start: auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(246, 227, 180, 0.7);
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #5b451f;
+}
+.arena-pill.special {
+  background: linear-gradient(150deg, #ffe3a3, #f0b64e);
+  color: #52380a;
+}
+
+/* الغرفة والرمز */
+.arena-code {
+  font-size: clamp(34px, 9vw, 56px);
+  letter-spacing: 8px;
+  font-weight: 900;
+  margin: 10px 0;
+  color: #3a2a0d;
+  direction: ltr;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.arena-invite {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.arena-invite input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: rgba(255, 253, 246, 0.95);
+  color: #4a3614;
+  font-size: 12px;
+  direction: ltr;
+}
+.arena-qr {
+  display: block;
+  margin: 12px auto 0;
+  width: min(220px, 80%);
+  border-radius: 14px;
+  padding: 6px;
+  background: #fffdf7;
+  border: 1px solid rgba(156, 116, 50, 0.25);
+}
+.arena-code-card {
+  display: grid;
+  gap: 8px;
+  padding: 18px;
+  border-radius: 24px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: linear-gradient(160deg, rgba(255, 251, 241, 0.97), rgba(243, 228, 197, 0.94));
+}
+.arena-code-box {
+  width: 100%;
+  resize: vertical;
+  min-height: 96px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: rgba(255, 253, 247, 0.95);
+  color: #4a3614;
+  font-size: 11px;
+  direction: ltr;
+  font-family: ui-monospace, monospace;
+}
+.arena-code-input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: rgba(255, 253, 247, 0.95);
+  color: #3a2a0d;
+  font-size: 22px;
+  font-weight: 900;
+  letter-spacing: 6px;
+  text-align: center;
+  direction: ltr;
+  text-transform: uppercase;
+}
+.arena-note {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: rgba(246, 227, 180, 0.35);
+  border: 1px solid rgba(156, 116, 50, 0.2);
+  font-size: 12px;
+  line-height: 1.75;
+  color: #6a5327;
+}
+.arena-error {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: rgba(190, 70, 40, 0.12);
+  border: 1px solid rgba(170, 60, 35, 0.3);
+  color: #8a2f18;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.muted {
+  color: #7c6433;
+}
+
+/* بطاقة عامة */
+.arena-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border-radius: 22px;
+  border: 1px solid rgba(156, 116, 50, 0.25);
+  background: rgba(255, 252, 245, 0.96);
+  color: #3b2b11;
+}
+.arena-card h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 900;
+}
+
+/* الإعدادات */
+.arena-config {
+  display: grid;
+  gap: 14px;
+}
+.arena-field {
+  display: grid;
+  gap: 6px;
+}
+.arena-field-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #5b451f;
+}
+.arena-field select,
+.arena-field input[type="text"] {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: #fffdf7;
+  color: #3b2b11;
+  font-size: 13px;
+}
+.arena-field input[type="range"] {
+  accent-color: #b98a34;
+}
+.arena-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+.arena-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arena-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: rgba(255, 253, 247, 0.9);
+  color: #5b451f;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.arena-chip.on {
+  background: linear-gradient(150deg, #f6e3b4, #e0b873);
+  border-color: rgba(143, 101, 24, 0.55);
+  color: #3a2a0d;
+  font-weight: 900;
+}
+.arena-segments {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid rgba(156, 116, 50, 0.2);
+  background: rgba(246, 234, 210, 0.55);
+  overflow-x: auto;
+}
+.arena-segment {
+  flex: 1;
+  min-width: 58px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #6a5327;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.arena-segment.on {
+  background: #fffdf7;
+  color: #3a2a0d;
+  box-shadow: 0 2px 6px rgba(120, 84, 28, 0.15);
+}
+.arena-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5b451f;
+}
+.arena-switch input {
+  width: 20px;
+  height: 20px;
+  accent-color: #b98a34;
+}
+
+/* لاعبو الغرفة */
+.arena-lobby-players {
+  display: grid;
+  gap: 7px;
+}
+.arena-player {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(156, 116, 50, 0.22);
+  background: rgba(255, 253, 246, 0.92);
+  color: #3b2b11;
+}
+.arena-player.host {
+  border-color: rgba(143, 101, 24, 0.5);
+  background: linear-gradient(150deg, rgba(248, 233, 195, 0.85), rgba(255, 253, 246, 0.92));
+}
+.arena-player.ok {
+  border-color: rgba(60, 130, 80, 0.45);
+  background: rgba(238, 248, 238, 0.9);
+}
+.arena-player.bad {
+  border-color: rgba(170, 60, 35, 0.35);
+  background: rgba(253, 241, 236, 0.9);
+}
+.arena-player > div {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+}
+.arena-player strong {
+  font-size: 13px;
+  font-weight: 900;
+}
+.arena-player span:not(.arena-avatar) {
+  font-size: 11.5px;
+  color: #7c6433;
+}
+.arena-avatar {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 15px;
+  color: #3d2b0d;
+  background: linear-gradient(150deg, #f4e2b4, #d9ab5b);
+  border: 1px solid rgba(143, 101, 24, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  flex: none;
+}
+.arena-ready-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(120, 100, 60, 0.25);
+}
+.arena-ready-dot.on {
+  background: #4a9b62;
+  box-shadow: 0 0 0 3px rgba(74, 155, 98, 0.18);
+}
+.arena-kick {
+  padding: 6px 8px !important;
+}
+.arena-score-pts {
+  font-size: 15px;
+  font-weight: 900;
+  color: #8f6518;
+}
+.arena-config-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arena-config-summary span,
+.arena-summary-chips span {
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(156, 116, 50, 0.22);
+  background: rgba(246, 234, 210, 0.55);
+  color: #6a5327;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.arena-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* المباراة */
+.arena-match-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.arena-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #d04a35;
+  box-shadow: 0 0 0 3px rgba(208, 74, 53, 0.16);
+  animation: arena-pulse 1.6s infinite;
+}
+@keyframes arena-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.arena-live-label {
+  font-size: 12px;
+  font-weight: 900;
+  color: #a33224;
+}
+.arena-match-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arena-question-card,
+.arena-question-card.revealed {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 26px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background:
+    radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.8), transparent 50%),
+    linear-gradient(160deg, #fffcf4, #f4e5c7);
+  box-shadow: 0 16px 34px rgba(120, 84, 28, 0.12);
+  color: #3b2b11;
+}
+.arena-q-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.arena-q-head > div {
+  display: grid;
+  gap: 4px;
+}
+.arena-q-index {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #8f6518;
+}
+.arena-q-type {
+  font-size: 11px;
+  font-weight: 700;
+  color: #7c6433;
+}
+.arena-prompt {
+  margin: 0;
+  font-size: clamp(16px, 3.6vw, 21px);
+  line-height: 1.9;
+  font-weight: 800;
+  color: #33250c;
+  white-space: pre-line;
+}
+.arena-timer {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.arena-timer svg {
+  position: absolute;
+  inset: 0;
+}
+.arena-timer-track {
+  fill: none;
+  stroke: rgba(156, 116, 50, 0.16);
+  stroke-width: 5;
+}
+.arena-timer-bar {
+  fill: none;
+  stroke: #b98a34;
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.3s linear, stroke 0.3s ease;
+}
+.arena-timer strong {
+  position: relative;
+  font-size: 17px;
+  font-weight: 900;
+  color: #4a3614;
+  font-variant-numeric: tabular-nums;
+}
+.arena-timer.urgent .arena-timer-bar {
+  stroke: #c14a30;
+}
+.arena-timer.urgent strong {
+  color: #a33224;
+}
+.arena-answer {
+  display: grid;
+  gap: 7px;
+}
+.arena-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  border: 1px solid rgba(156, 116, 50, 0.28);
+  background: rgba(255, 253, 247, 0.95);
+  color: #3b2b11;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: right;
+  cursor: pointer;
+  transition: transform 130ms ease, border-color 130ms ease, background 130ms ease;
+}
+.arena-option:hover:not(:disabled) {
+  border-color: rgba(143, 101, 24, 0.5);
+  transform: translateY(-1px);
+}
+.arena-option:disabled {
+  cursor: default;
+}
+.arena-option.picked {
+  border-color: rgba(143, 101, 24, 0.65);
+  background: linear-gradient(150deg, #f6e3b4, #ecd091);
+}
+.arena-option.correct {
+  border-color: rgba(58, 130, 80, 0.6);
+  background: rgba(233, 247, 236, 0.95);
+  color: #22582f;
+}
+.arena-option.wrong {
+  border-color: rgba(170, 60, 35, 0.5);
+  background: rgba(253, 238, 232, 0.95);
+  color: #8a2f18;
+}
+.arena-option-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #b98a34;
+}
+.arena-answer-note {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+}
+.arena-answer-note.ok {
+  color: #2f6b40;
+}
+.arena-answer-note.bad {
+  color: #97361f;
+}
+.arena-order-box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 44px;
+  align-items: center;
+  padding: 8px;
+  border-radius: 14px;
+  border: 1px dashed rgba(156, 116, 50, 0.4);
+  background: rgba(255, 253, 247, 0.7);
+}
+.arena-word-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arena-word {
+  padding: 8px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: rgba(255, 253, 247, 0.95);
+  color: #3b2b11;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.arena-word.picked {
+  background: linear-gradient(150deg, #f6e3b4, #e0b873);
+  font-weight: 900;
+}
+.arena-wait-note {
+  margin: 0;
+  font-size: 12px;
+  color: #7c6433;
+}
+.arena-correct {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(58, 130, 80, 0.35);
+  background: rgba(237, 248, 239, 0.9);
+  color: #22582f;
+}
+.arena-correct strong {
+  font-size: 14px;
+}
+.arena-correct p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+.arena-round-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arena-result-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(156, 116, 50, 0.22);
+  background: rgba(255, 253, 247, 0.9);
+  font-size: 11.5px;
+  color: #5b451f;
+}
+.arena-result-chip.ok {
+  border-color: rgba(58, 130, 80, 0.4);
+  background: rgba(237, 248, 239, 0.95);
+  color: #22582f;
+}
+.arena-result-chip.bad {
+  border-color: rgba(170, 60, 35, 0.3);
+  background: rgba(253, 241, 236, 0.95);
+  color: #8a2f18;
+}
+.arena-result-chip.skip {
+  opacity: 0.75;
+}
+.arena-next-hint {
+  margin: 0;
+  font-size: 11.5px;
+  color: #7c6433;
+}
+.arena-scoreboard {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 20px;
+  border: 1px solid rgba(156, 116, 50, 0.22);
+  background: rgba(255, 252, 245, 0.95);
+}
+.arena-score-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 4px 6px;
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #7c6433;
+}
+.arena-score-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  color: #4a3614;
+}
+.arena-score-row.me {
+  background: rgba(246, 227, 180, 0.5);
+  font-weight: 900;
+}
+.arena-rank {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  background: rgba(246, 234, 210, 0.9);
+  color: #5b451f;
+}
+.arena-rank.rank-1 { background: #ffe3a3; color: #6b4a09; }
+.arena-score-name {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.arena-host-tag {
+  font-style: normal;
+  font-size: 9.5px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(143, 101, 24, 0.15);
+  color: #8f6518;
+}
+.arena-score-pts {
+  font-weight: 900;
+  color: #8f6518;
+}
+.arena-score-status {
+  min-width: 22px;
+  text-align: center;
+  color: #4a9b62;
+}
+
+/* النتائج */
+.arena-result-hero {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 26px 18px;
+  border-radius: 28px;
+  border: 1px solid rgba(150, 110, 45, 0.35);
+  background:
+    radial-gradient(90% 80% at 50% 0%, rgba(255, 255, 255, 0.7), transparent 60%),
+    linear-gradient(160deg, #f6e3b4, #dcb371);
+  color: #3a2a0d;
+  box-shadow: 0 18px 38px rgba(122, 83, 26, 0.18);
+}
+.arena-result-hero h2 {
+  margin: 2px 0 0;
+  font-size: clamp(22px, 5vw, 32px);
+  font-weight: 900;
+}
+.arena-result-hero p {
+  margin: 0;
+  font-size: 13px;
+  color: #5b451f;
+}
+.arena-trophy {
+  display: inline-flex;
+  width: 86px;
+  height: 86px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  color: #7a5410;
+  background: radial-gradient(circle at 35% 25%, #fff6da, #e9c983 60%, #d6a557);
+  border: 2px solid rgba(143, 101, 24, 0.5);
+  box-shadow: 0 14px 26px rgba(122, 83, 26, 0.28), inset 0 2px 4px rgba(255, 255, 255, 0.7);
+}
+.arena-my-rank {
+  font-weight: 800;
+  color: #6a4a12 !important;
+}
+.arena-ranking-card {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 22px;
+  border: 1px solid rgba(156, 116, 50, 0.26);
+  background: rgba(255, 252, 245, 0.96);
+}
+.arena-rank-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+}
+.arena-rank-row.rank-1 {
+  border-color: rgba(217, 164, 60, 0.45);
+  background: linear-gradient(150deg, rgba(255, 239, 197, 0.8), rgba(255, 252, 245, 0.9));
+}
+.arena-rank-row.me {
+  border-color: rgba(143, 101, 24, 0.4);
+  background: rgba(246, 227, 180, 0.35);
+}
+.arena-medal {
+  width: 28px;
+  font-size: 16px;
+  text-align: center;
+  flex: none;
+}
+.arena-rank-info {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+}
+.arena-rank-info strong {
+  font-size: 13px;
+  font-weight: 900;
+  color: #3b2b11;
+}
+.arena-rank-info span {
+  font-size: 11px;
+  color: #7c6433;
+}
+.arena-rank-score {
+  font-size: 17px;
+  font-weight: 900;
+  color: #8f6518;
+}
+
+/* البطاقات والنوافذ */
+.arena-hero-code {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  padding: 22px 18px;
+  border-radius: 26px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: linear-gradient(160deg, rgba(255, 251, 241, 0.97), rgba(243, 228, 197, 0.94));
+}
+.arena-hero-code h2 {
+  font-size: clamp(34px, 9vw, 56px);
+  letter-spacing: 8px;
+  margin: 6px 0;
+  font-weight: 900;
+  color: #3a2a0d;
+  direction: ltr;
+}
+.arena-turn-card {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 38px 20px;
+  border-radius: 26px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: linear-gradient(160deg, #fffcf4, #f4e5c7);
+  color: #3b2b11;
+}
+.arena-turn-card h2 {
+  margin: 0;
+  font-size: clamp(22px, 5vw, 30px);
+  font-weight: 900;
+}
+.arena-turn-card p {
+  margin: 0;
+  font-size: 13px;
+  color: #6a5327;
+  max-width: 40ch;
+}
+.arena-local-scores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+}
+.arena-local-scores span {
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 253, 247, 0.9);
+  border: 1px solid rgba(156, 116, 50, 0.22);
+  font-size: 11.5px;
+  color: #5b451f;
+  font-weight: 700;
+}
+
+/* أسماء اللاعبين */
+.arena-names {
+  display: grid;
+  gap: 8px;
+}
+.arena-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.arena-name-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: #fffdf7;
+  color: #3b2b11;
+  font-size: 13px;
+}
+.arena-name-row .ghost-button,
+.arena-card .ghost-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(156, 116, 50, 0.25);
+  background: rgba(255, 251, 243, 0.8);
+  color: #4a3614;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* الخطوات */
+.arena-steps {
+  display: grid;
+  gap: 8px;
+}
+.arena-steps > div {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  border-radius: 16px;
+  border: 1px solid rgba(156, 116, 50, 0.22);
+  background: rgba(255, 252, 245, 0.95);
+}
+.arena-steps strong {
+  width: 26px;
+  height: 26px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: linear-gradient(150deg, #f4e2b4, #d9ab5b);
+  color: #3a2a0d;
+  font-size: 13px;
+  font-weight: 900;
+}
+.arena-steps span {
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #5b451f;
+}
+
+/* نافذة منبثقة */
+.arena-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  align-items: end;
+  justify-items: center;
+  padding: 12px;
+  background: rgba(35, 26, 12, 0.5);
+  backdrop-filter: blur(3px);
+}
+.arena-sheet-card {
+  width: min(560px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 26px;
+  border: 1px solid rgba(156, 116, 50, 0.35);
+  background: linear-gradient(160deg, #fffcf4, #f5e7ca);
+  color: #3b2b11;
+  box-shadow: 0 -18px 50px rgba(50, 36, 14, 0.3);
+  animation: arena-up 220ms ease;
+}
+@keyframes arena-up {
+  from { transform: translateY(24px); opacity: 0.4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.arena-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.arena-sheet-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+}
+
+@media (max-width: 520px) {
+  .arena-modes {
+    grid-template-columns: 1fr;
+  }
+  .arena-grid.two {
+    grid-template-columns: 1fr;
+  }
+  .arena-stats span {
+    flex: 1 1 40%;
+  }
+  .arena-hero {
+    border-radius: 22px;
+    padding: 18px 16px;
+  }
+  .arena-code {
+    letter-spacing: 6px;
+  }
+}
+
+@media (min-width: 900px) {
+  .arena-modes {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .arena-page {
+    padding-bottom: 132px;
+  }
+}
+
+/* الوضع الداكن */
+html[data-theme="dark"] .arena-page,
+body[data-theme="dark"] .arena-page {
+  color: #f3e6c8;
+}
+html[data-theme="dark"] .arena-hero,
+body[data-theme="dark"] .arena-hero {
+  color: #3b2a0e;
+}
+html[data-theme="dark"] .arena-hero-mini,
+html[data-theme="dark"] .arena-card,
+html[data-theme="dark"] .arena-question-card,
+html[data-theme="dark"] .arena-offline-card,
+html[data-theme="dark"] .arena-mode-card,
+html[data-theme="dark"] .arena-sheet-card,
+html[data-theme="dark"] .arena-ranking-card,
+html[data-theme="dark"] .arena-history-row,
+html[data-theme="dark"] .arena-scoreboard,
+html[data-theme="dark"] .arena-turn-card,
+html[data-theme="dark"] .arena-hero-code,
+html[data-theme="dark"] .arena-code-card,
+html[data-theme="dark"] .arena-player,
+html[data-theme="dark"] .arena-option,
+html[data-theme="dark"] .arena-word,
+html[data-theme="dark"] .arena-name-row input,
+html[data-theme="dark"] .arena-invite input,
+html[data-theme="dark"] .arena-code-input,
+html[data-theme="dark"] .arena-code-box,
+html[data-theme="dark"] .arena-field select {
+  background: linear-gradient(160deg, #2b2417, #221c11);
+  border-color: rgba(214, 176, 102, 0.3);
+  color: #f3e6c8;
+}
+html[data-theme="dark"] .arena-hero h1,
+html[data-theme="dark"] .arena-hero-mini h2,
+html[data-theme="dark"] .arena-eyebrow,
+html[data-theme="dark"] .arena-hero p,
+html[data-theme="dark"] .arena-hero-mini p,
+html[data-theme="dark"] .arena-field-label,
+html[data-theme="dark"] .arena-section-head h2,
+html[data-theme="dark"] .arena-pronpt,
+html[data-theme="dark"] .arena-prompt,
+html[data-theme="dark"] .arena-mode-card strong,
+html[data-theme="dark"] .arena-mode-card > span,
+html[data-theme="dark"] .arena-mode-card em,
+html[data-theme="dark"] .arena-offline-card strong,
+html[data-theme="dark"] .arena-offline-card span,
+html[data-theme="dark"] .arena-offline-card em,
+html[data-theme="dark"] .arena-code,
+html[data-theme="dark"] .arena-player strong,
+html[data-theme="dark"] .arena-player span,
+html[data-theme="dark"] .arena-score-row,
+html[data-theme="dark"] .arena-rank-info strong,
+html[data-theme="dark"] .arena-rank-info span,
+html[data-theme="dark"] .arena-option,
+html[data-theme="dark"] .arena-card h3,
+html[data-theme="dark"] .arena-sheet-head h3,
+html[data-theme="dark"] .arena-steps span,
+html[data-theme="dark"] .arena-turn-card h2,
+html[data-theme="dark"] .arena-timer strong {
+  color: #f3e6c8;
+}
+html[data-theme="dark"] .arena-muted,
+html[data-theme="dark"] .arena-page .muted {
+  color: #b7a37a;
+}
+html[data-theme="dark"] .arena-hero {
+  background:
+    radial-gradient(110% 100% at 80% 0%, rgba(88, 68, 32, 0.5), transparent 55%),
+    linear-gradient(150deg, #3a2f1a, #2a2213);
+  border-color: rgba(214, 176, 102, 0.35);
+  color: #f3e6c8;
+}
+html[data-theme="dark"] .arena-hero p,
+html[data-theme="dark"] .arena-eyebrow {
+  color: #d9c59a;
+}
+html[data-theme="dark"] .arena-stats span,
+html[data-theme="dark"] .arena-config-summary span,
+html[data-theme="dark"] .arena-summary-chips span,
+html[data-theme="dark"] .arena-pill,
+html[data-theme="dark"] .arena-result-chip,
+html[data-theme="dark"] .arena-score-pts {
+  background: rgba(214, 176, 102, 0.12);
+  color: #d9c59a;
+  border-color: rgba(214, 176, 102, 0.25);
+}
+html[data-theme="dark"] .arena-mode-icon,
+html[data-theme="dark"] .arena-avatar,
+html[data-theme="dark"] .arena-rank,
+html[data-theme="dark"] .arena-history-rank {
+  background: linear-gradient(150deg, #4a3a20, #332916);
+  color: #f3dca8;
+  border-color: rgba(214, 176, 102, 0.35);
+}
+html[data-theme="dark"] .arena-primary {
+  background: linear-gradient(160deg, #e7c887, #c59a4d);
+  color: #2b2010;
+}
+html[data-theme="dark"] .arena-option.correct {
+  background: rgba(44, 82, 55, 0.5);
+  color: #bfe4c6;
+  border-color: rgba(110, 190, 130, 0.5);
+}
+html[data-theme="dark"] .arena-option.wrong {
+  background: rgba(100, 45, 30, 0.45);
+  color: #f0bfae;
+  border-color: rgba(200, 100, 70, 0.45);
+}
+html[data-theme="dark"] .arena-correct {
+  background: rgba(44, 82, 55, 0.35);
+  border-color: rgba(110, 190, 130, 0.35);
+  color: #bfe4c6;
+}
+html[data-theme="dark"] .arena-error {
+  background: rgba(110, 40, 25, 0.35);
+  color: #f0bfae;
+  border-color: rgba(200, 100, 70, 0.4);
+}
+html[data-theme="dark"] .arena-note {
+  background: rgba(214, 176, 102, 0.1);
+  color: #d9c59a;
+}
+
+/* أفاتار الضيوف واللاعبين المختارين */
+.arena-avatar-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.arena-avatar-choice {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 54px;
+  padding: 7px 6px;
+  border-radius: 14px;
+  border: 1px solid rgba(156, 116, 50, 0.26);
+  background: rgba(255, 252, 245, 0.9);
+  color: #4a3614;
+  cursor: pointer;
+}
+.arena-avatar-choice span {
+  font-size: 21px;
+  line-height: 1.2;
+}
+.arena-avatar-choice small {
+  font-size: 9px;
+  font-weight: 800;
+}
+.arena-avatar-choice.on {
+  border-color: #b98a34;
+  background: linear-gradient(150deg, #f8e9c3, #e3c27f);
+  box-shadow: 0 0 0 2px rgba(185, 138, 52, 0.22);
+}
+.arena-avatar-select {
+  flex: none;
+  max-width: 74px;
+  padding: 8px 6px;
+  border-radius: 11px;
+  border: 1px solid rgba(156, 116, 50, 0.3);
+  background: #fffdf7;
+  color: #3b2b11;
+  font-size: 11px;
+}
+.arena-name-row {
+  flex-wrap: wrap;
+}
+.arena-lobby-players {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+.arena-resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+  border-radius: 20px;
+  border: 1px solid rgba(185, 138, 52, 0.45);
+  background: linear-gradient(150deg, rgba(248, 233, 195, 0.85), rgba(255, 253, 246, 0.94));
+  color: #3b2b11;
+}
+.arena-resume > div {
+  display: grid;
+  gap: 2px;
+}
+.arena-resume span {
+  font-size: 11.5px;
+  color: #7c6433;
+}
+.arena-resume .arena-primary {
+  width: auto;
+  padding: 10px 18px;
+}
+
+@media (max-width: 520px) {
+  .arena-lobby-players {
+    grid-template-columns: 1fr;
+  }
+  .arena-name-row input {
+    flex: 1 1 120px;
+  }
+  .arena-avatar-select {
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+}
+
+html[data-theme="dark"] .arena-avatar-choice,
+html[data-theme="dark"] .arena-avatar-select,
+html[data-theme="dark"] .arena-resume {
+  background: rgba(48, 37, 20, 0.92);
+  color: #f2e2bf;
+  border-color: rgba(214, 176, 102, 0.35);
+}
+html[data-theme="dark"] .arena-resume span {
+  color: #d9c59a;
+}
+
+.arena-juz-square {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid #d1d5db;
+  background: #fff;
+  color: #111827;
+  font-weight: 700;
+  cursor: pointer;
+}
+.arena-juz-square.on {
+  background: #16a34a;
+  color: #fff;
+  border-color: #15803d;
+}
+.arena-scope-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+/* ماسح باركود الغرفة: مقاس واضح حتى تعمل قراءة QR فعلًا */
+.arena-scan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+.arena-scan-video {
+  width: 100%;
+  max-height: 320px;
+  min-height: 220px;
+  background: #000;
+  border-radius: 14px;
+  object-fit: cover;
+  display: block;
+}
+
+/* دردشة المتسابقين */
+.arena-chat {
+  margin-top: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  background: #fff;
+  overflow: hidden;
+}
+.arena-chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  font-weight: 700;
+  background: #f8fafc;
+  border-bottom: 1px solid #e5e7eb;
+}
+.arena-chat-list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.arena-chat-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  max-width: 90%;
+  align-self: flex-start;
+}
+.arena-chat-row strong {
+  font-size: 12px;
+  color: #16a34a;
+}
+.arena-chat-row span {
+  font-size: 14px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.arena-chat-row.me {
+  align-self: flex-end;
+  background: #dcfce7;
+}
+.arena-chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid #e5e7eb;
+}
+.arena-chat-form input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font: inherit;
+}
+.arena-result-answer {
+  display: block;
+  font-size: 12px;
+  font-style: normal;
+  opacity: 0.85;
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+}
+.arena-review-page {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+html[data-theme="dark"] .arena-chat {
+  background: #111827;
+  border-color: #374151;
+}
+html[data-theme="dark"] .arena-chat-head {
+  background: #1f2937;
+  border-color: #374151;
+}
+html[data-theme="dark"] .arena-chat-row {
+  background: #1f2937;
+}
+html[data-theme="dark"] .arena-chat-row.me {
+  background: #14532d;
+}
+html[data-theme="dark"] .arena-chat-form {
+  border-color: #374151;
+}
+
+/* شريط الدردشة المصغّر: مستطيل في الأسفل يفتح نافذة عائمة بكل الرسائل */
+.arena-chat-bar {
+  position: fixed;
+  inset-inline: 16px;
+  bottom: 14px;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.18);
+  font: inherit;
+  font-weight: 700;
+  color: #111827;
+  max-width: 520px;
+  margin-inline: auto;
+}
+.arena-chat-bar span:first-child { font-size: 18px; }
+.arena-chat-bar strong {
+  margin-inline-start: auto;
+  background: #16a34a;
+  color: #fff;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+.arena-chat-float {
+  position: fixed;
+  z-index: 60;
+  inset-inline: 12px;
+  bottom: 12px;
+  max-height: 72vh;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border: 1px solid #d1d5db;
+  border-radius: 18px;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.3);
+  overflow: hidden;
+  max-width: 480px;
+  margin-inline: auto;
+}
+.arena-chat-float .arena-chat-list { max-height: 48vh; flex: 1; }
+.arena-chat-float .arena-chat-head button { display: inline-flex; }
+.arena-page { padding-bottom: 92px; }
+html[data-theme="dark"] .arena-chat-bar,
+html[data-theme="dark"] .arena-chat-float {
+  background: #111827;
+  border-color: #374151;
+  color: #f9fafb;
+}
+
+/* اصنع الإجابة: كتابة إجابة مموّهة ثم اختيار من إجابات الجميع */
+.arena-craft-hint {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: #475569;
+}
+.arena-craft-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 10px;
+  font-size: 12px;
+}
+.arena-craft-status .muted { width: 100%; }
+.arena-craft-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+  align-items: center;
+}
+.arena-craft-list .arena-field-label { width: 100%; }
+.arena-question-card.craft { border-color: #a7f3d0; }
+
+/* ==========================================================================
+   Arena v2 — تجربة تنافسية داكنة فاخرة بلمسات ذهبية و3D
+   (تُضاف فوق الأنماط السابقة دون حذف أي ميزة قائمة)
+   ========================================================================== */
+
+.arena-page {
+  --arena-bg: #0b1120;
+  --arena-bg-2: #111a2e;
+  --arena-card: rgba(20, 29, 48, 0.92);
+  --arena-line: rgba(232, 199, 119, 0.22);
+  --arena-gold: #e8c777;
+  --arena-gold-2: #b98a2f;
+  --arena-ink: #f3ead6;
+  --arena-muted: #a8b3c9;
+  color: var(--arena-ink);
+  padding: 12px 12px 180px;
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 80% at 85% -10%, rgba(232, 199, 119, 0.18), transparent 55%),
+    radial-gradient(90% 60% at 0% 10%, rgba(59, 130, 246, 0.12), transparent 60%),
+    linear-gradient(160deg, #0b1120, #0d1526 55%, #0a0f1c);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+.arena-page .muted,
+.arena-page p,
+.arena-page small { color: var(--arena-muted); }
+.arena-page h1,
+.arena-page h2,
+.arena-page h3 { color: var(--arena-ink); }
+
+.arena-hero,
+.arena-hero-mini,
+.arena-result-hero {
+  color: var(--arena-ink);
+  background:
+    radial-gradient(120% 110% at 80% 0%, rgba(232, 199, 119, 0.26), transparent 55%),
+    linear-gradient(150deg, #182441 0%, #101a2e 55%, #0b1222 100%);
+  border: 1px solid var(--arena-line);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+.arena-hero p,
+.arena-hero-mini p,
+.arena-result-hero p { color: var(--arena-muted); }
+.arena-eyebrow { color: var(--arena-gold); }
+.arena-hero::after { display: none; }
+
+.arena-card,
+.arena-question-card,
+.arena-question-card.revealed,
+.arena-ranking-card,
+.arena-scoreboard,
+.arena-sheet-card,
+.arena-mode-card,
+.arena-offline-card,
+.arena-history-row,
+.arena-lobby-players,
+.arena-code-card,
+.arena-config-summary,
+.arena-resume {
+  background: var(--arena-card);
+  border-color: var(--arena-line);
+  color: var(--arena-ink);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+.arena-hero-mini { color: var(--arena-ink); }
+.arena-mode-card em,
+.arena-offline-card em { color: var(--arena-gold); }
+.arena-mode-card strong,
+.arena-offline-card strong { color: var(--arena-ink); }
+.arena-mode-icon {
+  background: linear-gradient(150deg, rgba(232, 199, 119, 0.24), rgba(232, 199, 119, 0.06));
+  border: 1px solid var(--arena-line);
+  color: var(--arena-gold);
+}
+.arena-mode-card:hover,
+.arena-offline-card:hover { border-color: rgba(232, 199, 119, 0.55); transform: translateY(-2px); }
+
+.arena-pill,
+.arena-chip,
+.arena-segment,
+.arena-level {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: var(--arena-ink);
+}
+.arena-pill.special { background: rgba(232, 199, 119, 0.16); border-color: var(--arena-line); color: var(--arena-gold); }
+.arena-chip.on,
+.arena-segment.on,
+.arena-level.on {
+  background: linear-gradient(160deg, #f7e3ab, #d9b25f);
+  border-color: #f3d98f;
+  color: #2a1e06;
+  box-shadow: 0 8px 20px rgba(217, 178, 95, 0.28);
+}
+.arena-level { display: grid; gap: 2px; place-items: center; padding: 8px 4px; border-radius: 12px; font: inherit; cursor: pointer; }
+.arena-level strong { font-size: 12px; }
+.arena-level span { font-size: 10px; opacity: 0.7; }
+.arena-levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.arena-level-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: var(--arena-gold); }
+.arena-range { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+
+.arena-page input,
+.arena-page select,
+.arena-page textarea,
+.arena-write-input,
+.arena-code-input,
+.arena-code-box {
+  background: rgba(8, 13, 24, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--arena-ink);
+}
+.arena-page input::placeholder,
+.arena-page textarea::placeholder { color: #7d8aa3; }
+.arena-page .ghost-button {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--arena-ink);
+}
+.arena-primary {
+  background: linear-gradient(160deg, #f7e3ab, #d9b25f 55%, #b98a2f);
+  color: #2a1e06;
+  border: 1px solid #f3d98f;
+  box-shadow: 0 12px 26px rgba(217, 178, 95, 0.25);
+}
+.arena-primary.outline { background: transparent; color: var(--arena-gold); }
+
+.arena-option {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: var(--arena-ink);
+}
+.arena-option:hover:not(:disabled) { border-color: rgba(232, 199, 119, 0.55); background: rgba(232, 199, 119, 0.08); }
+.arena-option.correct { background: rgba(34, 197, 94, 0.18); border-color: #22c55e; }
+.arena-option.wrong { background: rgba(239, 68, 68, 0.16); border-color: #ef4444; }
+.arena-option.picked { border-color: var(--arena-gold); }
+.arena-timer-track { stroke: rgba(255, 255, 255, 0.12); }
+.arena-timer-bar { stroke: var(--arena-gold); }
+.arena-timer.urgent .arena-timer-bar { stroke: #ef4444; }
+.arena-timer strong { color: var(--arena-ink); }
+.arena-q-type, .arena-q-index, .arena-round, .arena-live-label { color: var(--arena-muted); }
+.arena-correct { background: rgba(34, 197, 94, 0.1); border: 1px solid rgba(34, 197, 94, 0.3); color: var(--arena-ink); }
+.arena-result-chip { background: rgba(255, 255, 255, 0.05); color: var(--arena-ink); }
+.arena-result-chip.ok { border-color: rgba(34, 197, 94, 0.5); }
+.arena-result-chip.bad { border-color: rgba(239, 68, 68, 0.45); }
+.arena-rank-row { color: var(--arena-ink); }
+.arena-rank-row.rank-1 { background: linear-gradient(150deg, rgba(232, 199, 119, 0.16), rgba(255, 255, 255, 0.02)); border-color: rgba(232, 199, 119, 0.4); }
+.arena-rank-row.me { background: rgba(232, 199, 119, 0.08); border-color: var(--arena-line); }
+.arena-rank-info span { color: var(--arena-muted); }
+.arena-rank-score { color: var(--arena-gold); }
+.arena-summary-chips span { background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.1); color: var(--arena-ink); }
+.arena-answer-note.ok { color: #4ade80; }
+.arena-answer-note.bad { color: #f87171; }
+.arena-build-note, .arena-note { color: var(--arena-muted); }
+
+/* --- الكأس ثلاثي الأبعاد --- */
+.arena-trophy3d {
+  width: 150px;
+  height: 150px;
+  margin: 6px auto 0;
+  display: grid;
+  place-items: center;
+  perspective: 900px;
+  filter: drop-shadow(0 22px 26px rgba(0, 0, 0, 0.45));
+}
+.arena-cup-scene {
+  position: relative;
+  width: 120px;
+  height: 128px;
+  transform-style: preserve-3d;
+  animation: arenaCupTurn 7s linear infinite;
+}
+.arena-cup { position: absolute; inset: 0; transform-style: preserve-3d; }
+.arena-cup-bowl {
+  position: absolute;
+  left: 24px; top: 4px;
+  width: 72px; height: 56px;
+  border-radius: 8px 8px 40px 40px / 10px 10px 44px 44px;
+  background: linear-gradient(145deg, #fff7d6 0%, #f5d47e 32%, #c6952f 68%, #7a5406 100%);
+  box-shadow: inset 0 9px 16px rgba(255, 255, 255, 0.55), inset 0 -10px 16px rgba(90, 58, 4, 0.55);
+}
+.arena-cup-handle {
+  position: absolute;
+  top: 12px;
+  width: 26px; height: 30px;
+  border: 5px solid #d9b25f;
+  border-radius: 50%;
+  box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.5), 0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.arena-cup-handle.left { left: 4px; border-right-color: transparent; }
+.arena-cup-handle.right { right: 4px; border-left-color: transparent; }
+.arena-cup-stem {
+  position: absolute;
+  left: 54px; top: 58px;
+  width: 12px; height: 26px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #7a5406, #f5d47e 45%, #b98a2f);
+}
+.arena-cup-base {
+  position: absolute;
+  left: 34px; top: 82px;
+  width: 52px; height: 14px;
+  border-radius: 6px 6px 10px 10px;
+  background: linear-gradient(160deg, #f7e3ab, #b98a2f 60%, #6b4a05);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4), inset 0 2px 3px rgba(255, 255, 255, 0.55);
+}
+.arena-cup-shine {
+  position: absolute;
+  left: 38px; top: 12px;
+  width: 20px; height: 26px;
+  border-radius: 50%;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.85), transparent 70%);
+  filter: blur(2px);
+  animation: arenaCupShine 3.2s ease-in-out infinite alternate;
+}
+.arena-cup-spark { position: absolute; color: #ffe9a8; font-size: 20px; opacity: 0; animation: arenaSpark 2.6s ease-in-out infinite; }
+.arena-cup-spark.s1 { left: -8px; top: 18px; animation-delay: 0.2s; }
+.arena-cup-spark.s2 { right: -6px; top: 40px; animation-delay: 1s; font-size: 14px; }
+.arena-cup-spark.s3 { left: 26px; bottom: 4px; animation-delay: 1.8s; font-size: 12px; }
+.arena-trophy3d.win .arena-cup { animation: arenaCupWin 1.8s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+.arena-trophy3d.draw .arena-cup { filter: hue-rotate(190deg) saturate(0.55); }
+.arena-trophy3d.lose .arena-cup { filter: grayscale(0.55) brightness(0.8); }
+.arena-trophy3d.lose .arena-cup-scene { animation-duration: 14s; }
+.arena-outcome-title { margin: 4px 0 0; font-weight: 900; color: var(--arena-gold) !important; }
+.arena-result-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 10px;
+}
+.arena-result-stats span {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 12px;
+  color: var(--arena-muted);
+}
+.arena-result-stats strong { color: var(--arena-gold); }
+
+@keyframes arenaCupTurn {
+  0% { transform: rotateX(8deg) rotateY(-18deg); }
+  50% { transform: rotateX(10deg) rotateY(18deg); }
+  100% { transform: rotateX(8deg) rotateY(342deg); }
+}
+@keyframes arenaCupWin {
+  0% { transform: scale(0.4) rotateY(-90deg); opacity: 0; }
+  60% { transform: scale(1.12) rotateY(12deg); opacity: 1; }
+  100% { transform: scale(1) rotateY(0); opacity: 1; }
+}
+@keyframes arenaCupShine {
+  from { opacity: 0.35; transform: translateY(0) scale(0.9); }
+  to { opacity: 0.95; transform: translateY(6px) scale(1.08); }
+}
+@keyframes arenaSpark {
+  0%, 100% { opacity: 0; transform: translateY(6px) scale(0.7); }
+  50% { opacity: 1; transform: translateY(-8px) scale(1.15); }
+}
+
+/* --- الشريط السفلي والدردشة فوقه --- */
+.arena-bottom-nav {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 18px calc(10px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(11, 17, 32, 0.86), rgba(8, 12, 22, 0.98));
+  border-top: 1px solid rgba(232, 199, 119, 0.22);
+  backdrop-filter: blur(14px);
+  color: var(--arena-ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+.arena-bottom-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: var(--arena-ink);
+  border-radius: 999px;
+  padding: 7px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+.arena-bottom-nav strong { color: var(--arena-gold); }
+.arena-chat-bar {
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  background: rgba(17, 25, 41, 0.96);
+  border: 1px solid rgba(232, 199, 119, 0.3);
+  color: var(--arena-ink);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(12px);
+}
+.arena-chat-bar strong { background: linear-gradient(160deg, #f7e3ab, #d9b25f); color: #2a1e06; }
+.arena-chat-float {
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  background: #111a2e;
+  border-color: rgba(232, 199, 119, 0.3);
+  color: var(--arena-ink);
+}
+.arena-chat-float .arena-chat-list { background: transparent; }
+.arena-chat-row { background: rgba(255, 255, 255, 0.05); color: var(--arena-ink); }
+.arena-chat-row.me { background: rgba(232, 199, 119, 0.14); }
+.arena-chat-row strong { color: var(--arena-gold); }
+.arena-chat-form { border-color: rgba(255, 255, 255, 0.12); }
+.arena-page { padding-bottom: 190px; }
+
+@media (max-width: 520px) {
+  .arena-page { padding: 8px 8px 200px; }
+  .arena-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .arena-range { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .arena-chat-bar { inset-inline: 10px; font-size: 13px; }
+  .arena-trophy3d { width: 128px; height: 128px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arena-cup-scene,
+  .arena-trophy3d.win .arena-cup,
+  .arena-cup-shine,
+  .arena-cup-spark { animation: none !important; }
+  .arena-cup-scene { transform: rotateX(6deg); }
+  .arena-cup-spark { opacity: 0.7; }
+}
+
+/* بطاقة إحصاءات البنك */
+.arena-bank-card {
+  display: grid;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--arena-card);
+  border: 1px solid var(--arena-line);
+  color: var(--arena-ink);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+}
+.arena-bank-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.arena-bank-head strong { color: var(--arena-gold); font-size: 15px; }
+.arena-bank-head span { color: var(--arena-muted); font-size: 12px; }
+.arena-bank-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.arena-bank-grid span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 11px;
+  color: var(--arena-muted);
+  text-align: center;
+}
+.arena-bank-grid strong { color: var(--arena-ink); font-size: 15px; }
+.arena-bank-card .arena-note { margin: 0; font-size: 11px; line-height: 1.7; }
+
+/* تصحيحات تباين على الخلفية الداكنة */
+.arena-page .arena-my-rank { color: var(--arena-gold) !important; }
+.arena-page .arena-field-label { color: var(--arena-gold); }
+.arena-page .arena-code { color: var(--arena-gold); }
+.arena-page .arena-score-pts { color: var(--arena-gold); }
+.arena-page .arena-round-results,
+.arena-page .arena-review-row,
+.arena-page .arena-summary-chips { color: var(--arena-ink); }
+.arena-page .arena-craft-hint { color: var(--arena-muted); }
+.arena-page .arena-wait-note { color: var(--arena-gold); }
+.arena-page .arena-bottom-nav + .arena-chat-bar { margin-bottom: 0; }
+
+/* الترتيب النهائي: شريط التنقّل فوق صندوق الدردشة، والدردشة أسفل الشاشة */
+.arena-chat-bar {
+  inset-inline: 12px;
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 46;
+}
+.arena-bottom-nav {
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  border-top: none;
+  border-bottom: 1px solid rgba(232, 199, 119, 0.22);
+  border-radius: 18px;
+  margin-inline: 10px;
+  padding: 8px 14px;
+}
+.arena-chat-float {
+  bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+}
+.arena-page { padding-bottom: 214px; }

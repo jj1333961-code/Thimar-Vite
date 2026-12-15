@@ -1,0 +1,10 @@
+import fs from "node:fs";
+const api = fs.readFileSync("/workspace/chats/d946da0783ff8899ce10bfbb/src/lib/api.ts","utf8");
+const anon = api.match(/eyJ[A-Za-z0-9_.-]+/)[0];
+const sup="https://jbsvmpiwdwowizzfzlqr.supabase.co";
+const l=await fetch(`${sup}/functions/v1/thimar-session`,{method:"POST",headers:{"Content-Type":"application/json",apikey:anon,Authorization:`Bearer ${anon}`},body:JSON.stringify({username:"qa1113twssha",password:"Qa1113pass!"})});
+const {token}=await l.json();
+const r=await fetch(`${sup}/functions/v1/thimar-turn`,{headers:{apikey:anon,Authorization:`Bearer ${anon}`,"X-Session-Token":token}});
+const d=await r.json();
+console.log(r.status, d.turnMode, "entries:", (d.iceServers||[]).length, "providers:", JSON.stringify(d.providers), "expires:", d.expiresAt);
+console.log("turn entries:", (d.iceServers||[]).filter(s=>String(s.urls).includes("turn:")).map(s=>({urls:s.urls, hasCred:!!s.credential})));

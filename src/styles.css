@@ -216,9 +216,7 @@ a {
 
 .input:focus {
   outline: none;
-  border-color: var(--sage);
   background: #fff;
-  box-shadow: 0 0 0 4px rgba(63, 107, 88, 0.11);
 }
 
 .input.has-icon {

@@ -102,6 +102,65 @@ export const supabase = cloud;
 
 // localStorage helpers
 const STORAGE_KEY = "thimar_accounts";
+const GUEST_KEY = "thimar.guest.v1";
+
+/** حساب زائر محلي: يعمل فورًا بلا شبكة، ولا يُرفع إلى قاعدة البيانات. */
+export function isGuestAccount(account: Pick<Account, "id"> | null | undefined): boolean {
+  return Boolean(account?.id?.startsWith("guest-"));
+}
+
+export function startGuestSession(displayName = "زائر"): Account {
+  let id = "";
+  try {
+    id = localStorage.getItem(GUEST_KEY) ?? "";
+    if (!id) {
+      id = `guest-${Date.now().toString(36)}`;
+      localStorage.setItem(GUEST_KEY, id);
+    }
+  } catch {
+    id = `guest-${Date.now().toString(36)}`;
+  }
+  const account: Account = {
+    id,
+    type: "student",
+    fullName: displayName,
+    username: "guest",
+    countryCode: "SA",
+    phone: "",
+    email: "",
+    createdAt: Date.now(),
+    status: "active",
+    student: {
+      track: "quran",
+      tuhfaLastVerse: null,
+      surahs: [],
+      juz: [],
+      level: "A1",
+      needsTeacher: false,
+      teacherId: null,
+      birthDate: null,
+    },
+  };
+  return account;
+}
+
+export function loadGuestAccount(): Account | null {
+  try {
+    const id = localStorage.getItem(GUEST_KEY);
+    if (!id) return null;
+    return startGuestSession();
+  } catch {
+    return null;
+  }
+}
+
+export function clearGuestSession(): void {
+  try {
+    localStorage.removeItem(GUEST_KEY);
+  } catch {
+    /* ignore */
+  }
+}
 
 function loadFromLocalStorage(): Account[] {
   try {
@@ -247,6 +306,35 @@ export async function createAccount(input: {
   return account;
 }
 
+/**
+ * حساب جهة تواصل (طالب/معلم) يصل من الخادم ليظهر في المحادثات على هذا الجهاز.
+ * لا كلمة مرور له: الدخول يبقى بحسابه المستقل، وهذه بطاقة مراسلة فقط.
+ */
+export function registerChatPeerAccount(input: {
+  id: string;
+  type: AccountType;
+  fullName: string;
+  username?: string;
+}): Account {
+  const accounts = loadAccounts();
+  const existing = accounts.find((account) => account.id === input.id);
+  if (existing) return existing;
+  const account: Account = {
+    id: input.id,
+    type: input.type,
+    fullName: input.fullName || (input.type === "teacher" ? "المعلم" : "طالب"),
+    username: input.username ?? "",
+    countryCode: "SA",
+    phone: "",
+    email: "",
+    createdAt: Date.now(),
+    status: "active",
+  };
+  accounts.push(account);
+  saveToLocalStorage(accounts);
+  return account;
+}
+
 export function updateAccount(id: string, patch: Partial<Account>): Account | null {
   const accounts = loadAccounts();
   const idx = accounts.findIndex((a) => a.id === id);
@@ -334,6 +422,35 @@ function mergeRpcAccount(row: RpcAccountRow): Account {
 }
 
 /**
+ * يتبنّى جلسة أصدرها الخادم بعد دخول Supabase Auth (Google/Facebook/البريد/الطالب).
+ * لا تُستخدم كلمة مرور ولا يُنشأ حساب جديد إن كان الحساب مرتبطًا أصلًا.
+ */
+export function adoptExternalSession(
+  row: Record<string, any>,
+  token: string,
+  expiresAt?: string,
+): Account {
+  setApiSession({ token, accountId: String(row.id), expiresAt });
+  const account = mergeRpcAccount({
+    id: String(row.id),
+    type: String(row.type ?? "student"),
+    username: String(row.username ?? ""),
+    fullName: row.full_name ?? row.fullName ?? undefined,
+    countryCode: row.country_code ?? row.countryCode ?? undefined,
+    phone: row.phone ?? undefined,
+    email: row.email ?? undefined,
+    status: row.status ?? "active",
+    banned: Boolean(row.banned),
+    student: row.student ?? undefined,
+    teacher: row.teacher ?? undefined,
+    guardian: row.guardian ?? undefined,
+  });
+  void pullCloud();
+  announceSignedIn(account);
+  return account;
+}
+
+/**
  * يضمن رمز مكالمات صالحًا بعد الدخول/التسجيل.
  *
  * الأولوية لتبديل جلسة الـAPI الصالحة (تعمل مع bcrypt وبعد إعادة فتح التطبيق)،
@@ -374,7 +491,36 @@ async function issueSessionToken(username: string, password: string, accountId?:
 }
 
 export async function login(username: string, password: string, remember = false): Promise<{ status: "ok" | "pending" | "error"; account?: Account; message?: string }> {
-  /* التحقق على الخادم (RPC) — محاولة أولًا (لا يُعطل الدخول إذا كانت الدالة غير منشورة). */
+  /* الدخول السريع: الحساب المحفوظ على هذا الجهاز يُتحقق محليًا فورًا بلا انتظار
+     الشبكة. الخادم يُجرَّب فقط إن لم يكن الحساب محفوظًا هنا أو تغيّرت كلمة المرور. */
+  const localAccount = loadAccounts().find(
+    (item) => item.username.trim().toLowerCase() === username.trim().toLowerCase(),
+  );
+  if (localAccount && (localAccount.passwordHash || localAccount.password !== undefined)) {
+    const valid = localAccount.passwordHash && localAccount.passwordSalt
+      ? await verifyPassword(password, localAccount.passwordSalt, localAccount.passwordHash)
+      : localAccount.password === password;
+    if (valid) {
+      if (localAccount.status === "pending") {
+        return { status: "pending", account: localAccount, message: "حسابك قيد المراجعة." };
+      }
+      if (localAccount.banned) return { status: "error", message: "تم حظر حسابك من قبل المسؤول." };
+      if (localAccount.status === "rejected") {
+        return { status: "error", message: "تم رفض حسابك من قبل المسؤول." };
+      }
+      if (remember) rememberThisDevice(localAccount.id);
+      else clearRememberedDevice();
+      const nativeDeviceId = (window as any)?.ThimarNative?.deviceId?.();
+      if (typeof nativeDeviceId === "string" && nativeDeviceId) {
+        void authorizeDevice(localAccount.id, password);
+      }
+      await issueSessionToken(username, password, localAccount.id);
+      announceSignedIn(localAccount);
+      return { status: "ok", account: localAccount };
+    }
+  }
+
+  /* التحقق على الخادم (RPC) — للحسابات غير المحفوظة أو كلمة المرور المعدّلة. */
   const viaRpc = await loginViaRpc(username, password);
   if (viaRpc.status === "error") return { status: "error", message: viaRpc.message };
   if (viaRpc.status === "ok") {
@@ -505,6 +651,7 @@ export function deleteAccount(accountId: string): boolean {
 export function signOut(): void {
   /* إبطال الجلسة على الخادم (فتسقط فورًا حتى لو بقي الرمز صالح التوقيع). */
   void revokeSession();
+  clearGuestSession();
   clearRememberedDevice();
   /* إلغاء ربط جهاز هذا الحساب بإشعارات FCM (إن كنا داخل تطبيق أندرويد). */
   try {

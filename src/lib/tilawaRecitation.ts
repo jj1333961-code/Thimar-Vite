@@ -3,6 +3,14 @@
 import { cacheStorage, createTilawa, prepareMicrophone } from "@tilawa/core/web";
 import type { Tilawa, Microphone, LoadProgress } from "@tilawa/core/web";
 import type { TilawaSession } from "@tilawa/core";
+import {
+  ensureOrtWasm,
+  hasCachedOrtWasm,
+  ortWasmBases,
+  ORT_WASM_BYTES,
+  ORT_WASM_FILE,
+  ORT_WASM_SHA256,
+} from "./ortWasm";
 
 export type TilawaStorage = {
   get(key: string): Promise<Uint8Array | null>;
@@ -18,10 +26,14 @@ const EXPECTED_FILES: ExpectedFile[] = [
   { key: "reference/ref-v2.json", label: "reference", bytes: 4749281, sha256: "f236384ea91e81ad554ba2777bc4073c3ff41e34120343a8a474571c577b7727" },
 ];
 
-/* ONNX WASM runtime hosted via R2 (same origin) — used only when no bundled copy exists. */
-const WASM_URL = "/assets/large/ort-wasm-simd-threaded.jsep-Dt5UNR3U.wasm";
-const WASM_BYTES = 29520971;
-const WASM_SHA256 = "5ab8361783822d02a57d1e97cf2514bceb451a628f2b29ae0d7b6e618201ff8f";
+/*
+ * ONNX WASM runtime: يُحمَّل من jsDelivr (مصدر مجاني) أو `/assets/wasm` (dev)،
+ * ويُخزَّن في Cache Storage. الملف 29.5 م.ب أكبر من حد Cloudflare (25 م.ب)
+ * فلا يُشحن داخل حزمة الموقع. التحميل والتحقق بالبصمة في src/lib/ortWasm.ts.
+ */
+const WASM_URL = `${ortWasmBases()[0]}/${ORT_WASM_FILE}`;
+const WASM_BYTES = ORT_WASM_BYTES;
+const WASM_SHA256 = ORT_WASM_SHA256;
 
 /*
  * الحزمة دون اتصال: تُضاف إلى أصول تطبيق أندرويد وقت البناء (scripts/fetch-offline-assets.sh).
@@ -248,29 +260,12 @@ export async function verifyTilawaCache(
   return report;
 }
 
-/** Verify the ONNX WASM runtime (hosted via R2) before the engine uses it. */
-async function verifyWasmRuntime(subtle: SubtleCrypto): Promise<void> {
-  if (!subtle) {
-    throw new Error("Tilawa integrity verification requires crypto.subtle, which is unavailable.");
-  }
-  let res: Response;
-  try {
-    res = await fetch(WASM_URL);
-  } catch (error) {
-    throw new Error("ONNX WASM runtime unavailable (network/cache).");
-  }
-  if (!res.ok) {
-    throw new Error(`ONNX WASM runtime unavailable (HTTP ${res.status}).`);
-  }
-  const buf = await res.arrayBuffer();
-  const bytes = new Uint8Array(buf);
-  if (bytes.length !== WASM_BYTES) {
-    throw new Error(`ONNX WASM runtime size mismatch (${bytes.length} of ${WASM_BYTES}).`);
-  }
-  const digest = await sha256Hex(subtle, bytes);
-  if (digest !== WASM_SHA256) {
-    throw new Error("ONNX WASM runtime integrity check failed.");
-  }
+/**
+ * يجلب ملف WASM من jsDelivr (أو `/assets/wasm` في dev)، يتحقق من حجمه وبصمته،
+ * ويحفظه في Cache Storage ليعمل دون إنترنت. التنزيل يحدث مرة واحدة.
+ */
+async function prepareOrtWasm(): Promise<{ wasm: string; mjs?: string }> {
+  return ensureOrtWasm();
 }
 
 export async function checkTilawaReadiness(subtle?: SubtleCrypto | null): Promise<TilawaReadinessReport> {
@@ -315,24 +310,11 @@ export async function checkTilawaReadiness(subtle?: SubtleCrypto | null): Promis
     if (checkedModels.includes(expected.key)) report.checked.push(expected.key);
     else report.missing.push(expected.key);
   }
-  // Check WASM runtime availability + integrity.
+  // حالة WASM: من النسخة المحلية المتحقَّقة فقط، بلا تنزيل 29.5 م.ب لمجرد الفحص.
   try {
-    const res = await fetch(WASM_URL);
-    if (res.ok) {
-      const buf = new Uint8Array(await res.arrayBuffer());
-      if (buf.length === WASM_BYTES) {
-        const digest = await sha256Hex(resolvedSubtle, buf);
-        if (digest === WASM_SHA256) {
-          report.wasmAvailable = true;
-          report.checked.push(WASM_URL);
-        } else {
-          report.missing.push(WASM_URL);
-          report.state = "integrity_failed";
-        }
-      } else {
-        report.missing.push(WASM_URL);
-        report.state = "integrity_failed";
-      }
+    if (await hasCachedOrtWasm()) {
+      report.wasmAvailable = true;
+      report.checked.push(WASM_URL);
     } else {
       report.missing.push(WASM_URL);
     }
@@ -517,10 +499,10 @@ export function loadTilawa(onProgress?: (p: LoadProgress) => void): Promise<Tila
       if (!subtle) {
         throw new Error("Tilawa integrity verification requires crypto.subtle, which is unavailable.");
       }
-      await verifyWasmRuntime(subtle);
+      const wasmPaths = await prepareOrtWasm();
       return createTilawa({
         tier: "auto",
-        wasmPaths: WASM_URL,
+        wasmPaths: wasmPaths as unknown as string,
         onProgress: (p) => {
           onProgress?.(p);
         },

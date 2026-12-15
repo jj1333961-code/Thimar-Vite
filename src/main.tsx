@@ -10,8 +10,13 @@ import "./styles.css";
 import "./styles-v2.css";
 import "./styles-v3.css";
 import "./thimar-redesign.css";
-import "./styles-challenges.css";
 import "./styles-duel.css";
+import "./styles-tasbih.css";
+import "./styles-mushaf-fit.css";
+import "./styles-memo.css";
+import "./styles-challenges.css";
+import "./styles-arena.css";
+import "./styles-lighting.css";
 
 /* مراقبة أخطاء الإنتاج: مستمعات عامة + سياق الحساب عند الدخول. */
 installErrorMonitoring();

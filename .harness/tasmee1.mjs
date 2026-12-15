@@ -1,0 +1,18 @@
+import { open, ensureLoggedIn, openMushafPage1 } from "./lib.mjs";
+const { browser, page } = await open();
+console.log("logged in:", await ensureLoggedIn(page));
+await openMushafPage1(page);
+const ayah = page.locator("[aria-label*='الفاتحة — الآية ١']").first();
+const box = await ayah.boundingBox();
+await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+await page.mouse.down();
+await page.waitForTimeout(900);
+await page.mouse.up();
+await page.waitForTimeout(1500);
+console.log("menu:", await page.locator(".mushaf-ayah-menu-btn").count());
+console.log("labels:", (await page.locator(".mushaf-ayah-menu-btn").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")))).join(" / "));
+await page.locator(".mushaf-ayah-menu-btn[aria-label='تسميع الآيات']").click();
+await page.waitForTimeout(3000);
+console.log("SHEET:", (await page.locator("body").innerText()).slice(-800).replace(/\n+/g, " | "));
+await page.screenshot({ path: "sheet.png" });
+await browser.close();

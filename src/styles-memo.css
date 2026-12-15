@@ -1,0 +1,437 @@
+/* ============ الحفظ — التجربة الجديدة ============ */
+.memo-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+  color: var(--text, #17322a);
+}
+.memo-eyebrow {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 11.5px; font-weight: 700; letter-spacing: 0.03em;
+  color: #8a6a2f;
+}
+.memo-muted { font-size: 11.5px; color: var(--muted, #6b7280); }
+
+.memo-hero {
+  position: relative;
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 20px 18px;
+  border-radius: 24px;
+  border: 1px solid rgba(196, 150, 58, 0.35);
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(240, 201, 106, 0.35), transparent 55%),
+    linear-gradient(150deg, #fffdf6, #f8efd8 60%, #f1e4c4);
+  box-shadow: 0 14px 34px rgba(120, 90, 30, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.memo-hero h2 { margin: 0; font-size: 27px; color: #0f4d3f; }
+.memo-hero p { margin: 0; font-size: 13px; line-height: 1.7; color: #5c5544; }
+.memo-hero-stats {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 6px;
+}
+.memo-hero-stats > div,
+.memo-grid-4 > div {
+  display: flex; flex-direction: column; gap: 2px; padding: 9px 10px;
+  border-radius: 14px; text-align: center;
+  background: rgba(255, 255, 255, 0.66);
+  border: 1px solid rgba(196, 150, 58, 0.22);
+}
+.memo-hero-stats strong, .memo-grid-4 strong { font-size: 18px; color: #0f4d3f; }
+.memo-hero-stats span, .memo-grid-4 span { font-size: 10.5px; color: #8a6a2f; }
+
+.memo-paths { display: grid; gap: 12px; }
+.memo-path {
+  display: flex; align-items: center; gap: 12px; width: 100%; text-align: start;
+  padding: 16px; border-radius: 22px; cursor: pointer;
+  border: 1px solid rgba(196, 150, 58, 0.3);
+  background: linear-gradient(160deg, rgba(255, 253, 246, 0.96), rgba(248, 239, 216, 0.9));
+  box-shadow: 0 8px 22px rgba(120, 90, 30, 0.1);
+  color: inherit;
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.memo-path:active { transform: scale(0.99); }
+.memo-path-tuhfa {
+  border-color: rgba(15, 95, 78, 0.28);
+  background: linear-gradient(160deg, rgba(250, 255, 252, 0.97), rgba(226, 244, 237, 0.9));
+}
+.memo-path-icon {
+  flex: 0 0 auto; width: 52px; height: 52px; border-radius: 16px;
+  display: grid; place-items: center; color: #8a6a2f;
+  background: rgba(240, 201, 106, 0.35);
+  border: 1px solid rgba(196, 150, 58, 0.35);
+}
+.memo-path-tuhfa .memo-path-icon { color: #0f5f4e; background: rgba(15, 95, 78, 0.12); border-color: rgba(15, 95, 78, 0.25); }
+.memo-path-copy { flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.memo-path-copy strong { font-size: 15px; color: #17322a; }
+.memo-path-copy small { font-size: 11.5px; line-height: 1.6; color: #6b6353; }
+.memo-path-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }
+.memo-path-meta span {
+  font-size: 10.5px; font-weight: 700; color: #8a6a2f;
+  padding: 2px 8px; border-radius: 999px;
+  background: rgba(255, 255, 255, 0.7);
+  border: 1px solid rgba(196, 150, 58, 0.25);
+}
+.memo-path-bar, .memo-progress-bar {
+  height: 7px; border-radius: 999px; overflow: hidden; margin-top: 5px;
+  background: rgba(15, 95, 78, 0.12);
+}
+.memo-path-bar > span, .memo-progress-bar > span {
+  display: block; height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #c9933f, #f0c96a);
+  transition: width 300ms ease;
+}
+.memo-path-go { flex: 0 0 auto; color: #8a6a2f; }
+
+.memo-card {
+  padding: 14px 15px; border-radius: 20px;
+  border: 1px solid var(--border, rgba(15, 95, 78, 0.14));
+  background: color-mix(in srgb, var(--card, #fff) 92%, transparent);
+  box-shadow: 0 8px 20px rgba(20, 30, 25, 0.06);
+  display: flex; flex-direction: column; gap: 10px;
+}
+.memo-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.memo-card-head h3 { margin: 0; font-size: 15px; color: var(--text, #17322a); }
+.memo-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.memo-card-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.memo-note { margin: 0; font-size: 12px; line-height: 1.7; color: var(--muted, #6b7280); }
+.memo-note-error { color: #a14040; font-weight: 700; }
+
+.memo-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.memo-preset {
+  display: flex; flex-direction: column; gap: 3px; align-items: flex-start;
+  padding: 13px; border-radius: 16px; cursor: pointer; color: inherit;
+  border: 1px solid rgba(196, 150, 58, 0.35);
+  background: linear-gradient(160deg, #fffdf7, #f7edd6);
+}
+.memo-preset strong { font-size: 14px; color: #0f4d3f; }
+.memo-preset small { font-size: 11px; color: #8a6a2f; }
+.memo-custom { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+.memo-custom label { flex: 1 1 190px; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: var(--muted); }
+.memo-custom input,
+.memo-inline-edit input,
+.memo-writing {
+  padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  background: var(--bg-2, #fffdf8);
+  color: inherit; font-family: inherit; font-size: 14px;
+}
+.memo-plan {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+  padding: 14px; border-radius: 20px;
+  border: 1px solid rgba(196, 150, 58, 0.4);
+  background: linear-gradient(150deg, #fffdf6, #f8efd8);
+}
+.memo-plan-copy { display: flex; flex-direction: column; gap: 2px; }
+.memo-plan-copy strong { font-size: 15px; color: #0f4d3f; }
+.memo-plan-copy small { font-size: 11.5px; color: #7a6a48; }
+.memo-plan-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.memo-inline-edit { display: flex; gap: 6px; align-items: center; }
+.memo-inline-edit input { width: 74px; padding: 7px 9px; }
+
+.memo-tasks { display: grid; gap: 8px; }
+.memo-task {
+  display: flex; flex-direction: column; gap: 3px; text-align: start; cursor: pointer;
+  padding: 13px 14px; border-radius: 16px; color: inherit;
+  border: 1px solid rgba(15, 95, 78, 0.16);
+  background: var(--card, #fff);
+}
+.memo-task-new { border-color: rgba(196, 150, 58, 0.4); background: linear-gradient(150deg, #fffdf7, #f8efd8); }
+.memo-task-badge {
+  align-self: flex-start; font-size: 10px; font-weight: 800;
+  padding: 2px 8px; border-radius: 999px;
+  background: rgba(15, 95, 78, 0.12); color: #0f5f4e;
+}
+.memo-task-new .memo-task-badge { background: rgba(196, 150, 58, 0.2); color: #8a6a2f; }
+.memo-task strong { font-size: 14px; }
+.memo-task small { font-size: 11px; color: var(--muted); }
+
+.memo-log, .memo-errors { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.memo-log li, .memo-errors li {
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 9px 11px; border-radius: 12px;
+  border: 1px solid var(--border, #eceae2);
+  background: var(--bg-2, #fffdf8);
+  font-size: 12px;
+}
+.memo-error-word { font-weight: 800; color: #a14040; }
+
+/* الدخول للجلسة */
+.memo-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.memo-session-title h2 { margin: 0; font-size: 20px; }
+.memo-mode-switch { display: flex; gap: 6px; flex-wrap: wrap; }
+.memo-mode-switch button {
+  padding: 7px 13px; border-radius: 999px; cursor: pointer;
+  border: 1px solid rgba(196, 150, 58, 0.35);
+  background: rgba(255, 255, 255, 0.7); color: inherit; font-size: 12px;
+}
+.memo-mode-switch button.active { background: #0f5f4e; border-color: #0f5f4e; color: #fff; font-weight: 700; }
+.memo-practice-text {
+  margin: 0; padding: 12px 14px; border-radius: 14px;
+  font-family: "Hafs", "Amiri Quran", serif; font-size: 19px; line-height: 2;
+  background: rgba(255, 253, 246, 0.9);
+  border: 1px solid rgba(196, 150, 58, 0.25);
+  text-align: center;
+}
+.memo-focus {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0;
+  padding: 9px 12px; border-radius: 12px;
+  background: rgba(196, 150, 58, 0.14);
+  border: 1px solid rgba(196, 150, 58, 0.35);
+  font-size: 12.5px; color: #6b5a33;
+}
+.memo-focus strong { font-family: "Hafs", "Amiri Quran", serif; font-size: 18px; color: #0f4d3f; }
+
+.memo-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.memo-method {
+  display: flex; flex-direction: column; gap: 6px; align-items: center; text-align: center; cursor: pointer;
+  padding: 22px 16px; border-radius: 22px; color: inherit;
+  border: 1px solid rgba(196, 150, 58, 0.35);
+  background: linear-gradient(160deg, #fffdf7, #f8efd8);
+  box-shadow: 0 10px 24px rgba(120, 90, 30, 0.1);
+}
+.memo-method-icon {
+  width: 76px; height: 76px; border-radius: 50%;
+  display: grid; place-items: center; color: #0f5f4e;
+  background: radial-gradient(circle at 40% 30%, #ffffff, #f5e7c5 70%, #edd9a8);
+  border: 1px solid rgba(196, 150, 58, 0.4);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.9), 0 6px 14px rgba(120, 90, 30, 0.16);
+}
+.memo-method strong { font-size: 16px; color: #0f4d3f; }
+.memo-method small { font-size: 11.5px; line-height: 1.7; color: #7a6a48; }
+.memo-wave { display: flex; align-items: center; gap: 3px; height: 22px; }
+.memo-wave i {
+  display: block; width: 3px; height: 8px; border-radius: 999px;
+  background: #c9933f; opacity: 0.75;
+}
+.memo-wave.is-on i { animation: memo-wave 780ms ease-in-out infinite; }
+
+@keyframes memo-wave {
+  0%, 100% { transform: scaleY(0.5); }
+  50% { transform: scaleY(2.4); }
+}
+
+/* التسجيل الصوتي */
+.memo-record {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 20px 16px; border-radius: 26px;
+  border: 1px solid rgba(196, 150, 58, 0.35);
+  background:
+    radial-gradient(120% 100% at 50% 0%, rgba(240, 201, 106, 0.25), transparent 60%),
+    linear-gradient(160deg, #fffdf7, #f7eedb);
+  box-shadow: 0 16px 36px rgba(120, 90, 30, 0.14);
+}
+.memo-record-range { display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
+.memo-record-range span { font-size: 11px; color: #8a6a2f; font-weight: 700; }
+.memo-record-range strong { font-family: "Hafs", "Amiri Quran", serif; font-size: 18px; color: #0f4d3f; }
+.memo-wave-live { height: 46px; gap: 4px; }
+.memo-wave-live i { height: 14px; width: 4px; }
+.memo-wave-live.is-on i { animation: memo-wave 900ms ease-in-out infinite; }
+.memo-mic {
+  width: 116px; height: 116px; border-radius: 50%; cursor: pointer;
+  display: grid; place-items: center; color: #fff;
+  border: 0;
+  background: radial-gradient(circle at 36% 28%, #2f8f70, #0f5f4e 62%, #0a3d32);
+  box-shadow: 0 0 0 8px rgba(15, 95, 78, 0.12), 0 18px 34px rgba(15, 60, 48, 0.28);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+.memo-mic.is-recording {
+  background: radial-gradient(circle at 36% 28%, #d97a6a, #a14040 62%, #7a2f2f);
+  box-shadow: 0 0 0 10px rgba(161, 64, 64, 0.14), 0 18px 34px rgba(120, 40, 40, 0.3);
+  animation: memo-pulse 1.4s ease-in-out infinite;
+}
+@keyframes memo-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.04); }
+}
+.memo-record-status { font-size: 13px; font-weight: 700; color: #0f5f4e; }
+.memo-record-time {
+  font-size: 22px; font-weight: 800; color: #17322a;
+  font-variant-numeric: tabular-nums;
+}
+.memo-record-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+/* التسميع الكتابي */
+.memo-writing {
+  width: 100%; resize: vertical; min-height: 150px;
+  font-family: "Hafs", "Amiri Quran", serif; font-size: 19px; line-height: 2;
+  text-align: start;
+}
+
+/* نتيجة التسميع */
+.memo-result {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 18px; border-radius: 22px;
+  border: 1px solid rgba(196, 150, 58, 0.35);
+  background: linear-gradient(160deg, #fffdf7, #f8efd8);
+  box-shadow: 0 12px 28px rgba(120, 90, 30, 0.12);
+}
+.memo-result.is-review { border-color: rgba(161, 64, 64, 0.35); background: linear-gradient(160deg, #fffafa, #f8e9e6); }
+.memo-result > strong { font-size: 34px; color: #0f4d3f; }
+.memo-result.is-review > strong { color: #a14040; }
+.memo-result > span { font-size: 11.5px; color: #7a6a48; }
+.memo-result-foot { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: #7a6a48; }
+
+.memo-words {
+  display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start;
+  padding: 14px; border-radius: 18px;
+  border: 1px solid var(--border, #eceae2);
+  background: var(--card, #fffdf8);
+}
+.memo-word {
+  padding: 5px 9px; border-radius: 10px; cursor: pointer;
+  font-family: "Hafs", "Amiri Quran", serif; font-size: 20px; line-height: 1.8;
+  border: 1px solid transparent;
+  background: rgba(15, 95, 78, 0.06);
+  color: #17322a;
+  transition: transform 120ms ease, background 120ms ease;
+}
+.memo-word.is-ok { background: rgba(22, 120, 90, 0.12); color: #0f4d3f; }
+.memo-word.is-wrong { background: rgba(161, 64, 64, 0.14); color: #7a2f2f; }
+.memo-word.is-missing {
+  background: transparent; color: #a14040;
+  border: 1px dashed rgba(161, 64, 64, 0.7);
+}
+.memo-word.is-extra {
+  background: rgba(196, 150, 58, 0.16); color: #7a5a1f;
+  border: 1px dotted rgba(196, 150, 58, 0.8);
+  text-decoration: line-through;
+}
+.memo-word.is-uncertain {
+  background: rgba(120, 110, 90, 0.1); color: #5c5544;
+  border: 1px dotted rgba(120, 110, 90, 0.55);
+}
+.memo-word.is-selected { box-shadow: 0 0 0 2px #c9933f; transform: translateY(-1px); }
+
+.memo-panel {
+  padding: 14px; border-radius: 18px;
+  border: 1px solid rgba(196, 150, 58, 0.4);
+  background: linear-gradient(160deg, #fffdf7, #f8efd8);
+  display: flex; flex-direction: column; gap: 8px;
+}
+.memo-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.memo-panel-head h3 { margin: 0; font-size: 15px; color: #0f4d3f; }
+.memo-panel dl { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.memo-panel dl > div { display: flex; flex-wrap: wrap; gap: 6px; justify-content: space-between; font-size: 12px; }
+.memo-panel dt { color: #8a6a2f; font-weight: 700; }
+.memo-panel dd { margin: 0; color: #17322a; text-align: end; }
+.memo-panel-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* تحفة الأطفال: بيت وشرح وحكم واختبار */
+.memo-tuhfa { display: flex; flex-direction: column; gap: 8px; }
+.memo-tuhfa-row {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 10px 12px; border-radius: 14px;
+  border: 1px solid rgba(196, 150, 58, 0.28);
+  background: rgba(255, 253, 246, 0.88);
+}
+.memo-tuhfa-line {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;
+  font-family: "Hafs", "Amiri Quran", serif; font-size: 17px; line-height: 1.9;
+  color: #0f4d3f;
+}
+.memo-tuhfa-row small { font-size: 11.5px; line-height: 1.6; color: #7a6a48; }
+.memo-tuhfa-rule { color: #8a6a2f; }
+.memo-quiz {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px; border-radius: 16px;
+  border: 1px solid rgba(15, 95, 78, 0.25);
+  background: rgba(15, 95, 78, 0.06);
+}
+.memo-quiz > strong { font-size: 13.5px; color: #0f5f4e; }
+.memo-quiz > p { margin: 0; font-family: "Hafs", "Amiri Quran", serif; font-size: 17px; color: #17322a; }
+.memo-quiz-options { display: grid; gap: 6px; }
+.memo-quiz-options button {
+  padding: 9px 12px; border-radius: 12px; cursor: pointer; text-align: start;
+  border: 1px solid var(--border, #e5e7eb);
+  background: var(--card, #fff); color: inherit; font-size: 12.5px;
+}
+.memo-quiz-options button.is-right { border-color: #16785a; background: rgba(22, 120, 90, 0.14); color: #0f4d3f; font-weight: 700; }
+.memo-quiz-options button.is-wrong { border-color: #a14040; background: rgba(161, 64, 64, 0.12); color: #a14040; }
+[data-theme="dark"] .memo-tuhfa-row { background: #1a1711; border-color: rgba(196, 150, 58, 0.24); }
+[data-theme="dark"] .memo-tuhfa-line { color: #efe7d8; }
+[data-theme="dark"] .memo-tuhfa-row small { color: #b7ab93; }
+[data-theme="dark"] .memo-quiz { background: rgba(47, 143, 112, 0.12); }
+[data-theme="dark"] .memo-quiz > strong { color: #cde9dc; }
+[data-theme="dark"] .memo-quiz > p { color: #efe7d8; }
+[data-theme="dark"] .memo-quiz-options button { background: #14110b; border-color: rgba(196, 150, 58, 0.3); }
+
+/* الوضع الداكن */
+[data-theme="dark"] .memo-page { color: #efe7d8; }
+[data-theme="dark"] .memo-hero {
+  border-color: rgba(196, 150, 58, 0.4);
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(196, 150, 58, 0.2), transparent 55%),
+    linear-gradient(150deg, #1c1913, #14110b 65%, #120f09);
+}
+[data-theme="dark"] .memo-hero h2,
+[data-theme="dark"] .memo-hero-stats strong,
+[data-theme="dark"] .memo-grid-4 strong,
+[data-theme="dark"] .memo-plan-copy strong,
+[data-theme="dark"] .memo-method strong,
+[data-theme="dark"] .memo-record-range strong,
+[data-theme="dark"] .memo-result > strong,
+[data-theme="dark"] .memo-panel-head h3,
+[data-theme="dark"] .memo-mode-switch button.active { color: #f0e2bf; }
+[data-theme="dark"] .memo-hero p,
+[data-theme="dark"] .memo-path-copy small,
+[data-theme="dark"] .memo-muted,
+[data-theme="dark"] .memo-note,
+[data-theme="dark"] .memo-result > span,
+[data-theme="dark"] .memo-result-foot { color: #b7ab93; }
+[data-theme="dark"] .memo-card,
+[data-theme="dark"] .memo-words,
+[data-theme="dark"] .memo-task,
+[data-theme="dark"] .memo-log li,
+[data-theme="dark"] .memo-errors li {
+  background: #1a1711;
+  border-color: rgba(196, 150, 58, 0.22);
+}
+[data-theme="dark"] .memo-card-head h3,
+[data-theme="dark"] .memo-task strong,
+[data-theme="dark"] .memo-word,
+[data-theme="dark"] .memo-panel dd,
+[data-theme="dark"] .memo-record-time { color: #efe7d8; }
+[data-theme="dark"] .memo-path {
+  background: linear-gradient(160deg, #1c1913, #16130d);
+  border-color: rgba(196, 150, 58, 0.35);
+}
+[data-theme="dark"] .memo-path-copy strong,
+[data-theme="dark"] .memo-preset strong { color: #f0e2bf; }
+[data-theme="dark"] .memo-path-tuhfa {
+  background: linear-gradient(160deg, #12211c, #0f1a16);
+  border-color: rgba(47, 143, 112, 0.4);
+}
+[data-theme="dark"] .memo-path-meta span,
+[data-theme="dark"] .memo-preset,
+[data-theme="dark"] .memo-plan,
+[data-theme="dark"] .memo-method,
+[data-theme="dark"] .memo-record,
+[data-theme="dark"] .memo-panel,
+[data-theme="dark"] .memo-result {
+  background: linear-gradient(160deg, #1c1913, #15110b);
+  border-color: rgba(196, 150, 58, 0.32);
+}
+[data-theme="dark"] .memo-practice-text,
+[data-theme="dark"] .memo-writing,
+[data-theme="dark"] .memo-custom input,
+[data-theme="dark"] .memo-inline-edit input {
+  background: #14110b;
+  color: #efe7d8;
+  border-color: rgba(196, 150, 58, 0.3);
+}
+[data-theme="dark"] .memo-word.is-ok { background: rgba(34, 140, 105, 0.24); color: #cde9dc; }
+[data-theme="dark"] .memo-word.is-wrong { background: rgba(180, 80, 80, 0.28); color: #f0cfcf; }
+[data-theme="dark"] .memo-word.is-extra { background: rgba(196, 150, 58, 0.22); color: #f0e2bf; }
+[data-theme="dark"] .memo-word.is-missing { color: #e7b3b3; }
+[data-theme="dark"] .memo-word.is-uncertain { background: rgba(200, 190, 170, 0.14); color: #d8cfbd; }
+
+@media (max-width: 520px) {
+  .memo-hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .memo-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .memo-word { font-size: 18px; padding: 4px 7px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memo-wave i, .memo-mic, .memo-path, .memo-word { animation: none; transition: none; }
+}

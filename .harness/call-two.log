@@ -1,0 +1,73 @@
+contexts 1
+
+=== audio call ===
+A after start: 
+A CONSOLE info [call-diag] call created {callId: 00387748-42d9-4061-860d-a20dd390157c, peer: acc-1795988436091, mode: audio, expiresAt: 2026-11-30T10:37:13.64+00:00}
+A CONSOLE info [call-diag] invite broadcast {callId: 00387748-42d9-4061-860d-a20dd390157c, peerId: acc-1795988436091, expiresAt: 1796035033640}
+B CONSOLE info [call-diag] invite received {callId: 00387748-42d9-4061-860d-a20dd390157c, from: acc-1795988435247, mode: audio}
+B incoming visible
+A CONSOLE info [call-diag] signalingState have-local-offer
+A CONSOLE info [call-diag] iceGatheringState gathering
+A CONSOLE warning [call-diag] iceCandidateError {errorCode: 701, errorText: Failed to establish connection, url: turn:relay1.expressturn.com:3478?transport=tcp}
+A CONSOLE warning [call-diag] iceCandidateError {errorCode: 401, errorText: , url: turns:relay1.expressturn.com:443?transport=tcp}
+B CONSOLE info [call-diag] pending call {callId: 00387748-42d9-4061-860d-a20dd390157c, from: acc-1795988435247, expiresAt: 1796035033640}
+B CONSOLE info [call-diag] signalingState have-remote-offer
+B CONSOLE info [call-diag] ontrack {kind: audio, id: e1d8c06f-d88d-4d7c-b89c-6cf681367fc4, readyState: live, muted: true}
+B CONSOLE info [call-diag] ontrack {kind: video, id: 67dca92d-e2b6-4869-9e2c-2786e126b436, readyState: live, muted: true}
+B CONSOLE info [call-diag] signalingState stable
+B CONSOLE info [call-diag] iceGatheringState gathering
+B CONSOLE info [call-diag] iceGatheringState complete
+B CONSOLE info [call-diag] summary {connectionState: connecting, iceConnectionState: connected, signalingState: stable, iceGatheringState: complete, selectedPair: Object}
+A CONSOLE info [call-diag] signalingState stable
+A CONSOLE info [call-diag] ontrack {kind: audio, id: 58e79c88-340c-4244-b88c-5629da078da8, readyState: live, muted: true}
+A CONSOLE info [call-diag] summary {connectionState: connecting, iceConnectionState: connected, signalingState: stable, iceGatheringState: gathering, selectedPair: Object}
+A CONSOLE info [call-diag] iceGatheringState complete
+B CONSOLE info [call-diag] invite received {callId: 00387748-42d9-4061-860d-a20dd390157c, from: acc-1795988435247, mode: audio}
+B after accept: 
+B CONSOLE info [call-diag] invite received {callId: 00387748-42d9-4061-860d-a20dd390157c, from: acc-1795988435247, mode: audio}
+t+2.5s A [{"state":"connected","ice":"connected","audioIn":8099,"audioOut":10585,"videoIn":0,"frames":0}] B [{"state":"connected","ice":"connected","audioIn":10585,"audioOut":8099,"videoIn":0,"frames":0}]
+B CONSOLE info [call-diag] invite received {callId: 00387748-42d9-4061-860d-a20dd390157c, from: acc-1795988435247, mode: audio}
+B CONSOLE info [call-diag] summary {connectionState: connected, iceConnectionState: connected, signalingState: stable, iceGatheringState: complete, selectedPair: Object}
+A CONSOLE info [call-diag] summary {connectionState: connected, iceConnectionState: connected, signalingState: stable, iceGatheringState: complete, selectedPair: Object}
+t+5s A [{"state":"connected","ice":"connected","audioIn":18443,"audioOut":20436,"videoIn":0,"frames":0}] B [{"state":"connected","ice":"connected","audioIn":20436,"audioOut":18443,"videoIn":0,"frames":0}]
+B CONSOLE info [call-diag] invite received {callId: 00387748-42d9-4061-860d-a20dd390157c, from: acc-1795988435247, mode: audio}
+t+7.5s A [{"state":"connected","ice":"connected","audioIn":28592,"audioOut":30868,"videoIn":0,"frames":0}] B [{"state":"connected","ice":"connected","audioIn":30868,"audioOut":28592,"videoIn":0,"frames":0}]
+A label:  | B label: 
+B CONSOLE info [call-diag] invite received {callId: 00387748-42d9-4061-860d-a20dd390157c, from: acc-1795988435247, mode: audio}
+After end — A: 📞 مكالمة صوتية — انتهت المكالمة (المدة 00:08) | B: 
+
+=== video call ===
+A CONSOLE info [call-diag] call created {callId: be087710-1ade-4f10-9701-38c4b45dcaab, peer: acc-1795988436091, mode: video, expiresAt: 2026-11-30T10:37:33.028+00:00}
+A CONSOLE info [call-diag] invite broadcast {callId: be087710-1ade-4f10-9701-38c4b45dcaab, peerId: acc-1795988436091, expiresAt: 1796035053028}
+B CONSOLE info [call-diag] invite received {callId: be087710-1ade-4f10-9701-38c4b45dcaab, from: acc-1795988435247, mode: video}
+A CONSOLE info [call-diag] signalingState have-local-offer
+A CONSOLE info [call-diag] iceGatheringState gathering
+A CONSOLE warning [call-diag] iceCandidateError {errorCode: 701, errorText: Failed to establish connection, url: turn:relay1.expressturn.com:3478?transport=tcp}
+A CONSOLE warning [call-diag] iceCandidateError {errorCode: 401, errorText: , url: turns:relay1.expressturn.com:443?transport=tcp}
+A after start: 📞 مكالمة صوتية — انتهت المكالمة (المدة 00:08)
+B incoming visible
+B CONSOLE info [call-diag] signalingState have-remote-offer
+B CONSOLE info [call-diag] ontrack {kind: audio, id: e85561cd-eb14-4b1a-862d-7272253b41e3, readyState: live, muted: true}
+B CONSOLE info [call-diag] ontrack {kind: video, id: 6f98022d-4254-4650-a1d7-fe6fc18e7e46, readyState: live, muted: true}
+B CONSOLE info [call-diag] signalingState stable
+B CONSOLE info [call-diag] iceGatheringState gathering
+B CONSOLE info [call-diag] iceGatheringState complete
+B CONSOLE info [call-diag] summary {connectionState: connecting, iceConnectionState: connected, signalingState: stable, iceGatheringState: complete, selectedPair: Object}
+A CONSOLE info [call-diag] signalingState stable
+A CONSOLE info [call-diag] ontrack {kind: audio, id: 10192700-2095-46fd-881f-0dc5409e3f46, readyState: live, muted: true}
+A CONSOLE info [call-diag] ontrack {kind: video, id: 51859b62-9462-4e25-9ba5-cae7908e265f, readyState: live, muted: true}
+A CONSOLE info [call-diag] summary {connectionState: connecting, iceConnectionState: connected, signalingState: stable, iceGatheringState: gathering, selectedPair: Object}
+A CONSOLE info [call-diag] iceGatheringState complete
+B CONSOLE info [call-diag] invite received {callId: be087710-1ade-4f10-9701-38c4b45dcaab, from: acc-1795988435247, mode: video}
+B after accept: 
+B CONSOLE info [call-diag] invite received {callId: be087710-1ade-4f10-9701-38c4b45dcaab, from: acc-1795988435247, mode: video}
+t+2.5s A [{"state":"closed","ice":"closed","audioIn":0,"audioOut":0,"videoIn":0,"frames":0},{"state":"connected","ice":"connected","audioIn":11079,"audioOut":12320,"videoIn":123681,"frames":79}] B [{"state":"closed","ice":"closed","audioIn":0,"audioOut":0,"videoIn":0,"frames":0},{"state":"connected","ice":"connected","audioIn":12320,"audioOut":11079,"videoIn":124842,"frames":79}]
+B CONSOLE info [call-diag] invite received {callId: be087710-1ade-4f10-9701-38c4b45dcaab, from: acc-1795988435247, mode: video}
+B CONSOLE info [call-diag] summary {connectionState: connected, iceConnectionState: connected, signalingState: stable, iceGatheringState: complete, selectedPair: Object}
+A CONSOLE info [call-diag] summary {connectionState: connected, iceConnectionState: connected, signalingState: stable, iceGatheringState: complete, selectedPair: Object}
+t+5s A [{"state":"closed","ice":"closed","audioIn":0,"audioOut":0,"videoIn":0,"frames":0},{"state":"connected","ice":"connected","audioIn":19545,"audioOut":21877,"videoIn":186312,"frames":129}] B [{"state":"closed","ice":"closed","audioIn":0,"audioOut":0,"videoIn":0,"frames":0},{"state":"connected","ice":"connected","audioIn":21944,"audioOut":19545,"videoIn":187799,"frames":129}]
+B CONSOLE info [call-diag] invite received {callId: be087710-1ade-4f10-9701-38c4b45dcaab, from: acc-1795988435247, mode: video}
+B CONSOLE info [call-diag] invite received {callId: be087710-1ade-4f10-9701-38c4b45dcaab, from: acc-1795988435247, mode: video}
+t+7.5s A [{"state":"closed","ice":"closed","audioIn":0,"audioOut":0,"videoIn":0,"frames":0},{"state":"connected","ice":"connected","audioIn":29256,"audioOut":31674,"videoIn":265851,"frames":179}] B [{"state":"closed","ice":"closed","audioIn":0,"audioOut":0,"videoIn":0,"frames":0},{"state":"connected","ice":"connected","audioIn":31674,"audioOut":29256,"videoIn":267436,"frames":179}]
+A label: 📞 مكالمة صوتية — انتهت المكالمة (المدة 00:08) | B label: 
+After end — A: 📞 مكالمة صوتية — انتهت المكالمة (المدة 00:08) | B: 

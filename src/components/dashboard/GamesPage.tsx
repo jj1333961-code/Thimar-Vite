@@ -13,15 +13,15 @@ import {
 } from "../../lib/recitation";
 import { hasSpeechRecognition, recognitionErrorMessage } from "../../lib/speech";
 import { celebrate } from "../../lib/celebrate";
+import { showFloatingToast } from "../../lib/floatingToast";
 import { Icon, EmptyState, SectionCard } from "./ui";
 import { playNotificationSound } from "../../lib/sound";
-import AyahOrderGame from "./AyahOrderGame";
 import WordOrderBoard from "./WordOrderBoard";
 
 type LevelId = "a1" | "a2" | "a3" | "a4" | "a5" | "a6" | "a7" | "a8" | "a9" | "a10" | "a11" | "a12";
 type QuestionKind = "surah" | "complete" | "juz" | "tafsir" | "recite" | "truefalse" | "order";
 type QuestionScope = { juzs: number[]; surahs: number[] };
-type Phase = "menu" | "generalTypes" | "generalLevels" | "specialTypes" | "typeLevels" | "setup" | "playing" | "result";
+type Phase = "menu" | "generalTypes" | "generalLevels" | "autoLevels" | "specialTypes" | "typeLevels" | "setup" | "playing" | "result";
 
 type LevelConfig = {
   id: LevelId;
@@ -125,6 +125,17 @@ const KIND_ICONS: Record<QuestionKind, "book" | "sparkles" | "chart" | "trend" |
   order: "sparkles",
 };
 
+/** تحفيز قصير يظهر فوق كل سؤال — بلا تلميح للإجابة. */
+const AI_CHEERS = [
+  "يلا يا بطل، أنت قادر 💪",
+  "خذ نفسًا واقرأ بهدوء، أنت أتقن من الأمس 🌟",
+  "تركيز وسرعة، والنجاح قريب 🚀",
+  "لا تخف من الخطأ، الخطأ خطوة نحو الإتقان 📖",
+  "أنا معك — كل سؤال يقرّبك من هدفك ✨",
+  "اقرأ كأنك أمام شيخك، بثقة وهدوء 🕋",
+  "آية واحدة كل يوم تصنع حافظًا 📚",
+];
+
 function shuffle<T>(items: T[]): T[] {
   return [...items].sort(() => Math.random() - 0.5);
 }
@@ -137,11 +148,6 @@ function uniqueOptions(correct: string, wrong: string[], maxDistractors = 3): st
 function shortText(text: string, words = 4): string {
   const parts = text.split(/\s+/).filter(Boolean);
   return parts.slice(0, words).join(" ");
-}
-
-function tailText(text: string, words = 4): string {
-  const parts = text.split(/\s+/).filter(Boolean);
-  return parts.slice(Math.max(0, parts.length - words)).join(" ");
 }
 
 function clipText(text: string, max = 140): string {
@@ -165,6 +171,29 @@ function livesLabel(lives: number) {
 
 function gameSeenKey(studentId: string) {
   return `thimar.games.seen.${studentId}.v1`;
+}
+
+function unlockKey(studentId: string) {
+  return `thimar.games.unlock.${studentId}.v2`;
+}
+
+/** آخر مستوى فُتح للطالب: A1 مفتوح دائمًا، وكل مستوى يُفتح بإتمام الذي قبله. */
+function loadUnlockLevel(studentId: string): LevelId {
+  try {
+    const raw = localStorage.getItem(unlockKey(studentId));
+    if (raw && LEVEL_BY_ID[raw as LevelId]) return raw as LevelId;
+  } catch {
+    // لا يوجد تخزين متاح.
+  }
+  return "a1";
+}
+
+function saveUnlockLevel(studentId: string, levelId: LevelId) {
+  try {
+    localStorage.setItem(unlockKey(studentId), levelId);
+  } catch {
+    // تجاهل امتلاء التخزين.
+  }
 }
 
 function loadSeenQuestionKeys(studentId: string): Set<string> {
@@ -238,20 +267,29 @@ function buildQuestions(
     }
 
     if (kind === "order") {
-      // سؤال «ترتيب الكلمات»: كلمات آية أو آيتين متتاليتين تُعرض مبعثرة.
-      let orderWords = ayah.text.split(/\s+/).filter(Boolean);
-      const second = pool.find(
-        (item) => item.surah === ayah.surah && item.numberInSurah === ayah.numberInSurah + 1,
-      );
-      const secondWords = second ? second.text.split(/\s+/).filter(Boolean) : [];
-      const twoAyat = Boolean(second) && orderWords.length <= 12 && orderWords.length + secondWords.length <= 24;
-      if (twoAyat) orderWords = [...orderWords, ...secondWords];
+      // سؤال «ترتيب الكلمات»: عدد الآيات يزيد مع المستوى.
+      const orderLevelIndex = Math.max(0, LEVELS.findIndex((item) => item.id === level.id));
+      const wantedVerses = orderLevelIndex <= 2 ? 1 : orderLevelIndex <= 6 ? 2 : orderLevelIndex <= 9 ? 3 : 4;
+      const orderWords = ayah.text.split(/\s+/).filter(Boolean);
+      let verses = 1;
+      for (let step = 1; step < wantedVerses; step += 1) {
+        const nextAyah = ayah.surah
+          ? pool.find(
+              (item) => item.surah === ayah.surah && item.numberInSurah === ayah.numberInSurah + step,
+            )
+          : undefined;
+        if (!nextAyah) break;
+        const nextWords = nextAyah.text.split(/\s+/).filter(Boolean);
+        if (orderWords.length + nextWords.length > 36) break;
+        orderWords.push(...nextWords);
+        verses += 1;
+      }
       return {
         id: `${level.id}-${index}-${ayah.number}`,
         kind,
-        prompt: twoAyat
-          ? `رتّب الكلمات لتكوين الآيتين ${ayah.numberInSurah} و${ayah.numberInSurah + 1} من سورة ${ayah.surahName}.`
-          : `رتّب الكلمات لتكوين الآية ${ayah.numberInSurah} من سورة ${ayah.surahName}.`,
+        prompt: verses > 1
+          ? `رتّب الكلمات لتكوين ${verses} آيات متتالية.`
+          : "رتّب الكلمات لتكوين الآية.",
         options: [],
         answer: orderWords.join(" "),
         words: shuffle(orderWords),
@@ -318,9 +356,9 @@ function buildQuestions(
           span: whole,
         };
       }
-      // كلما ارتفع المستوى طلبنا مقطعًا أطول من الآيات المتتالية.
+      // المقطع آيتان على الأقل: نهاية التسميع تقع في آية تالية لا في الآية المعروضة نفسها.
       const levelIndex = Math.max(0, LEVELS.findIndex((item) => item.id === level.id));
-      const spanLength = Math.min(4, 1 + Math.floor(levelIndex / 3));
+      const spanLength = Math.min(4, 2 + Math.floor(levelIndex / 3));
       const startIndex = pool.indexOf(ayah);
       const span: Ayah[] = [ayah];
       for (let step = 1; step < spanLength; step += 1) {
@@ -330,15 +368,18 @@ function buildQuestions(
       }
       const endAyah = span[span.length - 1];
       const fromText = shortText(ayah.text, 4);
-      const toText = tailText(endAyah.text, 4);
+      /* نهاية التسميع كلمة قبل آخر كلمة في الآية الأخيرة، فلا ينتهي المقطع بنهاية
+         الآية نفسها التي بدأ منها، ويظل المطلوب واضحًا بلا شرح إضافي. */
+      const endWords = endAyah.text.split(/\s+/).filter(Boolean);
+      const targetIndex = endWords.length > 2 ? endWords.length - 2 : Math.max(0, endWords.length - 1);
+      const toText = endWords.slice(Math.max(0, targetIndex - 2), targetIndex + 1).join(" ");
+      const targetText = endWords.slice(0, targetIndex + 1).join(" ");
       return {
         id: `${level.id}-${index}-${ayah.number}`,
         kind,
-        prompt: span.length > 1
-          ? `اقرأ من قوله تعالى: «${fromText} …» إلى قوله: «… ${toText}»`
-          : `اقرأ من قوله تعالى: «${fromText} …» إلى آخر الآية`,
+        prompt: `اقرأ من قوله تعالى: «${fromText} …» إلى قوله: «… ${toText}»`,
         options: [],
-        answer: span.map((item) => item.text).join(" "),
+        answer: [...span.slice(0, -1).map((item) => item.text), targetText].join(" "),
         hint: span.length > 1 ? `${span.length} آيات متتالية للتسميع` : undefined,
         ayah,
         endAyah,
@@ -389,16 +430,16 @@ function buildQuestions(
 export default function GamesPage({ account }: { account: Account }) {
   const [phase, setPhase] = useState<Phase>("menu");
   const [progress, setProgress] = useState<GameProgress>(() => loadGameProgress(account.id));
+  /* آخر مستوى مفتوح: كل المستويات مقفلة إلا A1، وإتمام مستوى يفتح التالي. */
+  const [unlockThrough, setUnlockThrough] = useState<LevelId>(() => loadUnlockLevel(account.id));
   const [activeLevel, setActiveLevel] = useState<LevelConfig | null>(null);
   // نطاق واحد مشترك لكل الأنواع المحددة: الإجابات لا تخرج أبدًا عن الأجزاء المختارة.
   const [scope, setScope] = useState<{ juzs: number[]; surahs: number[] }>(() => ({ juzs: [30], surahs: surahsForJuzs([30]) }));
   const [selectedTypeKind, setSelectedTypeKind] = useState<QuestionKind | null>(null);
   const [allowedKinds, setAllowedKinds] = useState<QuestionKind[]>(ALL_KINDS);
   const [generalKinds, setGeneralKinds] = useState<QuestionKind[]>(ALL_KINDS);
-  const [orderGameOpen, setOrderGameOpen] = useState(false);
-  const [aiOpponent, setAiOpponent] = useState(false);
-  const [aiScore, setAiScore] = useState(0);
-  const [aiStreak, setAiStreak] = useState(0);
+  /* نمط «الألغاز العامة»: كل الأنواع تُختار تلقائيًا دون اختيار من المستخدم. */
+  const [autoAll, setAutoAll] = useState(false);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [index, setIndex] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
@@ -418,6 +459,14 @@ export default function GamesPage({ account }: { account: Account }) {
   const [recitationScore, setRecitationScore] = useState<number | null>(null);
   const [recitationDetails, setRecitationDetails] = useState<{ matched: number; total: number } | null>(null);
   const [recitationError, setRecitationError] = useState("");
+  /* الكلمات الناقصة/الزائدة في آخر تسميع: تُعرض مع التهنئة والخطأ. */
+  const [recitationMissing, setRecitationMissing] = useState<string[]>([]);
+  const [recitationExtra, setRecitationExtra] = useState<string[]>([]);
+  const [recitationSkipped, setRecitationSkipped] = useState(false);
+  /* أخطاء الجولة: تُعرض في النتيجة مع الإجابة الصحيحة لكل سؤال. */
+  const [mistakes, setMistakes] = useState<Array<{ prompt: string; correct: string; chosen: string }>>([]);
+  /* فرصة إضافة ١٠ ثوانٍ في أسئلة ترتيب الكلمات بالمستويات العالية. */
+  const [extraTimeUsed, setExtraTimeUsed] = useState(false);
   const [identifiedAyah, setIdentifiedAyah] = useState<Ayah | null>(null);
   const [manualText, setManualText] = useState("");
   const [recitationCandidates, setRecitationCandidates] = useState<RecitationCandidate[]>([]);
@@ -429,6 +478,7 @@ export default function GamesPage({ account }: { account: Account }) {
 
   useEffect(() => {
     setProgress(loadGameProgress(account.id));
+    setUnlockThrough(loadUnlockLevel(account.id));
   }, [account.id]);
 
   useEffect(() => {
@@ -458,6 +508,7 @@ export default function GamesPage({ account }: { account: Account }) {
     setRecitationError("");
     setIdentifiedAyah(null);
     setManualText("");
+    setRecitationSkipped(false);
   };
 
   const cleared = progress.levelCleared ?? {};
@@ -467,8 +518,8 @@ export default function GamesPage({ account }: { account: Account }) {
   const clearedCount = LEVELS.filter((level) => cleared[level.id]).length;
   const clearedInScope = LEVELS.filter((level) => cleared[scopeKeyOf(level)]).length;
   const currentLevel = LEVELS.find((level) => !cleared[scopeKeyOf(level)]) ?? LEVELS[LEVELS.length - 1];
-  const isUnlocked = (levelIndex: number) =>
-    levelIndex === 0 || Boolean(cleared[scopeKeyOf(LEVELS[levelIndex - 1])]);
+  const unlockIndex = Math.max(0, LEVELS.findIndex((level) => level.id === unlockThrough));
+  const isUnlocked = (levelIndex: number) => levelIndex <= unlockIndex;
 
   const activeRange = scope;
   const activeJuzSurahs = surahsForJuzs(activeRange.juzs);
@@ -486,6 +537,8 @@ export default function GamesPage({ account }: { account: Account }) {
 
   useEffect(() => {
     if (phase !== "playing" || revealed || failed || timeLeft > 0) return;
+    const expired = questions[index];
+    if (expired) recordMistake(expired, "انتهى الوقت قبل الإجابة");
     setRevealed(true);
     setSelected(null);
     loseLife();
@@ -507,12 +560,14 @@ export default function GamesPage({ account }: { account: Account }) {
     setSelected(null);
     setRevealed(false);
     setFailed(false);
+    setMistakes([]);
+    setExtraTimeUsed(false);
     resetRecitation();
     setTimeLeft(level.seconds);
     livesRef.current = level.lives;
     setLivesLeft(level.lives);
-    setAiScore(0);
-    setAiStreak(0);
+    setRecitationMissing([]);
+    setRecitationExtra([]);
   };
 
   const openLevel = (level: LevelConfig) => {
@@ -520,6 +575,8 @@ export default function GamesPage({ account }: { account: Account }) {
     setError("");
     if (selectedTypeKind) {
       setAllowedKinds([selectedTypeKind]);
+    } else if (autoAll) {
+      setAllowedKinds(ALL_KINDS);
     } else {
       setAllowedKinds(generalKinds.length ? generalKinds : ALL_KINDS);
     }
@@ -756,21 +813,15 @@ ${context}`;
 
   const current = questions[index];
 
+  const recordMistake = (question: Question, chosen: string) => {
+    setMistakes((previous) => [
+      ...previous,
+      { prompt: question.prompt, correct: question.answer, chosen },
+    ].slice(0, 20));
+  };
+
   const applyOutcome = (correct: boolean) => {
     if (!current) return;
-    // AI opponent answer
-    if (aiOpponent) {
-      // AI accuracy based on level: higher levels = lower AI accuracy
-      const accuracy = Math.max(0.3, 1 - (LEVELS.indexOf(activeLevel!) / LEVELS.length) * 0.5);
-      const aiCorrect = Math.random() < accuracy;
-      if (aiCorrect) {
-        const gained = 10 + aiStreak * 2 + Math.ceil(timeLeft / 2);
-        setAiScore((s) => s + gained);
-        setAiStreak((s) => s + 1);
-      } else {
-        setAiStreak(0);
-      }
-    }
     if (correct) {
       const gained = 10 + streak * 2 + Math.ceil(timeLeft / 2);
       setScore((value) => value + gained);
@@ -788,13 +839,16 @@ ${context}`;
     if (!current || revealed || failed) return;
     setSelected(option);
     setRevealed(true);
+    if (option !== current.answer) recordMistake(current, option);
     applyOutcome(option === current.answer);
   };
 
   const answerOrder = (correct: boolean, arranged: string[]) => {
     if (!current || revealed || failed) return;
-    setSelected(arranged.join(" "));
+    const built = arranged.join(" ");
+    setSelected(built);
     setRevealed(true);
+    if (!correct) recordMistake(current, built || "لم ترتب الكلمات");
     applyOutcome(correct);
   };
 
@@ -815,6 +869,9 @@ ${context}`;
       setIdentifiedAyah(current.ayah);
       setRecitationScore(score);
       setRecitationDetails({ matched: comparison.matched, total: comparison.total });
+      setRecitationMissing(comparison.missingWords.slice(0, 12));
+      setRecitationExtra(comparison.extraWords.slice(0, 12));
+      setRecitationSkipped(false);
       saveRecitationAttempt(account.id, {
         id: `${Date.now()}-${current.ayah.number}-${Math.round(Math.random() * 9999)}`,
         at: Date.now(),
@@ -862,6 +919,9 @@ ${context}`;
     setIdentifiedAyah(match.ayah);
     setRecitationScore(match.score);
     setRecitationDetails({ matched: match.matched, total: match.total });
+    setRecitationMissing(match.comparison.missingWords.slice(0, 12));
+    setRecitationExtra(match.comparison.extraWords.slice(0, 12));
+    setRecitationSkipped(false);
     saveRecitationAttempt(account.id, {
       id: `${Date.now()}-${match.ayah.number}-${Math.round(Math.random() * 9999)}`,
       at: Date.now(),
@@ -892,6 +952,27 @@ ${context}`;
       setSelected(null);
       loseLife();
     }
+  };
+
+  /* «لا أستطيع التسميع الآن»: يُتخطى السؤال ويُعرض النص الصحيح دون خسارة محاولة. */
+  const skipRecitation = () => {
+    if (!current || revealed || failed) return;
+    recognitionSessionRef.current += 1;
+    recognitionErroredRef.current = true;
+    try {
+      recognitionRef.current?.stop();
+    } catch {
+      // تجاهل إيقاف تعرف لم يبدأ.
+    }
+    recognitionRef.current = null;
+    setRecording(false);
+    setTranscript("");
+    setRecitationError("");
+    setRecitationMissing([]);
+    setRecitationSkipped(true);
+    setIdentifiedAyah(current.ayah);
+    setSelected(null);
+    setRevealed(true);
   };
 
   const toggleRecitation = () => {
@@ -975,6 +1056,7 @@ ${context}`;
     setIndex((value) => value + 1);
     setSelected(null);
     setRevealed(false);
+    setExtraTimeUsed(false);
     resetRecitation();
   };
 
@@ -1017,6 +1099,22 @@ ${context}`;
     };
     setProgress(nextProgress);
     saveGameProgress(account.id, nextProgress);
+    // «الألغاز العامة»: إتمام المستوى يُحسب ويُهنَّأ عليه مع تقدّمه في المسار.
+    /* إتمام المستوى يفتح المستوى الذي يليه وحده، بلا فتح ما بعده. */
+    const nextLevelConfig = LEVELS[LEVELS.findIndex((item) => item.id === activeLevel.id) + 1];
+    if (passed && nextLevelConfig && LEVELS.findIndex((item) => item.id === nextLevelConfig.id) > unlockIndex) {
+      setUnlockThrough(nextLevelConfig.id);
+      saveUnlockLevel(account.id, nextLevelConfig.id);
+    }
+    if (passed && autoAll) {
+      const clearedNow = LEVELS.filter((level) => nextProgress.levelCleared?.[level.id]).length;
+      showFloatingToast(
+        clearedNow >= LEVELS.length
+          ? "أكملت جميع مستويات الألغاز العامة — ما شاء الله!"
+          : `أكملت ${activeLevel.id.toUpperCase()} من الألغاز العامة — ${clearedNow}/١٢ مستوى، أحسنت!`,
+        "success",
+      );
+    }
     setResultPassed(passed);
     playNotificationSound(passed ? "success" : "error");
     setPhase("result");
@@ -1027,8 +1125,6 @@ ${context}`;
     setPhase("setup");
   };
 
-  if (orderGameOpen) return <AyahOrderGame onExit={() => setOrderGameOpen(false)} />;
-
   if (phase === "menu") {
     return (
       <div className="page games-page">
@@ -1036,7 +1132,7 @@ ${context}`;
           <div>
             <span className="games-hero-kicker">الألغاز والاختبارات</span>
             <h2>اختر مغامرتك</h2>
-            <p>ابدأ بالألغاز العامة المتنوعة أو اختر لغزًا خاصًا بنوع واحد من الأسئلة.</p>
+            <p>ابدأ بالألغاز المخصصة أو العامة، أو اختر لغزًا خاصًا بنوع واحد من الأسئلة.</p>
           </div>
           <div className="games-hero-ring" style={{ ["--p" as string]: `${Math.round((clearedCount / LEVELS.length) * 360)}deg` }} aria-label={`أكملت ${clearedCount} من ${LEVELS.length} مستوى`}>
             <strong>{clearedCount}/{LEVELS.length}</strong>
@@ -1052,24 +1148,23 @@ ${context}`;
         </div>
 
         <div className="game-mode-grid">
-          <button type="button" className="game-mode-card game-mode-general" onClick={() => setPhase("generalTypes")}>
+          <button type="button" className="game-mode-card game-mode-general" onClick={() => { setAutoAll(false); setPhase("generalTypes"); }}>
             <span className="game-mode-icon"><Icon name="globe" size={30} /></span>
-            <span className="game-mode-copy"><strong>الألغاز العامة</strong><small>كوّن اختبارًا متنوعًا باختيار أكثر من نوع من الأسئلة، ثم اختر مستواك ونطاق الامتحان.</small></span>
+            <span className="game-mode-copy"><strong>الألغاز المخصصة</strong><small>كوّن اختبارًا متنوعًا باختيار أكثر من نوع من الأسئلة، ثم اختر مستواك ونطاق الامتحان.</small></span>
             <span className="game-mode-arrow"><Icon name="play" size={20} /></span>
           </button>
-          <button type="button" className="game-mode-card game-mode-special" onClick={() => { setSelectedTypeKind(null); setPhase("specialTypes"); }}>
+          <button type="button" className="game-mode-card game-mode-general" onClick={() => { setAutoAll(true); setSelectedTypeKind(null); setAllowedKinds(ALL_KINDS); setPhase("autoLevels"); }}>
+            <span className="game-mode-icon"><Icon name="sparkles" size={30} /></span>
+            <span className="game-mode-copy"><strong>الألغاز العامة</strong><small>كل أنواع الأسئلة تُختار تلقائيًا، ويعرض الذكاء الاصطناعي الأسئلة مع أجوبتها حسب مستواك — بلا تكرار.</small></span>
+            <span className="game-mode-arrow"><Icon name="arrow-left" size={20} /></span>
+          </button>
+          <button type="button" className="game-mode-card game-mode-special" onClick={() => { setAutoAll(false); setSelectedTypeKind(null); setPhase("specialTypes"); }}>
             <span className="game-mode-icon"><Icon name="book" size={30} /></span>
             <span className="game-mode-copy"><strong>الألغاز الخاصة</strong><small>اختر نوعًا واحدًا من الأسئلة، ثم انتقل إلى مستوياته المخصصة من A1 إلى A12.</small></span>
             <span className="game-mode-arrow"><Icon name="arrow-left" size={20} /></span>
           </button>
         </div>
 
-        <SectionCard title="ترتيب الكلمات" subtitle="تحدٍّ سريع مستقل">
-          <p className="muted">تُعرض كلمات آية أو آيتين مبعثرة، ورتّبها كما في المصحف. ست جولات متدرجة.</p>
-          <button type="button" className="primary-button" onClick={() => setOrderGameOpen(true)}>
-            <Icon name="sparkles" size={16} /> ابدأ لغز ترتيب الكلمات
-          </button>
-        </SectionCard>
 
         <SectionCard title="سجل الجولات" subtitle="آخر ما لعبت">
           {progress.history.length ? (
@@ -1130,11 +1225,63 @@ ${context}`;
                 <strong>{level.name}</strong><span className="level-subtitle">{level.subtitle}</span>
                 <div className="level-meta"><span>{livesLabel(level.lives)}</span><span>{level.count} سؤال</span><span>{level.seconds}ث</span></div>
                 <div className="level-stars">{"★".repeat(stars)}{"☆".repeat(3-stars)}</div>
-                {!unlocked ? <small className="level-lock-note">أكمل {LEVELS[levelIndex-1].id.toUpperCase()} أولًا</small> : null}
+                {!unlocked ? <small className="level-lock-note">أكمل {LEVELS[levelIndex - 1].id.toUpperCase()} أولًا</small> : null}
               </button>;
             })}
           </div>
           <p className="muted">أنواع الجولة: {generalKinds.map(kind => KIND_LABELS[kind]).join("، ")}.</p>
+        </SectionCard>
+      </div>
+    );
+  }
+
+  if (phase === "autoLevels") {
+    return (
+      <div className="page games-page">
+        <div className="page-head">
+          <div><h2>الألغاز العامة</h2><p className="muted">جميع أنواع الأسئلة تُختار تلقائيًا — اختر مستواك فقط، ويعرض الذكاء الاصطناعي الأسئلة مع أجوبتها.</p></div>
+          <button type="button" className="ghost-button" onClick={() => setPhase("menu")}>رجوع</button>
+        </div>
+        <SectionCard title="مسار المستويات" subtitle={`أكملت ${clearedInScope} من ١٢ مستوى عامًا`}>
+          <div className="level-path">
+            {LEVELS.map((level, levelIndex) => {
+              const unlocked = isUnlocked(levelIndex);
+              const done = Boolean(cleared[scopeKeyOf(level)]);
+              const stars = progress.stars[starsKeyOf(level)] ?? 0;
+              return (
+                <button
+                  key={level.id}
+                  type="button"
+                  className={`level-card ${unlocked ? "" : "locked"} ${done ? "cleared" : ""} ${level.id === currentLevel.id ? "current" : ""}`}
+                  onClick={() => {
+                    if (!unlocked) return;
+                    setAutoAll(true);
+                    setSelectedTypeKind(null);
+                    setAllowedKinds(ALL_KINDS);
+                    setActiveLevel(level);
+                    setError("");
+                    setPhase("setup");
+                  }}
+                  disabled={!unlocked}
+                >
+                  <div className="level-card-top">
+                    <span className={`level-badge level-${level.id}`}>{level.id.toUpperCase()}</span>
+                    {done ? <Icon name="check" size={18} /> : unlocked ? <Icon name="play" size={18} /> : <Icon name="lock" size={18} />}
+                  </div>
+                  <strong>{level.name}</strong>
+                  <span className="level-subtitle">{level.subtitle}</span>
+                  <div className="level-meta">
+                    <span>{livesLabel(level.lives)}</span>
+                    <span>{level.count} سؤال</span>
+                    <span>{level.seconds}ث</span>
+                  </div>
+                  <div className="level-stars">{"★".repeat(stars)}{"☆".repeat(3 - stars)}</div>
+                  {!unlocked ? <small className="level-lock-note">أكمل {LEVELS[levelIndex - 1].id.toUpperCase()} أولًا</small> : null}
+                </button>
+              );
+            })}
+          </div>
+          <p className="muted">الأنواع: جميع أنواع الأسئلة تلقائيًا — الإجابات من الأجزاء والسور المحددة فقط.</p>
         </SectionCard>
       </div>
     );
@@ -1221,7 +1368,7 @@ ${context}`;
             <h2>{activeLevel.id.toUpperCase()} — {activeLevel.name}</h2>
             <p className="muted">اختر الأجزاء والسور التي تريد أن تمتحن عليها.</p>
           </div>
-          <button type="button" className="ghost-button" onClick={() => setPhase(selectedTypeKind ? "typeLevels" : "generalLevels")}>رجوع</button>
+          <button type="button" className="ghost-button" onClick={() => setPhase(selectedTypeKind ? "typeLevels" : autoAll ? "autoLevels" : "generalLevels")}>رجوع</button>
         </div>
 
         <div className="game-setup-grid">
@@ -1229,7 +1376,9 @@ ${context}`;
             <div className="setup-block">
               <h4>نوع الأسئلة</h4>
               <p className="muted" style={{ margin: 0 }}>
-                {selectedTypeKind
+                {autoAll
+                  ? "الألغاز العامة — جميع أنواع الأسئلة تُختار تلقائيًا، ولا تحتاج إلى تحديدها."
+                  : selectedTypeKind
                   ? `مسار «${KIND_LABELS[selectedTypeKind]}» — أسئلة من هذا النوع فقط.`
                   : "المسار العام — أسئلة مختلطة من جميع الأنواع، ولا يتأثر بصندوق أنواع الأسئلة."}
               </p>
@@ -1280,7 +1429,7 @@ ${context}`;
               <h4>ملخص النطاق</h4>
               <p className="muted" style={{ margin: 0 }}>
                 الأجزاء: {scope.juzs.map(juzRangeLabel).join("، ")} — {scope.surahs.length} سورة.
-                الأنواع المحددة: {allowedKinds.map((kind) => KIND_LABELS[kind]).join("، ") || "لا شيء"}.
+                الأنواع: {autoAll ? "جميع الأنواع تلقائيًا" : allowedKinds.map((kind) => KIND_LABELS[kind]).join("، ") || "لا شيء"}.
               </p>
             </div>
           </SectionCard>
@@ -1298,16 +1447,6 @@ ${context}`;
                 : `لديك ${livesLabel(activeLevel.lives)}. كل خطأ أو انتهاء وقت يستهلك محاولة.`}
             </p>
             {error ? <p className="game-error">{error}</p> : null}
-            <div className="setup-block">
-              <h4>المنافس</h4>
-              <label style={{ display: "flex", alignItems: "center", gap: 8, cursor: "pointer" }}>
-                <input type="checkbox" checked={aiOpponent} onChange={(e) => setAiOpponent(e.target.checked)} />
-                <span>لعب ضد ذكاء اصطناعي (AI)</span>
-              </label>
-              <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>
-                {aiOpponent ? "سيجيب الذكاء الاصطناعي على كل سؤال (AI Opponent)." : "اللعب فردي (بدون منافس)."}
-              </p>
-            </div>
             <button type="button" className="primary-button game-start" onClick={startGame} disabled={loading || allowedKinds.length === 0}>
               <Icon name="play" size={18} /> {loading ? "جارٍ تحميل الآيات…" : "ابدأ الامتحان"}
             </button>
@@ -1336,6 +1475,27 @@ ${context}`;
                 ? "المستوى الأخير لا يسمح بأي خطأ. راجع الآيات ثم أعد المحاولة."
                 : `استهلكت كل المحاولات. راجع الأسئلة وأعد المحاولة.`}
           </p>
+          {recitationMissing.length ? (
+            <p className="result-missing">
+              الكلمات التي تحتاج ضبطًا في التسميع: {recitationMissing.join("، ")}. كرّرها مع القارئ ثلاث مرات ثم أعد المحاولة — أنت قريب 💪
+            </p>
+          ) : null}
+          {mistakes.length ? (
+            <div className="result-mistakes">
+              <h3>الأخطاء في هذه الجولة ({mistakes.length})</h3>
+              <ol>
+                {mistakes.map((mistake, mistakeIndex) => (
+                  <li key={`${mistakeIndex}-${mistake.prompt.slice(0, 12)}`}>
+                    <span className="mistake-prompt">{mistake.prompt}</span>
+                    <span className="mistake-chosen">إجابتك: {clipText(mistake.chosen, 90)}</span>
+                    <span className="mistake-correct">الصحيح: {clipText(mistake.correct, 160)}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : (
+            <p className="result-clean">ما شاء الله — لا أخطاء في هذه الجولة! 🎉</p>
+          )}
           <div className="form-actions">
             {resultPassed && nextLevel ? (
               <button type="button" className="primary-button" onClick={() => openLevel(nextLevel)}>
@@ -1343,7 +1503,7 @@ ${context}`;
               </button>
             ) : null}
             <button type="button" className="ghost-button" onClick={restart}>إعادة المحاولة</button>
-            <button type="button" className="ghost-button" onClick={() => setPhase(selectedTypeKind ? "typeLevels" : "generalLevels")}>القائمة</button>
+            <button type="button" className="ghost-button" onClick={() => setPhase(selectedTypeKind ? "typeLevels" : autoAll ? "autoLevels" : "generalLevels")}>القائمة</button>
           </div>
         </div>
       </div>
@@ -1354,7 +1514,7 @@ ${context}`;
     return (
       <div className="page games-page">
         <EmptyState title="لا توجد أسئلة" body="عد إلى القائمة واختر نطاقًا آخر." />
-        <button type="button" className="ghost-button" onClick={() => setPhase(selectedTypeKind ? "typeLevels" : "menu")}>القائمة</button>
+        <button type="button" className="ghost-button" onClick={() => setPhase(selectedTypeKind ? "typeLevels" : autoAll ? "autoLevels" : "menu")}>القائمة</button>
       </div>
     );
   }
@@ -1371,13 +1531,24 @@ ${context}`;
       <div className="game-topbar">
         <button type="button" className="ghost-button" onClick={() => { setSelectedTypeKind(null); setPhase("menu"); }}>خروج</button>
         <div className="game-progress">{activeLevel.id.toUpperCase()} • {index + 1}/{questions.length}</div>
+        {current.kind === "order" && levelOrder >= 6 && !revealed && !failed && !extraTimeUsed ? (
+          <button
+            type="button"
+            className="ghost-button timer-bonus"
+            onClick={() => {
+              setTimeLeft((value) => value + 10);
+              setExtraTimeUsed(true);
+            }}
+          >
+            +١٠ ثوانٍ
+          </button>
+        ) : null}
         <div className={`timer ${timeLeft <= 5 ? "danger" : ""}`}>{timeLeft}ث</div>
       </div>
 
       <div className="game-hud">
         <span className={`kind-badge kind-${current.kind}`}><Icon name={KIND_ICONS[current.kind]} size={14} /> {KIND_LABELS[current.kind]}</span>
         <span className="hud-score">النقاط: {score}</span>
-        {aiOpponent ? <span className="hud-score" style={{ color: "#8b5cf6" }}>AI: {aiScore}</span> : null}
         <span className="hud-lives">
           {totalHearts === 0 ? (
             <>بدون أخطاء <small>(أي خطأ ينهي)</small></>
@@ -1388,6 +1559,8 @@ ${context}`;
       </div>
 
       <div className="question-card">
+        {/* تحفيز من الذكاء الاصطناعي فوق كل سؤال — بلا تلميح للإجابة. */}
+        <p className="ai-cheer"><Icon name="sparkles" size={15} /> {AI_CHEERS[index % AI_CHEERS.length]}</p>
         <p className="question-prompt">{current.prompt}</p>
         {current.kind === "recite" && !revealed ? (
           <div className="recite-blind-note">
@@ -1410,7 +1583,6 @@ ${context}`;
             <p>{current.answer}</p>
           </div>
         ) : null}
-        {current.kind !== "recite" && current.hint && !revealed ? <small className="hint">{current.hint}</small> : null}
         {current.kind === "recite" ? (
           <div className="recite-panel">
             <div className="recite-actions">
@@ -1422,6 +1594,14 @@ ${context}`;
               >
                 <Icon name={recording ? "pause" : "mic"} size={17} />
                 {recording ? "إيقاف التسجيل وتحليل الصوت" : "بدء التسميع الصوتي"}
+              </button>
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={skipRecitation}
+                disabled={revealed || failed}
+              >
+                لا أستطيع التسميع الآن
               </button>
               {recording ? <span className="recording-dot" aria-label="جارٍ التسجيل" /> : null}
               {!recognitionSupported ? (
@@ -1460,10 +1640,12 @@ ${context}`;
                 <span>
                   {recitationDetails ? `تطابق ${recitationDetails.matched} من ${recitationDetails.total} كلمة. ` : ""}
                   {recitationScore >= recitationPassMark + 2
-                    ? "نطق ممتاز، ما شاء الله."
+                    ? "نطق ممتاز، ما شاء الله 🌟"
                     : recitationScore >= recitationPassMark
-                      ? "نطق مقبول. راجع الكلمات غير الواضحة لتحصل على أعلى درجة."
-                      : `يحتاج النطق إلى مراجعة وتمهّل. المطلوب ${recitationPassMark}/10 على الأقل في هذا المستوى.`}
+                      ? "نطق مقبول، أحسنت! راجع الكلمات غير الواضحة لتحصل على أعلى درجة."
+                      : `يحتاج النطق إلى مراجعة وتمهّل. المطلوب ${recitationPassMark}/10 على الأقل في هذا المستوى — لا تستسلم، التكرار طريق الإتقان 💪.`}
+                  {recitationMissing.length ? ` الكلمات التي تحتاج ضبطًا: ${recitationMissing.join("، ")}.` : " لا توجد كلمات ناقصة — أتممت التسميع كاملًا، ما شاء الله."}
+                  {recitationExtra.length ? ` وهناك كلمات زائدة عن النص: ${recitationExtra.join("، ")}.` : ""}
                 </span>
               </div>
             ) : null}
@@ -1507,7 +1689,9 @@ ${context}`;
             <span className={current.kind === "recite" ? (recitationScore !== null && recitationScore >= recitationPassMark ? "success" : "danger") : selected === current.answer ? "success" : "danger"}>
               {current.kind === "order" && selected === current.answer ? "أحسنت! الترتيب صحيح." : current.kind === "order" && selected ? "الترتيب غير صحيح. الترتيب الصحيح:" : null}
               {current.kind === "recite"
-                ? recitationScore !== null
+                ? recitationSkipped
+                  ? "تخطيت التسميع — النص الصحيح معروض أعلاه، ولا تخسر محاولة."
+                : recitationScore !== null
                   ? recitationScore >= recitationPassMark
                     ? `تسميع مقبول: ${recitationScore}/10.`
                     : `تسميع غير مكتمل: ${recitationScore}/10 (المطلوب ${recitationPassMark}). أعد المحاولة في الجولة القادمة.`

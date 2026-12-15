@@ -195,6 +195,7 @@ function buildQuestion(
   pool: Ayah[],
   byKey: Map<string, Ayah>,
   idSuffix: string,
+  level: string,
 ): Question | null {
   const words = wordsOf(ayah.text);
   if (words.length < 3) return null;
@@ -294,12 +295,25 @@ function buildQuestion(
 
   if (type === "order") {
     if (words.length < 4) return null;
-    const picked = words.slice(0, Math.min(6, words.length));
-    const answer = picked;
+    const levelNumber = Number(level.replace("A", "")) || 1;
+    // كلما ارتفع المستوى رُتّبت آيات متتالية أكثر (من آية إلى ثلاث آيات).
+    const wantedVerses = levelNumber <= 3 ? 1 : levelNumber <= 7 ? 2 : 3;
+    const answer = words.slice(0, Math.min(6, words.length));
+    let verses = 1;
+    for (let step = 1; step < wantedVerses; step += 1) {
+      const next = byKey.get(`${ayah.surah}:${ayah.numberInSurah + step}`);
+      if (!next) break;
+      const nextWords = wordsOf(next.text);
+      if (answer.length + nextWords.length > 30) break;
+      answer.push(...nextWords);
+      verses += 1;
+    }
     return {
       type: "order",
       id: `order:${ayah.number}:${idSuffix}`,
-      prompt: "رتّب الكلمات الأولى من الآية بالترتيب الصحيح:",
+      prompt: verses > 1
+        ? `رتّب الكلمات لتكوين ${verses} آيات متتالية بالترتيب الصحيح:`
+        : "رتّب الكلمات الأولى من الآية بالترتيب الصحيح:",
       words: shuffle(answer),
       answer,
       topic: "ترتيب الكلمات",
@@ -353,7 +367,7 @@ export function buildExam(
     // نبدّل نوع السؤال مع كل محاولة حتى لا نعلق على نوع غير قابل للتوليد
     // في نطاق ضيق (مثل سورة واحدة أو جزء قصير).
     const type = types[attempts % types.length];
-    const question = buildQuestion(type, ayah, pool, byKey, String(questions.length));
+    const question = buildQuestion(type, ayah, pool, byKey, String(questions.length), level);
     if (!question || usedIds.has(question.id)) continue;
     usedIds.add(question.id);
     usedAyahs.add(ayah.number);
