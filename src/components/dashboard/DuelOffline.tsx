@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "./ui";
 import DuelTrophy from "./DuelTrophy";
 import { PacePicker, ScopePicker } from "./DuelParts";
+import { vibrate } from "../../lib/sound";
 import {
   DUEL_LEVELS,
   EXPERT_DEFAULT,
@@ -10,6 +11,8 @@ import {
   buildQuestionSet,
   loadAyahPool,
   playAnswerSound,
+  playQuestionStartSound,
+  playTimeWarningSound,
   questionCountFor,
   type DuelLevel,
   type DuelQuestion,
@@ -26,10 +29,14 @@ export default function DuelOffline({
   phrase,
   onExit,
   onPhraseUsed,
+  soundAlert = true,
+  vibration = true,
 }: {
   phrase: string;
   onExit: () => void;
   onPhraseUsed: () => string;
+  soundAlert?: boolean;
+  vibration?: boolean;
 }) {
   const [stage, setStage] = useState<"setup" | "playing" | "result">("setup");
   const [names, setNames] = useState<string[]>(["", ""]);
@@ -73,6 +80,17 @@ export default function DuelOffline({
   const remaining = ready ? Math.max(0, Math.ceil((deadline - now) / 1000)) : seconds;
   const question = questions[index];
 
+  /* تنبيه صوتي عند بدء الدور وعند دخول آخر ٣ ثوانٍ. */
+  const warningSoundKeyRef = useRef("");
+  useEffect(() => {
+    if (!soundAlert || stage !== "playing" || !ready || reveal) return;
+    if (remaining > 3 || remaining <= 0) return;
+    const key = `${index}-${turn}`;
+    if (warningSoundKeyRef.current === key) return;
+    warningSoundKeyRef.current = key;
+    playTimeWarningSound();
+  }, [soundAlert, stage, ready, reveal, remaining, index, turn]);
+
   const start = async () => {
     if (activeNames.length < 2) {
       setError("أضف لاعبين اثنين على الأقل.");
@@ -115,6 +133,8 @@ export default function DuelOffline({
     setWriteValue("");
     setDeadline(Date.now() + seconds * 1000);
     setNow(Date.now());
+    warningSoundKeyRef.current = "";
+    if (soundAlert) playQuestionStartSound();
   };
 
   /* الدور يبدأ فورًا: لا نطلب من اللاعب أن يضغط «أنا جاهز». */
@@ -147,6 +167,7 @@ export default function DuelOffline({
       [player]: [...(prev[player] ?? []), { choice, correct, seconds: spent }],
     }));
     playAnswerSound(correct);
+    if (vibration) vibrate(correct ? 60 : [70, 60, 70]);
     setReady(false);
 
     if (turnIndex + 1 < activeNames.length) {

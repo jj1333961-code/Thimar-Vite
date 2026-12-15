@@ -194,6 +194,22 @@ function isHardItem(item: BankItem): boolean {
   return promptAyahWords(item) >= 12;
 }
 
+/**
+ * كل آية تُنسب لمستوى واحد فقط، حتى لا تتكرر أسئلة الآية نفسها في كل المستويات.
+ * الأسئلة المحفوظة يدويًا والمتشابهات تبقى لمستوى المحترف.
+ */
+function levelOwnsItem(item: BankItem, level: number): boolean {
+  if (item.x || item.h || item.mutashabih_id) return true;
+  /* بصمة من نص السؤال والإجابة: نسخ المستويات للسؤال نفسه تذهب لمستوى واحد. */
+  const base = `${item.t}|${item.q}|${item.a}`;
+  let hash = 2166136261;
+  for (let index = 0; index < base.length; index += 1) {
+    hash ^= base.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return ((hash >>> 0) % 3) + 1 === level;
+}
+
 function toQuestion(item: BankItem): DuelQuestion {
   const question: DuelQuestion = {
     id: item.id,
@@ -376,21 +392,24 @@ export async function loadBankQuestions(
       );
       /* نترك الواجهة ترسم النسبة قبل الاختيار الثقيل. */
       await new Promise((resolve) => window.setTimeout(resolve, 0));
-      const items: BankItem[] = [];
+      const scoped: BankItem[] = [];
       for (const file of files) {
         if (!file) continue;
         for (const item of file) {
           /* نوع السؤال المختار في الغرفة، ومنع أسئلة الآية السابقة في غير المحترف. */
           if (item.l === level && inScope(item, job.scope) && typeAllowed(item.t ?? "mcq", settings)) {
-            items.push(item);
+            scoped.push(item);
           }
         }
       }
       if (level === 3) {
         for (const item of mutashabihat) {
-          if (inScope(item, job.scope)) items.push(item);
+          if (inScope(item, job.scope)) scoped.push(item);
         }
       }
+      /* نفضّل أسئلة هذا المستوى فقط. إن لم تكفِ في نطاق صغير نكمل ببقية أسئلة المستوى. */
+      const owned = scoped.filter((item) => levelOwnsItem(item, level));
+      const items = owned.length >= job.count ? owned : scoped;
       return selectQuestions(items, job.count, job.seed, level === 3);
     }),
   );

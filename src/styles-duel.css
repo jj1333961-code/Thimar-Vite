@@ -1674,3 +1674,15 @@
 }
 
 .duel-sheet.is-compact .duel-hint { font-size: 0.76em; line-height: 1.7; }
+
+/* ------------------------- الشرح المختصر الأول ------------------------- */
+
+.duel-intro-list {
+  margin: 8px 0 14px;
+  padding: 0 18px 0 0;
+  display: grid;
+  gap: 6px;
+  font-size: 0.88em;
+  line-height: 1.8;
+  color: var(--duel-muted);
+}

@@ -25,11 +25,36 @@ test("two accounts on the same device do not share the challenge name", () => {
   assert.equal(second.showRating, false);
 });
 
+test("new challenge options start enabled and stay separate per account", () => {
+  const storage = memoryStorage();
+  const defaults = loadDuelPrefs(storage, "acc-1", "افتراضي");
+  assert.equal(defaults.soundAlert, true);
+  assert.equal(defaults.vibration, true);
+  assert.equal(defaults.autoCopyCode, true);
+  assert.equal(defaults.recordRoom, true);
+  assert.equal(defaults.recordBot, true);
+  assert.equal(defaults.introSeen, false);
+
+  saveDuelPrefs(storage, "acc-1", {
+    name: "أحمد",
+    showRating: false,
+    soundAlert: false,
+    vibration: false,
+    autoCopyCode: false,
+    recordRoom: false,
+    recordBot: false,
+    introSeen: true,
+  });
+  const second = loadDuelPrefs(storage, "acc-2", "افتراضي");
+  assert.equal(second.soundAlert, true);
+  assert.equal(second.introSeen, false);
+});
+
 test("each account gets its own storage key and an empty account gets defaults", () => {
   const storage = memoryStorage();
   assert.notEqual(duelPrefsKey("acc-1"), duelPrefsKey("acc-2"));
 
-  saveDuelPrefs(storage, "acc-1", { name: "أحمد", showRating: false });
+  saveDuelPrefs(storage, "acc-1", { name: "أحمد", showRating: false }); // بقية الخيارات تُملأ بالافتراضي
   const fresh = loadDuelPrefs(storage, "acc-3", "لاعب جديد");
   assert.equal(fresh.name, "لاعب جديد");
   assert.equal(fresh.showRating, false);

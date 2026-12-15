@@ -130,7 +130,10 @@ export default function ChallengeHub({ account }: { account: Account }) {
     loadDuelPrefs(localStorage, account.id, accountFallbackName(account)),
   );
   const [prefsOpen, setPrefsOpen] = useState(false);
+  const [introOpen, setIntroOpen] = useState(false);
   const sessionRef = useRef<RoomSetup | null>(null);
+  const prefsRef = useRef(prefs);
+  prefsRef.current = prefs;
 
   /** عند تبديل الحساب: يحمّل إعدادات الحساب الجديد بدل إعدادات الحساب السابق. */
   useEffect(() => {
@@ -146,6 +149,15 @@ export default function ChallengeHub({ account }: { account: Account }) {
     });
   };
   sessionRef.current = session;
+
+  /* شرح مختصر يظهر أول مرة يدخل فيها اللاعب صفحة التحدي (لكل حساب). */
+  useEffect(() => {
+    if (!prefs.introSeen) setIntroOpen(true);
+  }, [prefs.introSeen, account.id]);
+  const closeIntro = () => {
+    setIntroOpen(false);
+    updatePrefs({ introSeen: true });
+  };
 
   /* رابط غرفة في العنوان: يفتح نموذج الانضمام برمز جاهز. */
   useEffect(() => {
@@ -213,7 +225,7 @@ export default function ChallengeHub({ account }: { account: Account }) {
           withdrawn: true,
         },
         ...current.log,
-      ].slice(0, 20),
+      ].slice(0, 1000),
     };
     saveDuelProfile(account.id, next);
     setProfile(next);
@@ -250,22 +262,27 @@ export default function ChallengeHub({ account }: { account: Account }) {
       phrase = motive.text;
     }
     const mode: DuelMatchLog["mode"] = sessionRef.current?.mode === "online" ? "online" : "room";
-    /* كل المباريات تُسجّل، حتى غير المقيّمة ومباريات البوت. */
-    next.log = [
-      {
-        at: Date.now(),
-        mode,
-        place: result.myPlace,
-        players: result.players.length,
-        correct: result.correct,
-        total: result.total,
-        rating: next.rating,
-        rated,
-        opponent: opponentBot || undefined,
-        review: result.review.slice(0, 50),
-      },
-      ...current.log,
-    ].slice(0, 20);
+    /* كل المباريات تُسجّل، حتى غير المقيّمة ومباريات البوت، إلا ما أوقف اللاعب تسجيله. */
+    const againstBot =
+      Boolean(opponentBot) || result.players.some((player) => player.id !== account.id && player.isBot);
+    const shouldLog = mode === "room" ? prefsRef.current.recordRoom : againstBot ? prefsRef.current.recordBot : true;
+    if (shouldLog) {
+      next.log = [
+        {
+          at: Date.now(),
+          mode,
+          place: result.myPlace,
+          players: result.players.length,
+          correct: result.correct,
+          total: result.total,
+          rating: next.rating,
+          rated,
+          opponent: opponentBot || undefined,
+          review: result.review.slice(0, 50),
+        },
+        ...current.log,
+      ].slice(0, 1000);
+    }
     saveDuelProfile(account.id, next);
     setProfile(next);
     setOpponentBot("");
@@ -277,25 +294,29 @@ export default function ChallengeHub({ account }: { account: Account }) {
     const current = loadDuelProfile(account.id);
     const mode: DuelMatchLog["mode"] = sessionRef.current?.mode === "online" ? "online" : "room";
     const rated = Boolean(sessionRef.current?.rated) && mode === "online" && info.human;
+    const shouldLog =
+      mode === "room" ? prefsRef.current.recordRoom : opponentBot ? prefsRef.current.recordBot : true;
     const next: DuelProfile = {
       ...current,
       rating: rated ? Math.max(200, current.rating - 20) : current.rating,
       matches: current.matches + 1,
-      log: [
-        {
-          at: Date.now(),
-          mode,
-          place: info.players,
-          players: info.players,
-          correct: info.correct,
-          total: info.total,
-          rating: rated ? Math.max(200, current.rating - 20) : current.rating,
-          rated,
-          withdrawn: true,
-          opponent: opponentBot || undefined,
-        },
-        ...current.log,
-      ].slice(0, 20),
+      log: shouldLog
+        ? [
+            {
+              at: Date.now(),
+              mode,
+              place: info.players,
+              players: info.players,
+              correct: info.correct,
+              total: info.total,
+              rating: rated ? Math.max(200, current.rating - 20) : current.rating,
+              rated,
+              withdrawn: true,
+              opponent: opponentBot || undefined,
+            },
+            ...current.log,
+          ].slice(0, 1000)
+        : current.log,
     };
     saveDuelProfile(account.id, next);
     setProfile(next);
@@ -382,6 +403,8 @@ export default function ChallengeHub({ account }: { account: Account }) {
         onFinish={finishRoom}
         onAbandon={abandonMatch}
         onBotSelected={(bot: DuelBot) => setOpponentBot(bot.name)}
+        soundAlert={prefs.soundAlert}
+        vibration={prefs.vibration}
       />
     );
   }
@@ -390,6 +413,8 @@ export default function ChallengeHub({ account }: { account: Account }) {
     return (
       <DuelOffline
         phrase={offlinePhrase}
+        soundAlert={prefs.soundAlert}
+        vibration={prefs.vibration}
         onExit={() => setOfflineOpen(false)}
         onPhraseUsed={() => {
           const text = offlinePhraseFor();
@@ -460,14 +485,14 @@ export default function ChallengeHub({ account }: { account: Account }) {
       <section className="duel-matches">
         <header>
           <h3>سجل المباريات</h3>
-          <span>{profile.matches} مباراة · {profile.wins} فوز</span>
+          <span>{profile.matches} مباراة · {profile.wins} فوز · {profile.log.length} في السجل</span>
         </header>
         {profile.log.length === 0 ? (
           <p className="duel-muted">لم تلعب مباراة بعد. ابدأ بأي خانة أعلاه.</p>
         ) : (
           <ul>
-            {profile.log.slice(0, 8).map((match) => (
-              <li key={`${match.at}-${match.mode}`}>
+            {profile.log.map((match, position) => (
+              <li key={`${match.at}-${match.mode}-${position}`}>
                 <button type="button" className="duel-log-item" onClick={() => setOpenMatch(match)} aria-label="عرض نتيجة المباراة">
                   <span className={`duel-mode-tag mode-${match.mode}`}>{MODE_LABEL[match.mode]}</span>
                   <div>
@@ -500,6 +525,7 @@ export default function ChallengeHub({ account }: { account: Account }) {
         <CreateSheet
           defaultName={prefs.name}
           showRating={prefs.showRating}
+          autoCopyCode={prefs.autoCopyCode}
           myId={playerId}
           onSaveName={(value) => updatePrefs({ name: value })}
           onClose={() => setSheet(null)}
@@ -557,8 +583,64 @@ export default function ChallengeHub({ account }: { account: Account }) {
           <p className="duel-hint">
             عند الإطفاء يبقى تقييمك ظاهرًا لك وحدك، ولا يراه منافسوك.
           </p>
+          <label className="duel-check">
+            <input
+              type="checkbox"
+              checked={prefs.soundAlert}
+              onChange={(event) => updatePrefs({ soundAlert: event.target.checked })}
+            />
+            <span>صوت تنبيه عند بدء السؤال وعند آخر ٣ ثوانٍ</span>
+          </label>
+          <label className="duel-check">
+            <input
+              type="checkbox"
+              checked={prefs.vibration}
+              onChange={(event) => updatePrefs({ vibration: event.target.checked })}
+            />
+            <span>اهتزاز عند الإجابة الصحيحة أو الخاطئة</span>
+          </label>
+          <label className="duel-check">
+            <input
+              type="checkbox"
+              checked={prefs.autoCopyCode}
+              onChange={(event) => updatePrefs({ autoCopyCode: event.target.checked })}
+            />
+            <span>انسخ رمز الغرفة تلقائيًا عند إنشائها</span>
+          </label>
+          <label className="duel-check">
+            <input
+              type="checkbox"
+              checked={prefs.recordRoom}
+              onChange={(event) => updatePrefs({ recordRoom: event.target.checked })}
+            />
+            <span>سجّل مباريات الغرف الخاصة في سجل المباريات</span>
+          </label>
+          <label className="duel-check">
+            <input
+              type="checkbox"
+              checked={prefs.recordBot}
+              onChange={(event) => updatePrefs({ recordBot: event.target.checked })}
+            />
+            <span>سجّل مباريات البوت في سجل المباريات</span>
+          </label>
           <button type="button" className="duel-gold-button is-wide" onClick={() => setPrefsOpen(false)}>
             تم
+          </button>
+        </Sheet>
+      ) : null}
+
+      {introOpen ? (
+        <Sheet title="شرح مختصر" onClose={closeIntro}>
+          <p className="duel-hint">
+            أهلاً بك في ساحة التحدي. اختر تحدٍّا عبر الإنترنت، أو أنشئ غرفة لأصدقائك، أو انضم إلى غرفة برمزها، أو العب وجهاً لوجه بلا إنترنت.
+          </p>
+          <ul className="duel-intro-list">
+            <li>التقييم يتغير عبر الإنترنت فقط، ومباريات الغرف والبوت لا تغيّره.</li>
+            <li>زر الإعدادات بجوار تقييمك يحفظ اسمك ويضبط الصوت والاهتزاز والسجل.</li>
+            <li>لكل لاعب اسم يكتبه مرة واحدة، ويُستخدم في كل تحدياته.</li>
+          </ul>
+          <button type="button" className="duel-gold-button is-wide" onClick={closeIntro}>
+            ابدأ
           </button>
         </Sheet>
       ) : null}
@@ -1013,6 +1095,7 @@ function OnlineSheet({
 function CreateSheet({
   defaultName,
   showRating,
+  autoCopyCode,
   myId,
   onSaveName,
   onClose,
@@ -1020,6 +1103,7 @@ function CreateSheet({
 }: {
   defaultName: string;
   showRating: boolean;
+  autoCopyCode: boolean;
   myId: string;
   onSaveName: (name: string) => void;
   onClose: () => void;
@@ -1031,6 +1115,7 @@ function CreateSheet({
   const [qr, setQr] = useState("");
   const [trickyOn, setTrickyOn] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [autoCopied, setAutoCopied] = useState(false);
   const [prep, setPrep] = useState<{ done: boolean; questions: DuelQuestion[]; progress: number }>({ done: false, questions: [], progress: 0 });
   /* عد تنازلي لإتاحة الغرفة: يبدأ مع التحضير وينتهي عند جهوز كل الأسئلة. */
   const [countdown, setCountdown] = useState(0);
@@ -1048,6 +1133,15 @@ function CreateSheet({
     setRoom({ code, number, seed });
     setStep("share");
     setError("");
+    setAutoCopied(false);
+    if (autoCopyCode) {
+      void navigator.clipboard
+        .writeText(code)
+        .then(() => {
+          setAutoCopied(true);
+        })
+        .catch(() => undefined);
+    }
     /* الأسئلة تُحضّر الآن في الخلفية، والعد التنازلي يعرض جاهزية الغرفة. */
     setPrep({ done: false, questions: [], progress: 0 });
     setCountdown(10);
@@ -1119,6 +1213,9 @@ function CreateSheet({
           <span>رقم الغرفة</span>
           <strong>{room.number}</strong>
         </div>
+        {autoCopied ? (
+          <p className="duel-hint" role="status">تم نسخ رمز الغرفة تلقائيًا.</p>
+        ) : null}
         {qr ? <img className="duel-qr" src={qr} alt="رمز دخول الغرفة" /> : null}
         <div className="duel-link-row">
           <input value={joinLink} readOnly dir="ltr" aria-label="رابط الغرفة" onFocus={(event) => event.currentTarget.select()} />

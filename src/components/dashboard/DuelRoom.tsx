@@ -4,6 +4,7 @@ import { allBots, botChatLine, randomBot, type DuelBot } from "../../lib/duelBot
 import DuelTrophy from "./DuelTrophy";
 import { ChatPanel, PlayersRail, type ChatMessage } from "./DuelParts";
 import { useDuelChannel, type DuelMessage } from "../../lib/duelNet";
+import { vibrate } from "../../lib/sound";
 import { clearPendingAbandon, markPendingAbandon, setDuelGuard } from "../../lib/duelGuard";
 import {
   buildQuestionSet,
@@ -11,6 +12,8 @@ import {
   loadAyahPool,
   normalizeDuelAnswer,
   playAnswerSound,
+  playQuestionStartSound,
+  playTimeWarningSound,
   seededRandom,
   simulateBot,
   type DuelMatchReview,
@@ -73,6 +76,8 @@ export default function DuelRoom({
   onFinish,
   onAbandon,
   onBotSelected,
+  soundAlert = true,
+  vibration = true,
 }: {
   account: { id: string; fullName: string };
   setup: RoomSetup;
@@ -83,6 +88,10 @@ export default function DuelRoom({
   onAbandon?: (info: { players: number; correct: number; total: number; human: boolean }) => void;
   /** يُبلّغ الصفحة باسم البوت المختار لتسجيله في السجل. */
   onBotSelected?: (bot: DuelBot) => void;
+  /** صوت بدء السؤال وآخر ٣ ثوانٍ، من إعدادات التحدي. */
+  soundAlert?: boolean;
+  /** اهتزاز عند الإجابة الصحيحة أو الخاطئة، من إعدادات التحدي. */
+  vibration?: boolean;
 }) {
   const me = useMemo(
     () => ({
@@ -219,6 +228,27 @@ export default function DuelRoom({
   const myAnswer = answers[index]?.[account.id];
   const remaining = Math.max(0, Math.ceil((endsAt - now) / 1000));
   const startCount = startAt ? Math.max(0, Math.ceil((startAt - now) / 1000)) : 0;
+
+  /* تنبيه صوتي عند بدء السؤال وعند دخول آخر ٣ ثوانٍ. */
+  const startSoundKeyRef = useRef("");
+  useEffect(() => {
+    if (!soundAlert || status !== "playing") return;
+    if (phase !== "question" && phase !== "fib-write" && phase !== "fib-vote") return;
+    const key = `${index}-${phase}`;
+    if (startSoundKeyRef.current === key) return;
+    startSoundKeyRef.current = key;
+    playQuestionStartSound();
+  }, [soundAlert, status, index, phase]);
+  const warningSoundKeyRef = useRef("");
+  useEffect(() => {
+    if (!soundAlert || status !== "playing") return;
+    if (phase !== "question" && phase !== "fib-write" && phase !== "fib-vote") return;
+    if (remaining > 3 || remaining <= 0) return;
+    const key = `${index}-${phase}`;
+    if (warningSoundKeyRef.current === key) return;
+    warningSoundKeyRef.current = key;
+    playTimeWarningSound();
+  }, [soundAlert, status, remaining, index, phase]);
 
   /** يحفظ انسحابًا مؤجلًا لو غادر اللاعب الموقع ولم يعد في وقت السؤال. */
   const rememberLeave = () => {
@@ -1237,6 +1267,7 @@ export default function DuelRoom({
     registerAnswer(index, account.id, me.name, choice, correct);
     channel.send({ t: "a", i: index, pid: account.id, name: me.name, choice, correct });
     playAnswerSound(correct);
+    if (vibration) vibrate(correct ? 60 : [70, 60, 70]);
     if (info.settings.speed && correct) lock(index, me.name);
   };
 

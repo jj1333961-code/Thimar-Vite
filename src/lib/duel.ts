@@ -1007,7 +1007,7 @@ export function loadDuelProfile(userId: string): DuelProfile {
         phraseOrder: Array.isArray(parsed.phraseOrder) && parsed.phraseOrder.length === MOTIVATION.length
           ? parsed.phraseOrder
           : shuffled(MOTIVATION.map((_, index) => index), Math.random),
-        log: Array.isArray(parsed.log) ? parsed.log.slice(0, 40) : [],
+        log: Array.isArray(parsed.log) ? parsed.log.slice(0, 1000) : [],
       };
     }
   } catch {
@@ -1144,4 +1144,22 @@ export function playAnswerSound(correct: boolean): void {
   } else {
     tone(ctx, 220, now, 0.16, 0.05, "sine");
   }
+}
+
+/** نغمة قصيرة عند بدء السؤال. */
+export function playQuestionStartSound(): void {
+  const ctx = context();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  tone(ctx, 587.33, now, 0.12, 0.05, "sine");
+  tone(ctx, 880, now + 0.12, 0.18, 0.05, "sine");
+}
+
+/** نغمة تنبيه عند دخول آخر ٣ ثوانٍ من السؤال. */
+export function playTimeWarningSound(): void {
+  const ctx = context();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  tone(ctx, 740, now, 0.1, 0.07, "triangle");
+  tone(ctx, 740, now + 0.18, 0.1, 0.07, "triangle");
 }
