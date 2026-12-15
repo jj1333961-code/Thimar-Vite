@@ -12,6 +12,7 @@ import { ENCOURAGEMENT_PHRASES, SALAWAT_PHRASE } from "../../lib/encouragement";
 import { roomExists } from "../../lib/duelNet";
 import { quickMatch } from "../../lib/matchmaking";
 import { takeExpiredAbandon } from "../../lib/duelGuard";
+import { loadDuelPrefs, saveDuelPrefs, type DuelPrefs } from "../../lib/duelPrefs";
 import {
   DUEL_LEVELS,
   EXPERT_MAX,
@@ -42,31 +43,9 @@ type Sheet = null | "online" | "create" | "join";
 
 const DEFAULT_SCOPE: DuelScope = { kind: "full", juzs: [], surahs: [] };
 
-/* إعدادات عامة لكل التحديات: الاسم وظهور التقييم، تُحفظ على الجهاز. */
-type DuelPrefs = { name: string; showRating: boolean };
-const PREFS_KEY = "thimar.duel.prefs.v1";
-
-function loadDuelPrefs(account: Account): DuelPrefs {
-  const fallback = { name: account.fullName || account.username || "لاعب", showRating: false };
-  try {
-    const raw = localStorage.getItem(PREFS_KEY);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw) as Partial<DuelPrefs>;
-    return {
-      name: typeof parsed.name === "string" ? parsed.name : fallback.name,
-      showRating: Boolean(parsed.showRating),
-    };
-  } catch {
-    return fallback;
-  }
-}
-
-function saveDuelPrefs(prefs: DuelPrefs): void {
-  try {
-    localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
-  } catch {
-    /* التخزين غير متاح: تبقى القيم في الذاكرة. */
-  }
+/* إعدادات التحدي عامة لكل تحديات الحساب: الاسم وظهور التقييم، وتُحفظ لكل حساب على حدة. */
+function accountFallbackName(account: Account): string {
+  return account.fullName || account.username || "لاعب";
 }
 
 const MODE_LABEL: Record<string, string> = {
@@ -147,15 +126,22 @@ export default function ChallengeHub({ account }: { account: Account }) {
   const [opponentBot, setOpponentBot] = useState("");
   const [notice, setNotice] = useState("");
   const [joinCode, setJoinCode] = useState("");
-  const [prefs, setPrefs] = useState<DuelPrefs>(() => loadDuelPrefs(account));
+  const [prefs, setPrefs] = useState<DuelPrefs>(() =>
+    loadDuelPrefs(localStorage, account.id, accountFallbackName(account)),
+  );
   const [prefsOpen, setPrefsOpen] = useState(false);
   const sessionRef = useRef<RoomSetup | null>(null);
 
-  /** يحفظ إعدادًا عامًا ويطبقه على كل التحديات. */
+  /** عند تبديل الحساب: يحمّل إعدادات الحساب الجديد بدل إعدادات الحساب السابق. */
+  useEffect(() => {
+    setPrefs(loadDuelPrefs(localStorage, account.id, accountFallbackName(account)));
+  }, [account.id, account.fullName, account.username]);
+
+  /** يحفظ إعدادًا عامًا للحساب الحالي ويطبقه على كل تحدياته. */
   const updatePrefs = (patch: Partial<DuelPrefs>) => {
     setPrefs((prev) => {
       const next = { ...prev, ...patch };
-      saveDuelPrefs(next);
+      saveDuelPrefs(localStorage, account.id, next);
       return next;
     });
   };
