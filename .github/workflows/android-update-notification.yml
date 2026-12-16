@@ -47,7 +47,7 @@ jobs:
       sha256: ${{ steps.meta.outputs.sha256 }}
       file_size: ${{ steps.meta.outputs.file_size }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -146,7 +146,7 @@ jobs:
       METADATA_URL: https://thimar.freebuff.page/updates/android.json
       DEPLOY_BASE: https://thimar.freebuff.page
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Download APK artifact
         uses: actions/download-artifact@v4
