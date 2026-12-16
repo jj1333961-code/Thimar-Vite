@@ -35,6 +35,17 @@ window.addEventListener("languagechange", () => {
     window.dispatchEvent(new CustomEvent("thimar:settings"));
   }
 });
+/* إعادة تطبيق المظهر واللغة وحجم الخط عند عودة التطبيق (قد يتغيّر نظام الجهاز في الخلفية). */
+window.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  try {
+    if (loadSettings().theme === "auto") applyTheme(loadSettings());
+    if (loadSettings().language === "auto") applyLanguage(loadSettings());
+    window.dispatchEvent(new CustomEvent("thimar:settings"));
+  } catch {
+    /* ignore */
+  }
+});
 /* مزامنة حجم خط نظام أندرويد (ThimarFontScale) مع --app-font-scale. */
 window.addEventListener("thimar:fontscale", () => {
   try {

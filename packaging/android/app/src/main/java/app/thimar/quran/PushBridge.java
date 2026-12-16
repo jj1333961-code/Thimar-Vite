@@ -116,6 +116,24 @@ public class PushBridge {
   }
 
   @JavascriptInterface
+  public String locale() {
+    try {
+      android.content.res.Configuration cfg = activity.getResources().getConfiguration();
+      java.util.Locale loc = null;
+      if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+        loc = cfg.getLocales().get(0);
+      } else {
+        loc = cfg.locale;
+      }
+      if (loc == null) return "";
+      String tag = loc.toLanguageTag();
+      return tag == null ? "" : tag;
+    } catch (Exception ignored) {
+      return "";
+    }
+  }
+
+  @JavascriptInterface
   public int getInstalledVersionCode() {
     return BuildConfig.VERSION_CODE;
   }
