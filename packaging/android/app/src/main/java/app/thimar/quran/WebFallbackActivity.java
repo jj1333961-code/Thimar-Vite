@@ -177,6 +177,10 @@ public class WebFallbackActivity extends Activity {
   }
 
   private void startWebView() {
+    if (BuildConfig.DEBUG) {
+      // اختبارات المحاكي تقرأ عنوان WebView وحالة localStorage عبر DevTools.
+      WebView.setWebContentsDebuggingEnabled(true);
+    }
     webView = new WebView(this);
     setContentView(webView, new ViewGroup.LayoutParams(
         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

@@ -15,8 +15,8 @@ android {
     applicationId 'app.thimar.quran'
     minSdk 23
     targetSdk 34
-            versionCode 40
-        versionName "1.11.17"
+            versionCode 42
+        versionName "1.11.19"
 
     buildConfigField "String", "SUPABASE_URL", "\"${supabaseUrl}\""
     buildConfigField "String", "SUPABASE_ANON_KEY", "\"${supabaseAnonKey}\""

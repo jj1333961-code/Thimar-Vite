@@ -1,0 +1,143 @@
+name: Android emulator tests
+
+# اختبارات مجانية بالكامل على GitHub-hosted runners: محاكي Android مع
+# Google APIs (يشمل Google Play services) على إصدارين وحجمَي شاشة.
+# لا تستخدم Firebase Test Lab ولا أي خدمة مدفوعة، ولا ترسل إشعارات حقيقية.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  security-events: write
+
+concurrency:
+  group: android-emulator-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security:
+    uses: ./.github/workflows/security.yml
+
+  build-debug-apk:
+    needs: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools platforms;android-34 build-tools;34.0.0
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify Android/web version compatibility
+        run: npm run verify:android-version
+      - name: Run Android security regression tests
+        run: npm run test:android-security
+      - name: Build web assets
+        run: npm run build
+      - name: Fetch verified offline assets
+        run: bash scripts/fetch-offline-assets.sh
+      - name: Bundle Android web assets
+        run: bash scripts/bundle-android-assets.sh
+      - name: Build debug APK
+        working-directory: packaging/android
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+      - name: Verify debug APK
+        working-directory: packaging/android
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          test -f "$APK"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -F "package: name='app.thimar.quran'"
+          "$ANDROID_HOME/build-tools/34.0.0/aapt" dump badging "$APK" | grep -F "versionCode='42'"
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: thimar-debug-apk
+          path: packaging/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 7
+      - name: Upload web dist for local update test server
+        uses: actions/upload-artifact@v4
+        with:
+          name: thimar-web-dist
+          path: dist
+          retention-days: 7
+
+  emulator:
+    needs: build-debug-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: android-30-pixel4
+            api-level: 30
+            profile: pixel_4
+          - name: android-34-pixel6
+            api-level: 34
+            profile: pixel_6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Download debug APK
+        uses: actions/download-artifact@v4
+        with:
+          name: thimar-debug-apk
+          path: apk
+      - name: Download web dist for update test server
+        uses: actions/download-artifact@v4
+        with:
+          name: thimar-web-dist
+          path: dist
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
+      - name: Run lifecycle, notification and update tests
+        uses: reactivecircus/android-emulator-runner@v2
+        env:
+          APK_PATH: ${{ github.workspace }}/apk/app-debug.apk
+          TEST_NAME: ${{ matrix.name }}
+          TEST_API_LEVEL: ${{ matrix.api-level }}
+          TEST_PROFILE: ${{ matrix.profile }}
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          disable-animations: true
+          emulator-options: -no-snapshot -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash scripts/android-emulator-tests.sh
+      - name: Upload emulator artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: emulator-${{ matrix.name }}
+          path: artifacts/emulator/${{ matrix.name }}
+          if-no-files-found: warn
+          retention-days: 14
