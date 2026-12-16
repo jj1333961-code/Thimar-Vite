@@ -15,8 +15,6 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <!-- تنزيل تحديث APK داخل التطبيق (خدمة أمامية) وفتح مُثبّت النظام بالموافقة. -->
-  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
   <!--
     أذونات محذوفة عن قصد (سياسة «تطبيق غير ضار»):
     - SYSTEM_ALERT_WINDOW: لا عرض فوق التطبيقات.
@@ -74,15 +72,6 @@
       android:name=".ThimarDownloadService"
       android:exported="false"
       android:foregroundServiceType="dataSync" />
-    <provider
-      android:name="androidx.core.content.FileProvider"
-      android:authorities="${applicationId}.fileprovider"
-      android:exported="false"
-      android:grantUriPermissions="true">
-      <meta-data
-        android:name="android.support.FILE_PROVIDER_PATHS"
-        android:resource="@xml/file_paths" />
-    </provider>
     <service
       android:name=".ThimarMessagingService"
       android:exported="false">
