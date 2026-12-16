@@ -45,9 +45,11 @@ function git(args) {
 
 run("secret-scan", process.execPath, ["scripts/security/scan-secrets.mjs"]);
 run("hardening-checks", process.execPath, ["scripts/security/check-hardening.mjs"]);
+run("migration-pglite", process.execPath, ["scripts/security/test-migration-pglite.mjs"]);
 run("security-regression", process.execPath, [
   "--test",
   "tests/security-regression.test.mjs",
+  "tests/edge-functions-security.test.mjs",
   "tests/differential-update.test.mjs",
   "tests/differential-engine.test.mjs",
   "tests/cumulative-update.test.mjs",
