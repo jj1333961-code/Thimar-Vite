@@ -36,7 +36,7 @@ declare
   new_elapsed text := 'v_elapsed := greatest(0, least(coalesce(extract(epoch from (now() - coalesce(v_room.question_started_at, now()))) * 1000, 0)::int, 120000));';
   old_name text := 'v_name text := left(coalesce(nullif(btrim(p_data->>''name''), ''''), ''لاعب''), 40);';
   new_name text := 'v_name text := ''لاعب'';';
-  marker text := '  if v_op = '''' then raise exception ''UNKNOWN_OP'' using errcode = ''22023''; end if;';
+  marker text := 'if v_op = '''' then raise exception ''UNKNOWN_OP'' using errcode = ''22023''; end if;';
   inject text := marker || E'\n  select coalesce(\n    (select left(nullif(btrim(a.full_name), ''''), 40) from public.thimar_accounts a where a.id = v_me),\n    (select left(nullif(btrim(g.name), ''''), 40) from public.thimar_arena_guest_sessions g where g.guest_id = v_me),\n    ''لاعب'') into v_name;';
 begin
   select pg_get_functiondef('public.thimar_arena_api(text,text,jsonb)'::regprocedure) into d;

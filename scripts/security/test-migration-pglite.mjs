@@ -18,7 +18,7 @@ await db.exec(`create role anon nologin; create role authenticated nologin;`);
 await db.exec(`create schema if not exists extensions;`);
 await db.exec(`
 create table public.thimar_arena_rooms (id int primary key, question_started_at timestamptz);
-create table public.thimar_accounts (id text primary key, full_name text);
+create table public.thimar_accounts (id text primary key, full_name text, password_algo text);
 create table public.thimar_arena_guest_sessions (guest_id text primary key, name text);
 create function public.thimar_client_ip() returns text language sql stable as $$ select '203.0.113.10'::text $$;
 create function public.thimar_arena_cleanup() returns void language sql as $$ select $$;
@@ -71,6 +71,21 @@ check("migration is idempotent", (afterApi.match(/question_started_at, now\(\)\)
 
 const statusValue = (await db.query(`select public.thimar_security_status() as v`)).rows[0].v;
 check("security status callable and returns lock state", statusValue?.lockedAt === "2026-11-27" && !("liveSessions" in statusValue));
+
+// اختبار ملف التراجع: يعيد الدوال والصلاحيات السابقة بلا أخطاء.
+const rollback = readFileSync("supabase/migrations/20261215_01_security_hardening_rollback.sql", "utf8");
+await db.exec(`create table if not exists public.thimar_api_sessions (revoked_at timestamptz, expires_at timestamptz);
+create table if not exists public.thimar_password_resets (status text);
+create table if not exists public.thimar_client_errors (created_at timestamptz);`);
+await db.exec(rollback);
+const rbApi = (await db.query(`select pg_get_functiondef('public.thimar_arena_api(text,text,jsonb)'::regprocedure) as d`)).rows[0].d;
+const rbGuest = (await db.query(`select pg_get_functiondef('public.thimar_arena_guest(text,text,jsonb)'::regprocedure) as d`)).rows[0].d;
+const rbStatus = (await db.query(`select pg_get_functiondef('public.thimar_security_status()'::regprocedure) as d`)).rows[0].d;
+check("rollback restores client elapsed marker", rbApi.includes("p_data->>'elapsedMs'") && !rbApi.includes("question_started_at"));
+check("rollback restores client name marker", rbApi.includes("coalesce(nullif(btrim(p_data->>'name'), ''), 'لاعب')") && !rbApi.includes("thimar_arena_guest_sessions g where g.guest_id = v_me"));
+check("rollback restores guest device rate key", rbGuest.includes("'arena-guest:' || v_device") && !rbGuest.includes("thimar_client_ip()"));
+check("rollback restores cleanup grants", (await db.query(`select has_function_privilege('anon','public.thimar_arena_cleanup()','execute') as ok`)).rows[0].ok === true);
+check("rollback restores old security status", rbStatus.includes("liveSessions"));
 
 if (failed) {
   console.error(`MIGRATION_TEST_FAILED: ${failed} فحصًا فشل`);
