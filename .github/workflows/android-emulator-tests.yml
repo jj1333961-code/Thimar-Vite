@@ -73,6 +73,12 @@ jobs:
           name: thimar-debug-apk
           path: packaging/android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
+      - name: Upload web dist for local update test server
+        uses: actions/upload-artifact@v4
+        with:
+          name: thimar-web-dist
+          path: dist
+          retention-days: 7
 
   emulator:
     needs: build-debug-apk
@@ -101,6 +107,11 @@ jobs:
         with:
           name: thimar-debug-apk
           path: apk
+      - name: Download web dist for update test server
+        uses: actions/download-artifact@v4
+        with:
+          name: thimar-web-dist
+          path: dist
       - name: Enable KVM for hardware-accelerated emulator
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

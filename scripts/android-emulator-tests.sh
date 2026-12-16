@@ -213,36 +213,70 @@ pass "background notification posted"
 
 "$ADB" shell cmd statusbar expand-notifications >/dev/null 2>&1 || true
 sleep 2
-coords=""
-for _ in 1 2 3; do
+find_notification_coords() {
   "$ADB" shell uiautomator dump /sdcard/window.xml >/dev/null 2>&1 || true
   "$ADB" pull /sdcard/window.xml "$OUT/window.xml" >/dev/null 2>&1 || true
-  coords="$(python3 - "$OUT/window.xml" <<'PY'
+  python3 - "$OUT/window.xml" <<'PY'
 import re, sys
 import xml.etree.ElementTree as ET
 try:
     root = ET.parse(sys.argv[1]).getroot()
 except Exception:
     sys.exit(1)
+
+def has_target(node):
+    text = (node.get("text") or "") + " " + (node.get("content-desc") or "")
+    if "Thimar-update-test" in text:
+        return True
+    return any(has_target(child) for child in node)
+
+candidates = []
+def collect(node):
+    if node.get("clickable") == "true" and has_target(node):
+        candidates.append(node)
+    for child in node:
+        collect(child)
+collect(root)
+
+def center(node):
+    match = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
+    if not match:
+        return None
+    x1, y1, x2, y2 = map(int, match.groups())
+    return (x1 + x2) // 2, (y1 + y2) // 2
+
+for node in reversed(candidates):
+    point = center(node)
+    if point:
+        print(*point)
+        sys.exit(0)
 for node in root.iter("node"):
     text = (node.get("text") or "") + " " + (node.get("content-desc") or "")
     if "Thimar-update-test" in text:
-        match = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
-        if match:
-            x1, y1, x2, y2 = map(int, match.groups())
-            print((x1 + x2) // 2, (y1 + y2) // 2)
+        point = center(node)
+        if point:
+            print(*point)
             sys.exit(0)
 sys.exit(1)
 PY
-)" || true
-  if [ -n "$coords" ]; then break; fi
+}
+coords="$(find_notification_coords)" || true
+if [ -z "$coords" ]; then
   "$ADB" shell input swipe 540 200 540 1600 300 >/dev/null 2>&1 || true
   sleep 1
-done
+  coords="$(find_notification_coords)" || true
+fi
 [ -n "$coords" ] || fail "notification text was not found in the shade"
-"$ADB" shell input tap $coords >/dev/null 2>&1 || fail "notification tap failed"
-sleep 5
-wait_activity || fail "app did not resume after notification tap"
+tapped=0
+for _ in 1 2 3 4; do
+  "$ADB" shell input tap $coords >/dev/null 2>&1 || true
+  sleep 4
+  if is_app_resumed; then tapped=1; break; fi
+  fresh_coords="$(find_notification_coords)" || true
+  if [ -n "$fresh_coords" ]; then coords="$fresh_coords"; fi
+  sleep 1
+done
+[ "$tapped" = "1" ] || fail "app did not resume after notification tap"
 "$ADB" shell run-as app.thimar.quran cat files/launch-log.txt 2>/dev/null | grep -Fq "فتح من إشعار" || fail "notification deep link was not handled"
 shot "04-after-notification-tap"
 pass "notification tap opens update deep link"
