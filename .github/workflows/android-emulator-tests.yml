@@ -101,6 +101,12 @@ jobs:
         with:
           name: thimar-debug-apk
           path: apk
+      - name: Enable KVM for hardware-accelerated emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm
       - name: Run lifecycle, notification and update tests
         uses: reactivecircus/android-emulator-runner@v2
         env:
