@@ -32,7 +32,8 @@
     "test:duel-log": "node --test tests/duel-log.test.mjs",
     "test:accounts-v2": "node --test tests/accounts-v2-sql.test.mjs",
     "test:security": "node --test tests/security-regression.test.mjs",
-    "security:gate": "node scripts/security/run-all.mjs"
+    "security:gate": "node scripts/security/run-all.mjs",
+    "test:quran-edition-integrity": "node --test tests/quran-edition-integrity.test.mjs"
   },
   "dependencies": {
     "@capacitor/cli": "^8.6.2",
