@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-15T23:41:12.082Z",
-  "commit": "76be3c1",
-  "branch": "security/hardening",
-  "host": "tggqo0gfez",
+  "generatedAt": "2026-12-16T00:22:33.942Z",
+  "commit": "3f373f5",
+  "branch": "main",
+  "host": "runnervm5g69j",
   "ok": true,
   "failedSteps": [],
   "steps": [
@@ -10,8 +10,8 @@
       "name": "secret-scan",
       "ok": true,
       "exitCode": 0,
-      "seconds": 1.4,
-      "outputTail": "SECRETS_OK: فحص 1066 ملفًا متتبعًا، لا أسرار جديدة."
+      "seconds": 1.6,
+      "outputTail": "SECRETS_OK: فحص 1087 ملفًا متتبعًا، لا أسرار جديدة."
     },
     {
       "name": "hardening-checks",
@@ -21,31 +21,38 @@
       "outputTail": "HARDENING_OK: 25 فحصًا ناجحًا."
     },
     {
+      "name": "migration-pglite",
+      "ok": true,
+      "exitCode": 0,
+      "seconds": 1.4,
+      "outputTail": "PASS  precondition: old elapsed marker exists\nPASS  precondition: anon can execute cleanup\nPASS  elapsed computed from question_started_at\nPASS  name derived from accounts/guest session\nPASS  guest rate limit keyed by server IP\nPASS  anon cannot execute arena cleanup\nPASS  authenticated cannot execute arena cleanup\nPASS  security status hides counts\nPASS  migration is idempotent\nPASS  security status callable and returns lock state\nPASS  rollback restores client elapsed marker\nPASS  rollback restores client name marker\nPASS  rollback restores guest device rate key\nPASS  rollback restores cleanup grants\nPASS  rollback restores old security status\nMIGRATION_TEST_OK"
+    },
+    {
       "name": "security-regression",
       "ok": true,
       "exitCode": 0,
-      "seconds": 0.5,
-      "outputTail": "loaded (2.496697ms)\n✔ newly added files are detected (0.162403ms)\n✔ modified files detected by hash/size (0.139833ms)\n✔ deleted only when listed and not protected (0.262205ms)\n✔ protected path detection (0.128273ms)\n✔ corruption detected via actualHashes (0.141133ms)\n✔ requiredBytes sums added+modified+corrupted (0.219894ms)\n✔ only the newest 20 matches keep a review, older matches stay as summaries (50.125672ms)\n✔ saving 1000 matches succeeds when the review is limited to 20 matches (145.107417ms)\n✔ two accounts on the same device do not share the challenge name (0.997459ms)\n✔ new challenge options start enabled and stay separate per account (0.174804ms)\n✔ each account gets its own storage key and an empty account gets defaults (0.168103ms)\n✔ legacy shared key does not leak into any account (0.140263ms)\n✔ worker rejects anonymous /api/push/send (64.042837ms)\n✔ worker rejects forged service_role JWT on push send (0.954858ms)\n✔ worker hides push health without server secret (0.576681ms)\n✔ push edge functions never accept unsigned JWT role (1.270815ms)\n✔ send-update-notification restricts metadataUrl to official hosts (0.322486ms)\n✔ arena hardening migration computes elapsed time and name server-side (0.192003ms)\n✔ RLS lockdown remains in place (0.154593ms)\n✔ StudentCard escapes title before document.write (0.171643ms)\n✔ puzzles page removed from navigation and code (0.306106ms)\nℹ tests 32\nℹ suites 0\nℹ pass 32\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 458.158406"
+      "seconds": 0.7,
+      "outputTail": "type: 'test'\n  ...\n# Subtest: worker rejects forged service_role JWT on push send\nok 31 - worker rejects forged service_role JWT on push send\n  ---\n  duration_ms: 1.627438\n  type: 'test'\n  ...\n# Subtest: worker hides push health without server secret\nok 32 - worker hides push health without server secret\n  ---\n  duration_ms: 0.895277\n  type: 'test'\n  ...\n# Subtest: push edge functions never accept unsigned JWT role\nok 33 - push edge functions never accept unsigned JWT role\n  ---\n  duration_ms: 0.668662\n  type: 'test'\n  ...\n# Subtest: send-update-notification restricts metadataUrl to official hosts\nok 34 - send-update-notification restricts metadataUrl to official hosts\n  ---\n  duration_ms: 0.558686\n  type: 'test'\n  ...\n# Subtest: arena hardening migration computes elapsed time and name server-side\nok 35 - arena hardening migration computes elapsed time and name server-side\n  ---\n  duration_ms: 0.381425\n  type: 'test'\n  ...\n# Subtest: RLS lockdown remains in place\nok 36 - RLS lockdown remains in place\n  ---\n  duration_ms: 0.27235\n  type: 'test'\n  ...\n# Subtest: StudentCard escapes title before document.write\nok 37 - StudentCard escapes title before document.write\n  ---\n  duration_ms: 0.334467\n  type: 'test'\n  ...\n# Subtest: puzzles page removed from navigation and code\nok 38 - puzzles page removed from navigation and code\n  ---\n  duration_ms: 0.648725\n  type: 'test'\n  ...\n1..38\n# tests 38\n# suites 0\n# pass 38\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 649.809122"
     },
     {
       "name": "typecheck",
       "ok": true,
       "exitCode": 0,
-      "seconds": 24.9,
+      "seconds": 19.9,
       "outputTail": "> thimar@0.1.0 typecheck\n> tsc --noEmit"
     },
     {
       "name": "build",
       "ok": true,
       "exitCode": 0,
-      "seconds": 7.3,
-      "outputTail": "s             22.06 kB │ gzip:   5.69 kB\ndist/assets/adhanBridge-BhtKpVvu.js            23.32 kB │ gzip:   4.66 kB\ndist/assets/MushafTasmeeSheet-DQbyCDdO.js      25.53 kB │ gzip:   8.36 kB\ndist/assets/TuhfaTasmeeReader-CWyR02c0.js      25.62 kB │ gzip:   8.73 kB\ndist/assets/TasmeeReader-Dp5gVXH8.js           29.15 kB │ gzip:   9.38 kB\ndist/assets/HomeworkPage-NaNW88Vo.js           30.30 kB │ gzip:   7.88 kB\ndist/assets/MemoHome-CqAgZlGC.js               41.46 kB │ gzip:  12.48 kB\ndist/assets/IncomingCallHost-DEbzxDpr.js       42.73 kB │ gzip:  13.70 kB\ndist/assets/StudyPages-BQru74F8.js             56.84 kB │ gzip:  17.87 kB\ndist/assets/QuranReadingEntry-D92dC6vu.js      68.89 kB │ gzip:  22.76 kB\ndist/assets/SettingsPage-DLTr9n77.js           69.11 kB │ gzip:  19.39 kB\ndist/assets/adhkarLibrary-DcpYDa2P.js         144.58 kB │ gzip:  26.76 kB\ndist/assets/ChallengeHub-DCf9WVJB.js          282.69 kB │ gzip:  95.11 kB\ndist/assets/ort.bundle.min-Cme17g1k.js        418.29 kB │ gzip: 114.94 kB\ndist/assets/index-Cgyb_RIE.js                 545.20 kB │ gzip: 163.03 kB\ndist/assets/tilawaRecitation-C7YOqvn6.js    1,055.74 kB │ gzip: 281.58 kB\n✓ built in 6.63s\n\n\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit."
+      "seconds": 6.6,
+      "outputTail": ".js    \u001b[39m\u001b[1m\u001b[2m   42.48 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  13.48 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mStudyPages-75nidqjV.js          \u001b[39m\u001b[1m\u001b[2m   56.84 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  17.87 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mQuranReadingEntry-B7KTTWYr.js   \u001b[39m\u001b[1m\u001b[2m   68.89 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  22.76 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mSettingsPage-O2yNJhvI.js        \u001b[39m\u001b[1m\u001b[2m   69.11 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  19.39 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36madhkarLibrary-DcpYDa2P.js       \u001b[39m\u001b[1m\u001b[2m  144.58 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  26.76 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mChallengeHub-B-lp5e6g.js        \u001b[39m\u001b[1m\u001b[2m  282.27 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  94.73 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mort.bundle.min-Cme17g1k.js      \u001b[39m\u001b[1m\u001b[2m  418.29 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip: 114.94 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mindex-CcGAf0Xj.js               \u001b[39m\u001b[1m\u001b[33m  545.20 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 163.03 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mtilawaRecitation-C7YOqvn6.js    \u001b[39m\u001b[1m\u001b[33m1,055.74 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 281.58 kB\u001b[22m\n\u001b[32m✓ built in 6.00s\u001b[39m\n\n\u001b[33m\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m"
     },
     {
       "name": "npm-audit-high",
       "ok": true,
       "exitCode": 0,
-      "seconds": 0.6,
+      "seconds": 0.4,
       "outputTail": "found 0 vulnerabilities"
     }
   ]
