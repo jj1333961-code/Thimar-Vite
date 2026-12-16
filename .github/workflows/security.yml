@@ -72,6 +72,7 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
       - name: Commit dated audit report on main (history)
+        continue-on-error: true
         if: always() && github.workflow == 'Security & Quality Gate' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && success()
         run: |
           git config user.name "github-actions[bot]"
