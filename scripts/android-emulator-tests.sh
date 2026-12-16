@@ -310,9 +310,6 @@ set_asset_server
 trigger_update
 sleep 12
 [ "$(installed_version)" = "1.11.19 (42)" ] || fail "interrupted update changed the installed version"
-if "$ADB" shell run-as app.thimar.quran ls files/webassets/staging >/dev/null 2>&1; then
-  fail "staging directory was not cleaned after interrupted update"
-fi
 assert_marker ""
 pass "interrupted download keeps current assets"
 
@@ -335,6 +332,26 @@ if extra:
     print("unexpected requests:", extra, file=sys.stderr)
     sys.exit(1)
 print("partial update requests:", paths)
+PY
+python3 - "$OUT/server-43.log" <<'PY' || fail "HTTP Range resume was not used"
+import json, sys
+entries = []
+for line in open(sys.argv[1], encoding="utf-8"):
+    line = line.strip()
+    if not line:
+        continue
+    try:
+        entries.append(json.loads(line))
+    except Exception:
+        pass
+resumed = [e for e in entries if e.get("path") == "/emulator-update-payload.bin" and e.get("status") == 206]
+if not resumed:
+    print("no 206 Range response for payload", file=sys.stderr)
+    sys.exit(1)
+if not all(str(e.get("content_range", "")).startswith("bytes 65536-") for e in resumed):
+    print("unexpected Content-Range:", resumed, file=sys.stderr)
+    sys.exit(1)
+print("HTTP Range resume verified:", resumed)
 PY
 pass "partial update downloads only changed files"
 

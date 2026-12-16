@@ -123,3 +123,18 @@ gradle :app:assembleRelease
 | في الخلفية | نظام أندرويد عبر كتلة notification + click_action | يفتح النشاط بالرابط |
 | مغلق تمامًا | نظام أندرويد | يفتح النشاط بالرابط (بعد إصلاح 1.7.1) |
 | التطبيق «موقوف قسرًا» أو مُقيَّد البطارية | لا يصل شيء — قيد أندرويد | — |
+
+## ٦) إصلاح AUTHENTICATION_FAILED (Android 12+)
+
+- صورة المحاكي `google_apis` (بدون Play Store) تُعيد `AUTHENTICATION_FAILED` عند
+  جلب رمز FCM. اختبارات CI تستخدم الآن `google_apis_playstore` (صورة معتمدة
+  من Google Play). على هاتف حقيقي يجب أن تكون Google Play services محدّثة.
+- Firebase Console → Project settings → SHA certificate fingerprints: أضف
+  بصمات **SHA-1 و SHA-256** لشهادة Debug وRelease، ثم أعد تنزيل
+  `google-services.json`:
+  - Debug SHA-1: `35:60:BC:AE:F5:C0:2D:4A:55:CD:27:D7:D0:7E:AD:AF:73:C0:DA:07`
+  - Debug SHA-256: `32:B7:23:F2:26:6B:1C:DC:74:A1:EB:13:3E:F1:D9:29:D7:55:6D:DA:39:D1:23:08:96:B9:CD:4E:CD:6C:32:A3`
+  - Release SHA-1: `E8:EC:AD:1E:33:C5:8A:50:7F:24:7B:12:D5:4B:D8:17:58:70:9A:83`
+  - Release SHA-256: `9D:70:99:E4:13:04:21:E5:79:11:88:B8:EB:74:83:13:71:EA:7A:64:83:E2:C9:89:DF:AE:5D:78:5A:7C:49:F9`
+- لا تضع حساب خدمة Firebase أو مفتاح الخادم في التطبيق أو المستودع؛ الإرسال
+  يبقى على الخادم (Sites/Supabase) فقط.

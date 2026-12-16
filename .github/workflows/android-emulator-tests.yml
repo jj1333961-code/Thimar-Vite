@@ -127,7 +127,7 @@ jobs:
           TEST_PROFILE: ${{ matrix.profile }}
         with:
           api-level: ${{ matrix.api-level }}
-          target: google_apis
+          target: google_apis_playstore
           arch: x86_64
           profile: ${{ matrix.profile }}
           disable-animations: true

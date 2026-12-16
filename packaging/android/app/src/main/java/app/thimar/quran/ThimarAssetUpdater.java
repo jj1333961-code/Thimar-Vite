@@ -110,9 +110,10 @@ public class ThimarAssetUpdater {
       }
 
       Set<String> remotePaths = new HashSet<>();
-      // Clean staging
-      deleteDir(stagingDir);
-      stagingDir.mkdirs();
+      // Keep a previous partial staging file so an interrupted download can be
+      // resumed with HTTP Range instead of starting from zero. Each file is still
+      // verified by size and SHA-256 before it is committed.
+      if (!stagingDir.exists()) stagingDir.mkdirs();
 
       boolean allOk = true;
       int changedCount = 0;
@@ -152,7 +153,8 @@ public class ThimarAssetUpdater {
       }
 
       if (!allOk) {
-        deleteDir(stagingDir);
+        // Keep the partial file for a safe HTTP Range retry; current assets were
+        // not touched. The next update attempt resumes from the saved offset.
         showToast("فشل تنزيل بعض الموارد؛ تم الاحتفاظ بالنسخة الحالية.");
         return;
       }
@@ -202,7 +204,7 @@ public class ThimarAssetUpdater {
       }
 
       if (!commitOk) {
-        deleteDir(stagingDir);
+        // Keep partial staging files for a retry; current assets remain intact.
         showToast("فشل تثبيت بعض الموارد؛ تم الاحتفاظ بالنسخة الحالية.");
         return;
       }
@@ -242,24 +244,69 @@ public class ThimarAssetUpdater {
   private boolean downloadAndVerify(String url, File dest, long expectedBytes, String expectedSha) {
     HttpURLConnection conn = null;
     try {
+      // استئناف آمن: إذا بقي جزء من تنزيل سابق، نطلب البايتات المتبقية فقط.
+      // إذا لم يدعم الخادم الاستكمال (200 بدل 206) نبدأ من الصفر.
+      long existing = dest.exists() ? dest.length() : 0;
+      if (expectedBytes > 0 && existing > expectedBytes) {
+        dest.delete();
+        existing = 0;
+      }
       conn = (HttpURLConnection) new URL(url).openConnection();
       conn.setRequestProperty("User-Agent", "ThimarAssetUpdater");
-      // تجنّب الضغط (gzip/br) كي يطابق حجم الاستجابة حجم الملف الفعلي (bytes).
       conn.setRequestProperty("Accept-Encoding", "identity");
       conn.setConnectTimeout(30000);
       conn.setReadTimeout(120000);
+      if (existing > 0) conn.setRequestProperty("Range", "bytes=" + existing + "-");
       int code = conn.getResponseCode();
-      Log.d(TAG, "download " + url + " -> HTTP " + code + " (expected " + expectedBytes + " bytes)");
-      if (code != 200) return false;
+      Log.d(TAG, "download " + url + " -> HTTP " + code + " (existing " + existing + ", expected " + expectedBytes + " bytes)");
+      boolean append = false;
+      if (code == 206) {
+        append = true;
+        String contentRange = conn.getHeaderField("Content-Range");
+        if (contentRange == null || !contentRange.toLowerCase().startsWith("bytes " + existing + "-")) {
+          // خادم لا يُكمِل بأمان: نرفض إلحاق البيانات ونحذف الجزء غير الموثوق.
+          dest.delete();
+          return false;
+        }
+        if (expectedBytes > 0) {
+          String[] parts = contentRange.split("/");
+          if (parts.length == 2 && !parts[1].trim().equals("*")) {
+            try {
+              long total = Long.parseLong(parts[1].trim());
+              if (total != expectedBytes) {
+                dest.delete();
+                return false;
+              }
+            } catch (NumberFormatException ignored) {
+              dest.delete();
+              return false;
+            }
+          }
+        }
+      } else if (code == 200) {
+        if (existing > 0) {
+          dest.delete();
+          existing = 0;
+        }
+        append = false;
+      } else {
+        return false;
+      }
       try (InputStream in = conn.getInputStream();
-           OutputStream out = new FileOutputStream(dest)) {
+           OutputStream out = new FileOutputStream(dest, append)) {
         byte[] buf = new byte[65536];
         int n;
         while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
       }
-      if (expectedBytes > 0 && dest.length() != expectedBytes) {
-        dest.delete();
-        return false;
+      if (expectedBytes > 0) {
+        if (dest.length() < expectedBytes) {
+          // تنزيل مقطوع: نُبقي الجزء (إن وُجد) لاستكماله لاحقًا عبر Range.
+          return false;
+        }
+        if (dest.length() != expectedBytes) {
+          dest.delete();
+          return false;
+        }
       }
       String actualSha = sha256File(dest);
       if (!actualSha.equalsIgnoreCase(expectedSha)) {
@@ -269,7 +316,7 @@ public class ThimarAssetUpdater {
       return true;
     } catch (Exception e) {
       Log.e(TAG, "Download failed: " + url, e);
-      if (dest.exists()) dest.delete();
+      // نُبقي الجزء (إن وُجد) لاستكماله لاحقًا؛ لا نحذفه هنا.
       return false;
     } finally {
       if (conn != null) conn.disconnect();

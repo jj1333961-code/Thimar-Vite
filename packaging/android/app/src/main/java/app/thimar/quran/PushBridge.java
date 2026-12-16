@@ -169,14 +169,25 @@ public class PushBridge {
     });
   }
 
-  /** يجلب رمز FCM ويرسله للصفحة كحدث registration. */
+  /** يجلب رمز FCM ويرسله للصفحة كحدث registration.
+   *  On Play-Store-certified emulator/device images AUTHENTICATION_FAILED can be
+   *  transient while Google Play services finishes registration, so retry a few
+   *  times with backoff instead of failing permanently on the first attempt. */
   @JavascriptInterface
   public void register() {
     if (!allowed()) return;
-    Task<String> task = FirebaseMessaging.getInstance().getToken();
-    task.addOnCompleteListener(result -> {
+    fetchFcmToken(activity, 1);
+  }
+
+  private static void fetchFcmToken(final Activity activity, final int attempt) {
+    FirebaseMessaging.getInstance().getToken().addOnCompleteListener(result -> {
       if (!result.isSuccessful()) {
         String reason = result.getException() == null ? "unknown" : result.getException().getMessage();
+        if (attempt < 4 && reason != null && reason.toUpperCase().contains("AUTHENTICATION_FAILED")) {
+          LaunchLog.add(activity, "جلب رمز FCM فشل (محاولة " + attempt + "): " + reason + " — إعادة المحاولة");
+          MAIN.postDelayed(() -> fetchFcmToken(activity, attempt + 1), 3000L * attempt);
+          return;
+        }
         LaunchLog.add(activity, "تعذّر جلب رمز FCM: " + reason);
         dispatch("registrationError", "{\"message\":" + JSONObject.quote(String.valueOf(reason)) + "}");
         return;

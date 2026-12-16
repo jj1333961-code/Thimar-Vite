@@ -93,6 +93,13 @@ test("WebView cancels untrusted TLS certificates explicitly", () => {
   assert.ok(activity.includes("settings.setSaveFormData(false)"));
 });
 
+test("FCM binding uses device authorization and the secure RPC only", () => {
+  const tokenSync = read("../packaging/android/app/src/main/java/app/thimar/quran/TokenSync.java");
+  assert.equal(tokenSync.includes('post(app, "thimar_bind_fcm_token"'), false);
+  assert.ok(tokenSync.includes('"thimar_bind_fcm_token_secure"'));
+  assert.ok(tokenSync.includes('لا يوجد تفويض جهاز آمن'));
+});
+
 test("Android alarm receiver imports Build API used by version guards", () => {
   const receiver = read("../packaging/android/app/src/main/java/app/thimar/quran/AdhanAlarmReceiver.java");
   assert.ok(receiver.includes("import android.os.Build;"));
