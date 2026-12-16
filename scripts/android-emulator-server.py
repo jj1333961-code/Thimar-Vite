@@ -25,22 +25,41 @@ def payload_bytes(size: int) -> bytes:
     return (seed * ((size // len(seed)) + 1))[:size]
 
 
+def dist_files(directory: Path):
+    """يبني قائمة ملفات من dist الحقيقي ببصمات صحيحة (نفس استبعادات مانيفست الإنتاج)."""
+    skip_names = ("ort.bundle", "ort-wasm", "tajweed.json")
+    entries = []
+    for path in sorted(directory.rglob("*")):
+        if not path.is_file():
+            continue
+        rel = path.relative_to(directory).as_posix()
+        if rel.startswith("updates/"):
+            continue
+        if any(name in rel for name in skip_names):
+            continue
+        data = path.read_bytes()
+        if len(data) > 1536 * 1024:
+            continue
+        entries.append({"path": rel, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+    return entries
+
+
 class State:
     def __init__(self, args):
         self.args = args
         self.interrupted = False
         self.lock = threading.Lock()
         self.log = open(args.log, "a", encoding="utf-8") if args.log else None
-        base = json.loads(BASE_MANIFEST.read_text(encoding="utf-8"))
-        files = [dict(item) for item in base.get("files", [])]
+        files = dist_files(Path(args.directory))
         marker = args.marker.encode("utf-8")
         payload = payload_bytes(args.payload_bytes)
-        files.append({"path": MARKER_PATH, "bytes": len(marker), "sha256": hashlib.sha256(marker).hexdigest()})
-        files.append({"path": PAYLOAD_PATH, "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()})
-        if args.corrupt_marker:
-            for item in files:
-                if item["path"] == MARKER_PATH:
-                    item["sha256"] = "0" * 64
+        if not args.baseline:
+            files.append({"path": MARKER_PATH, "bytes": len(marker), "sha256": hashlib.sha256(marker).hexdigest()})
+            files.append({"path": PAYLOAD_PATH, "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()})
+            if args.corrupt_marker:
+                for item in files:
+                    if item["path"] == MARKER_PATH:
+                        item["sha256"] = "0" * 64
         self.manifest = {
             "platform": "web",
             "versionName": args.version_name,
@@ -126,6 +145,7 @@ def main():
     parser.add_argument("--payload-bytes", type=int, default=1024 * 1024)
     parser.add_argument("--interrupt-once", action="store_true")
     parser.add_argument("--corrupt-marker", action="store_true")
+    parser.add_argument("--baseline", action="store_true")
     parser.add_argument("--log", default="")
     args = parser.parse_args()
     state = State(args)

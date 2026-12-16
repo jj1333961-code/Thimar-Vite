@@ -251,6 +251,26 @@ pass "notification tap opens update deep link"
 # 4) تحديث موارد جزئي + انقطاع تنزيل + إعادة محاولة
 # ---------------------------------------------------------------------------
 "$ADB" reverse tcp:8787 tcp:8787 >/dev/null || fail "adb reverse failed"
+# أولًا: تجهيز طبقة الموارد المحلية بمانيفست أساسي مطابق لـ dist الحالي،
+# كما يحدث عند أول تحديث موارد حقيقي. بعدها يصبح كل تغيير لاحق جزئيًا.
+start_server baseline --baseline --version-name 1.11.19 --version-code 42
+set_asset_server
+trigger_update
+baseline_ready=0
+for _ in $(seq 1 90); do
+  if "$ADB" shell run-as app.thimar.quran ls files/webassets/current/index.html >/dev/null 2>&1; then
+    baseline_ready=1
+    break
+  fi
+  sleep 1
+done
+[ "$baseline_ready" = "1" ] || fail "baseline asset overlay was not prepared"
+if "$ADB" shell run-as app.thimar.quran ls files/webassets/staging >/dev/null 2>&1; then
+  fail "staging directory was not cleaned after baseline update"
+fi
+pass "baseline asset overlay prepared"
+
+stop_server
 start_server 43 --version-name 1.11.20 --version-code 43 --marker marker-v43 --interrupt-once
 set_asset_server
 trigger_update
