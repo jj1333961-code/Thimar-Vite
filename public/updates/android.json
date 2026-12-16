@@ -1,10 +1,10 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.20",
-  "versionCode": 43,
-  "resourceVersionName": "1.11.20",
-  "resourceVersionCode": 43,
+  "versionName": "1.11.21",
+  "versionCode": 44,
+  "resourceVersionName": "1.11.21",
+  "resourceVersionCode": 44,
   "minSupportedVersionCode": 1,
   "available": true,
   "apkRequired": true,
@@ -102,6 +102,10 @@
     {
       "versionName": "1.11.20",
       "versionCode": 43
+    },
+    {
+      "versionName": "1.11.21",
+      "versionCode": 44
     }
   ],
   "releaseDate": "2026-12-16",
@@ -150,7 +154,7 @@
   },
   "resourceSize": 4480018,
   "fileName": "app-release.apk",
-  "fileSize": 67830094,
-  "sha256": "26ba23533a418eaf13601da5c8ace1b69ce5de8326b9e31c1b2dc1d27aa39e12",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.20/app-release.apk"
+  "fileSize": 67830056,
+  "sha256": "718a61b2c9a567d439aeb6da7101bdfdefcbb2c74d06a6356291fcdf8c8be051",
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.21/app-release.apk"
 }

@@ -69,10 +69,6 @@
       android:exported="false"
       android:foregroundServiceType="mediaPlayback" />
     <service
-      android:name=".ThimarDownloadService"
-      android:exported="false"
-      android:foregroundServiceType="dataSync" />
-    <service
       android:name=".ThimarMessagingService"
       android:exported="false">
       <intent-filter>
