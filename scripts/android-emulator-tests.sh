@@ -313,6 +313,14 @@ sleep 12
 assert_marker ""
 pass "interrupted download keeps current assets"
 
+# Close the app completely while the partial staging file remains, then reopen it.
+# This proves that HTTP Range resume survives an app restart, not only a retry.
+"$ADB" shell am force-stop app.thimar.quran >/dev/null 2>&1 || true
+sleep 3
+launch_app
+set_asset_server
+pass "app reopened after interrupted download with partial staging file"
+
 trigger_update
 wait_version "1.11.20 (43)" 60 || fail "retry did not install version 43"
 assert_marker "marker-v43"

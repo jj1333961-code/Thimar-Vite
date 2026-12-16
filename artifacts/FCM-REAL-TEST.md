@@ -2,6 +2,9 @@
 
 هذا ملف إعداد واختبار. لا يُعدّ إثباتًا لعمل FCM حتى تُسجَّل نتائج جهاز حقيقي.
 
+ملاحظة: `ThimarTestReceiver` (مستقبل Debug) لا يُعدّ إثباتًا لوصول FCM من Firebase؛
+الإثبات يجب أن يأتي من إشعار Firebase/FCM على جهاز Android حقيقي.
+
 ## ١) إعداد Firebase (مرة واحدة)
 
 1. Firebase Console → Project `thimar-5adc4` → Project settings → SHA certificate fingerprints:

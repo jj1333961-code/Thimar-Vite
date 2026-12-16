@@ -29,7 +29,7 @@ final class TokenSync {
   private static final String KEY_SECRET = "account_secret";
 
   /** معرّف ثابت للجهاز (يُستخدم لتقييد رمز واحد لكل جهاز). */
-  public static final String RPC_BIND = "thimar_bind_fcm_token";
+  public static final String RPC_BIND = "thimar_bind_fcm_token_secure";
   public static final String RPC_REVOKE = "thimar_revoke_fcm_token";
 
   private TokenSync() {}
