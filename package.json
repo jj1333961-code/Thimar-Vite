@@ -37,7 +37,7 @@
     "verify:android-version": "node scripts/verify-android-version.mjs"
   },
   "dependencies": {
-    "@capacitor/cli": "^8.6.2",
+    "@capacitor/cli": "^9.2.0",
     "@capacitor/core": "^8.6.2",
     "@capacitor/ios": "^8.6.2",
     "@capacitor/local-notifications": "^8.3.1",
