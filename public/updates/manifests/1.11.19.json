@@ -2,12 +2,12 @@
   "platform": "web",
   "versionName": "1.11.19",
   "versionCode": 42,
-  "resourceVersion": "1.11.17",
-  "resourceVersionCode": 40,
+  "resourceVersion": "1.11.19",
+  "resourceVersionCode": 42,
   "nativeVersionCode": 42,
   "nativeVersionName": "1.11.19",
   "baseUrl": "/",
-  "generatedAt": "2026-12-15T23:41:12.027Z",
+  "generatedAt": "2026-12-16T06:48:26.918Z",
   "files": [
     {
       "path": "adhan/afasy-fajr.mp3",
@@ -946,28 +946,28 @@
     },
     {
       "path": "icons/apple-touch-icon.png",
-      "bytes": 29697,
-      "sha256": "c9e8100465c9d6b966348ef8569b1bc0f2dd693376ed6d6b98070f74748d67d7"
+      "bytes": 49231,
+      "sha256": "6624e638deb4dd7ded2bfe3ae7f7da6c75ae54ea9992f8ac3d247548a9b11045"
     },
     {
       "path": "icons/icon-192.png",
-      "bytes": 34453,
-      "sha256": "0593725c57c715df5f57e7774bab4292975fb810f53a13c5825fed03c22d2855"
+      "bytes": 55934,
+      "sha256": "a2a931d0e3d207e97f52ac3211b23823fa9f11a31f9ac658844ef95c560234e8"
     },
     {
       "path": "icons/icon-512.png",
-      "bytes": 77754,
-      "sha256": "16f5efcf94b466c0885c9e4d10ad4ba0e2869e788fcb7cfe18addbe77e483f68"
+      "bytes": 308908,
+      "sha256": "ee20f09d7453f9c4d251c28bd69c9a57e35e101ff981a63b8cec2a0dfc345bb2"
     },
     {
       "path": "icons/maskable-512.png",
-      "bytes": 113276,
-      "sha256": "a1fcad690b3812fbbca1e72420dbc350b0c8c6a18b9793f20c6a08d7d01c69b2"
+      "bytes": 208002,
+      "sha256": "97dc0850692c5be067cd331ddfb7e43ab1985b9dbbdb75c475f1ade109756b87"
     },
     {
       "path": "icons/play-store-512.png",
-      "bytes": 77754,
-      "sha256": "16f5efcf94b466c0885c9e4d10ad4ba0e2869e788fcb7cfe18addbe77e483f68"
+      "bytes": 306485,
+      "sha256": "5e41193f8b4fa98dd68b8601597480519be3667ac97e28d895f34b03a8e28996"
     },
     {
       "path": "images/ayah-mark.svg",
@@ -983,6 +983,11 @@
       "path": "images/prayer-card.jpg",
       "bytes": 93248,
       "sha256": "7d6527c3a3da841cbcef3e11cf5598c426e6f623410a98f1aff2848f4c7a617c"
+    },
+    {
+      "path": "images/thimar-icon-source.png",
+      "bytes": 344633,
+      "sha256": "784d3cac003996e786fdf6ea309f0195798cc2ed84b143844edfd23c2cdc4207"
     },
     {
       "path": "index.html",

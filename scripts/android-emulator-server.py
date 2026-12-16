@@ -75,11 +75,16 @@ class State:
         self.marker = marker
         self.payload = payload
 
-    def record(self, path, status, size):
+    def record(self, path, status, size, range_header=None, content_range=None):
         if not self.log:
             return
+        entry = {"path": path, "status": status, "bytes": size}
+        if range_header:
+            entry["range"] = range_header
+        if content_range:
+            entry["content_range"] = content_range
         with self.lock:
-            self.log.write(json.dumps({"path": path, "status": status, "bytes": size}, ensure_ascii=False) + "\n")
+            self.log.write(json.dumps(entry, ensure_ascii=False) + "\n")
             self.log.flush()
 
 
@@ -93,10 +98,71 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("Accept-Ranges", "bytes")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(body)
         self.state.record(self.path, status, len(body))
+
+    def parse_range(self, header, total):
+        if not header or not header.startswith("bytes="):
+            return None
+        spec = header[len("bytes="):].strip()
+        if "," in spec:
+            return None
+        start_text, sep, end_text = spec.partition("-")
+        if not sep:
+            return None
+        try:
+            if start_text == "":
+                suffix = int(end_text)
+                if suffix <= 0:
+                    return None
+                start = max(0, total - suffix)
+                end = total - 1
+            else:
+                start = int(start_text)
+                end = int(end_text) if end_text else total - 1
+        except ValueError:
+            return None
+        if start < 0 or end < start or start >= total:
+            return None
+        end = min(end, total - 1)
+        return start, end
+
+    def send_with_range(self, data: bytes, content_type="application/octet-stream"):
+        total = len(data)
+        range_header = self.headers.get("Range")
+        parsed = self.parse_range(range_header, total)
+        if range_header and parsed is None:
+            self.send_response(416)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.send_header("Content-Range", f"bytes */{total}")
+            self.end_headers()
+            self.state.record(self.path, 416, 0, range_header, f"bytes */{total}")
+            return
+        if parsed is None:
+            self.send_response(200)
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(total))
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(data)
+            self.state.record(self.path, 200, total)
+            return
+        start, end = parsed
+        length = end - start + 1
+        content_range = f"bytes {start}-{end}/{total}"
+        self.send_response(206)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(length))
+        self.send_header("Content-Range", content_range)
+        self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data[start:end + 1])
+        self.state.record(self.path, 206, length, range_header, content_range)
 
     def do_GET(self):
         path = unquote(urlparse(self.path).path)
@@ -112,16 +178,19 @@ class Handler(BaseHTTPRequestHandler):
             if args.interrupt_once and not self.state.interrupted:
                 with self.state.lock:
                     self.state.interrupted = True
+                # First request is deliberately truncated to test resumption.
                 self.send_response(200)
                 self.send_header("Content-Type", "application/octet-stream")
                 self.send_header("Content-Length", str(len(self.state.payload)))
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Cache-Control", "no-store")
                 self.end_headers()
                 self.wfile.write(self.state.payload[:65536])
                 self.wfile.flush()
                 self.close_connection = True
-                self.state.record(self.path, 200, 65536)
+                self.state.record(self.path, 200, 65536, None, None)
                 return
-            self.send_body(self.state.payload, "application/octet-stream")
+            self.send_with_range(self.state.payload, "application/octet-stream")
             return
         rel = path.lstrip("/")
         target = (Path(self.state.args.directory) / rel).resolve()
@@ -132,7 +201,7 @@ class Handler(BaseHTTPRequestHandler):
         if not target.is_file():
             self.send_body(b"not found", "text/plain", 404)
             return
-        self.send_body(target.read_bytes(), "application/octet-stream")
+        self.send_with_range(target.read_bytes(), "application/octet-stream")
 
 
 def main():

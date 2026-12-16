@@ -29,7 +29,7 @@ final class TokenSync {
   private static final String KEY_SECRET = "account_secret";
 
   /** معرّف ثابت للجهاز (يُستخدم لتقييد رمز واحد لكل جهاز). */
-  public static final String RPC_BIND = "thimar_bind_fcm_token";
+  public static final String RPC_BIND = "thimar_bind_fcm_token_secure";
   public static final String RPC_REVOKE = "thimar_revoke_fcm_token";
 
   private TokenSync() {}
@@ -132,32 +132,24 @@ final class TokenSync {
     }
     final Context app = context.getApplicationContext();
     new Thread(() -> {
-      int status = -1;
-      if (secret != null) {
-        try {
-          JSONObject securePayload = new JSONObject(payload.toString());
-          securePayload.put("p_device_secret", secret);
-          securePayload.put("p_request_nonce", UUID.randomUUID().toString());
-          status = post(app, "thimar_bind_fcm_token_secure", securePayload.toString());
-          if (status >= 200 && status < 300) {
-            LaunchLog.add(app, "ربط رمز الإشعارات بالحساب (secure): HTTP " + status);
-            return;
-          }
-          LaunchLog.add(app, "ربط رمز الإشعارات (secure) فشل: HTTP " + status);
-        } catch (Exception ignored) {
-          /* نكمل بالمسار البديل أدناه */
-        }
+      if (secret == null) {
+        // لا يوجد تفويض جهاز آمن: لا نستخدم legacy RPC (مُلغى/غير ممنوح) لأن
+        // الربط بدون تفويض جهاز يسمح بربط رمز بحساب غير مملوك. الأجهزة
+        // غير المفوّضة تبقى بدون ربط حتى إتمام authorizeDevice (تسجيل الدخول
+        // أو تغيير كلمة المرور)، وبذلك نتجنب أخطاء 401 permission denied.
+        LaunchLog.add(app, "لا يوجد تفويض جهاز آمن؛ تم تخطي ربط رمز الإشعارات.");
         return;
       }
-      // Fallback for devices without a stored device secret (e.g. auto-login):
-      // bind using the legacy RPC so message notifications still work.
       try {
-        status = post(app, "thimar_bind_fcm_token", payload.toString());
+        JSONObject securePayload = new JSONObject(payload.toString());
+        securePayload.put("p_device_secret", secret);
+        securePayload.put("p_request_nonce", UUID.randomUUID().toString());
+        int status = post(app, "thimar_bind_fcm_token_secure", securePayload.toString());
         if (status >= 200 && status < 300) {
-          LaunchLog.add(app, "ربط رمز الإشعارات بالحساب (legacy): HTTP " + status);
+          LaunchLog.add(app, "ربط رمز الإشعارات بالحساب (secure): HTTP " + status);
           return;
         }
-        LaunchLog.add(app, "ربط رمز الإشعارات (legacy) فشل: HTTP " + status);
+        LaunchLog.add(app, "ربط رمز الإشعارات (secure) فشل: HTTP " + status);
       } catch (Exception ignored) {
         /* ignore */
       }
