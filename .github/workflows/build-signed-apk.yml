@@ -17,7 +17,7 @@ jobs:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # فشل سريع وواضح: أسماء الأسرار الناقصة فقط، بلا أي قيمة.
       - name: Check signing secrets
