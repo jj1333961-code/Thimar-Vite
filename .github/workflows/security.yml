@@ -72,12 +72,18 @@ jobs:
           retention-days: 90
           if-no-files-found: warn
       - name: Commit dated audit report on main (history)
-        if: always() && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && success()
+        continue-on-error: true
+        if: always() && github.workflow == 'Security & Quality Gate' && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add security/reports
           if ! git diff --cached --quiet; then
             git commit -m "chore(security): audit report [skip release]"
-            git push
+            for attempt in 1 2 3; do
+              git pull --rebase origin main || true
+              if git push; then break; fi
+              echo "report push attempt $attempt failed; retrying..."
+              sleep 3
+            done
           fi
