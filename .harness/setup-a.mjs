@@ -1,0 +1,18 @@
+import { chromium } from "/workspace/homes/d946da0783ff8899ce10bfbb/tools/browser/node_modules/playwright/index.mjs";
+import fs from "node:fs";
+const creds = JSON.parse(fs.readFileSync("/tmp/qa-1113.json", "utf8"));
+const browser = await chromium.connectOverCDP("http://127.0.0.1:9333");
+const ctx = browser.contexts()[0];
+const page = ctx.pages()[0] ?? await ctx.newPage();
+page.on("console", (m) => { if (m.type() === "error") console.log("CONSOLE_ERR", m.text().slice(0, 300)); });
+await page.goto("http://127.0.0.1:4173/", { waitUntil: "domcontentloaded" });
+await page.waitForTimeout(4000);
+await page.locator('input[name="username"], input[placeholder*="اسم المستخدم"]').first().fill(creds[0].username);
+await page.locator('input[type="password"]').first().fill(creds[0].password);
+await page.getByRole("button", { name: "تسجيل الدخول" }).first().click();
+await page.waitForTimeout(9000);
+console.log("TEXT:", (await page.locator("body").innerText()).slice(0, 1200).replace(/\n+/g, " | "));
+const buttons = await page.locator("button").evaluateAll((els) => els.slice(0, 60).map((e) => (e.getAttribute("aria-label") || e.innerText || "").trim()).filter(Boolean));
+console.log("BUTTONS:", buttons.join(" / "));
+await page.screenshot({ path: "/workspace/chats/d946da0783ff8899ce10bfbb/.harness/after-login.png", fullPage: false });
+await browser.close();

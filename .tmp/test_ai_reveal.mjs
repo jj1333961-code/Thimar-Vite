@@ -1,0 +1,21 @@
+import { readdirSync, readFileSync } from 'node:fs';
+const assets = readdirSync('dist/assets');
+let anon = '';
+for (const f of assets) { const t = readFileSync(`dist/assets/${f}`, 'utf8'); const m = t.match(/eyJ[A-Za-z0-9_-]+\.eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/); if (m) { anon = m[0]; break; } }
+const url = 'https://jbsvmpiwdwowizzfzlqr.supabase.co';
+const headers = { apikey: anon, Authorization: `Bearer ${anon}`, 'Content-Type': 'application/json' };
+const post = async (path, body) => { const res = await fetch(`${url}/rest/v1/rpc/${path}`, { method: 'POST', headers, body: JSON.stringify(body) }); const text = await res.text(); if (!res.ok) throw new Error(`${path} ${res.status}: ${text.slice(0, 200)}`); return JSON.parse(text); };
+const rpc = (op, data, token) => post('thimar_arena_api', { p_token: token, p_op: op, p_data: data });
+const guest = (name) => post('thimar_arena_guest', { p_token: null, p_op: 'start', p_data: { name, avatar: 'star', device: Math.random().toString(16).slice(2) } });
+const host = await guest('لاعب خلفية');
+const q = [{ id: 'q1', category: 'quran', difficulty: 2, type: 'mcq', prompt: 'من أي سورة «قل هو الله أحد»؟', options: ['الإخلاص','الفلق','الناس','الكافرون'], answer: 'الإخلاص', explanation: 'الإخلاص', reference: 'القرآن', special: false, seconds: 30 }];
+const made = await rpc('create', { mode: 'private', name: 'لاعب خلفية', config: { capacity: 4, difficulty: 'expert', makeAnswer: true, timer: 20 }, questions: q }, host.token);
+const code = made.room.code;
+await rpc('addai', { code }, host.token);
+const st = await rpc('start', { code }, host.token);
+console.log('phase', st.room.phase, 'crafts', st.room.crafts.map(c=>c.name));
+const cr = await rpc('craft', { code, index: 0, choice: 'الفلق' }, host.token);
+console.log('after human craft phase', cr.room.phase, 'options', cr.room.question?.options);
+const ans = await rpc('answer', { code, index: 0, choice: cr.room.question.options.find(o=>o!=='الإخلاص')||'الفلق', elapsedMs: 4000 }, host.token);
+console.log('revealed immediately with AI present:', ans.room.revealed, 'results', ans.room.results.map(r=>`${r.name}:${r.choice}:${r.correct}`));
+console.log('scores', ans.players.map(p=>`${p.name}:${p.score}`));

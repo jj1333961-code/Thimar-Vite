@@ -505,7 +505,9 @@ export class DifferentialUpdateEngine {
       // ونصحّح السجل بدل إفشال التحديث بالكامل.
       const contentType = (fullContentType ?? "").toLowerCase();
       const looksLikeHtmlFallback = contentType.includes("text/html") && !/\.html?$/i.test(entry.path);
-      if (startedFromZero && chunks.length === 1 && !looksLikeHtmlFallback) {
+      // تلف بنفس الحجم المعلن = محتوى فاسد، لا مانيفست قديم: نرفض التحديث.
+      const staleSize = data.byteLength !== entry.bytes;
+      if (startedFromZero && chunks.length === 1 && !looksLikeHtmlFallback && staleSize) {
         const actualSha256 = await sha256Buffer(data);
         try { await this.assetStore.delete(partPath); } catch { /* ignore */ }
         return { ok: true, data, healed: true, actualBytes: data.byteLength, actualSha256 };

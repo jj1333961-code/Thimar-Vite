@@ -1,0 +1,100 @@
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+scope note: اختر نطاق التسميع ثم ابدأ؛ ستُخفى الآيات وتُكشف كلمةً كلمة أثناء النطق. | ٢٩ كلمة • ٧ آية • الصفحة
+4s {"total":29,"correct":0,"wrong":0,"pending":29,"current":"بِسۡمِ","note":"جارٍ تجهيز التسميع الصوتي…"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+6s {"total":29,"correct":0,"wrong":0,"pending":29,"current":"بِسۡمِ","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+9s {"total":29,"correct":0,"wrong":0,"pending":29,"current":"بِسۡمِ","note":"يعمل دون إنترنت"}
+11s {"total":29,"correct":0,"wrong":0,"pending":29,"current":"بِسۡمِ","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+13s {"total":29,"correct":0,"wrong":0,"pending":27,"current":"ٱلرَّحۡمَٰنِ","note":"يعمل دون إنترنت"}
+15s {"total":29,"correct":0,"wrong":0,"pending":26,"current":"ٱلرَّحِيمِ","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+17s {"total":29,"correct":0,"wrong":0,"pending":25,"current":"مَٰلِكِ","note":"يعمل دون إنترنت"}
+19s {"total":29,"correct":0,"wrong":0,"pending":25,"current":"مَٰلِكِ","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+21s {"total":29,"correct":0,"wrong":0,"pending":22,"current":"إِيَّاكَ","note":"يعمل دون إنترنت"}
+23s {"total":29,"correct":0,"wrong":0,"pending":22,"current":"إِيَّاكَ","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+25s {"total":29,"correct":0,"wrong":0,"pending":20,"current":"وَإِيَّاكَ","note":"يعمل دون إنترنت"}
+27s {"total":29,"correct":0,"wrong":0,"pending":18,"current":"ٱهۡدِنَا","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+29s {"total":29,"correct":0,"wrong":0,"pending":18,"current":"ٱهۡدِنَا","note":"يعمل دون إنترنت"}
+31s {"total":29,"correct":0,"wrong":0,"pending":17,"current":"ٱلصِّرَٰطَ","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+33s {"total":29,"correct":0,"wrong":0,"pending":15,"current":"صِرَٰطَ","note":"يعمل دون إنترنت"}
+35s {"total":29,"correct":0,"wrong":0,"pending":15,"current":"صِرَٰطَ","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+37s {"total":29,"correct":0,"wrong":0,"pending":13,"current":"أَنۡعَمۡتَ","note":"يعمل دون إنترنت"}
+39s {"total":29,"correct":0,"wrong":0,"pending":11,"current":"غَيۡرِ","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+41s {"total":29,"correct":0,"wrong":0,"pending":9,"current":"عَلَيۡهِمۡ","note":"يعمل دون إنترنت"}
+43s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+45s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+47s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+49s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+51s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+53s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+55s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+57s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+59s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+61s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+63s {"total":29,"correct":0,"wrong":0,"pending":6,"current":"","note":"يعمل دون إنترنت"}
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+RESULT: الجزء ١ | سورة الفاتحة | ١ / ٦٠٤ | × | سورة الفاتحة | بِسۡمِ ٱللَّهِ ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ  | ١ | ٱلۡحَمۡدُ لِلَّهِ رَبِّ ٱلۡعَٰلَمِينَ  | ٢ | ٱلرَّحۡمَٰنِ ٱلرَّحِيمِ  | ٣ | مَٰلِكِ يَوۡمِ ٱلدِّينِ  | ٤ | إِيَّاكَ نَعۡبُدُ وَإِيَّاكَ نَسۡتَعِينُ  | ٥ | ٱهۡدِنَا | ٱلصِّرَٰطَ ٱلۡمُسۡتَقِيمَ  | ٦ | صِرَٰطَ ٱلَّذِينَ أَنۡعَمۡتَ | عَلَيۡهِمۡ غَيۡرِ ٱلۡمَغۡضُوبِ عَلَيۡهِمۡ | وَلَا ٱلضَّآلِّينَ  | ٧ | ⏺️ | ⏸️ | يعمل دون إنترنت | الرئيسية | الرسائل | الحفظ | الألغاز | الإعدادات
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED
+CONSOLE_ERROR: Access to fetch at 'https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/thimar-calls' from origin 'http://localhost:5173' has been blocked by CORS policy: Request header field x-session-token is not allowed by Access-Control-Allow-Headers
+CONSOLE_ERROR: Failed to load resource: net::ERR_FAILED

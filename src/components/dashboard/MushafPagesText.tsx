@@ -114,19 +114,40 @@ export default function MushafPagesText({
   const [tasmeeActive, setTasmeeActive] = useState(false);
   const [tasmeeAyahs, setTasmeeAyahs] = useState<HafsAyah[]>([]);
   const [toast, setToast] = useState("");
+  /* الكلمة التي ينطقها القارئ الآن في صفحة المصحف. */
+  const [recitedWord, setRecitedWord] = useState<{ surah: number; ayah: number; word: number } | null>(null);
+  /* متابعة الصفحة تلقائيًا مع القارئ: نخزّن الخريطة والصفحة الحالية في مراجع
+     حتى يعمل مستمع الكلمة دون إعادة ربط مع كل تقليب. */
+  const mapRef = useRef<PageMap | null>(null);
+  const followedPageRef = useRef(page);
+  const followedRef = useRef("");
   const closeMushaf = useHistoryBack(true, onClose, "thimarMushaf");
 
   useEffect(() => {
+    mapRef.current = map;
+  }, [map]);
+
+  useEffect(() => {
+    followedPageRef.current = page;
+  }, [page]);
+
+  useEffect(() => {
     let cancelled = false;
-    Promise.all([loadPageMap(), loadTajweed()])
-      .then(([pages, tajweed]) => {
-        if (cancelled) return;
-        setMap(pages);
-        setData(tajweed);
-      })
-      .catch(() => {
-        /* تبقى رسالة التعذّر ظاهرة */
-      });
+    const load = async () => {
+      for (let attempt = 0; attempt < 6 && !cancelled; attempt += 1) {
+        try {
+          const [pages, tajweed] = await Promise.all([loadPageMap(), loadTajweed()]);
+          if (cancelled) return;
+          setMap(pages);
+          setData(tajweed);
+          return;
+        } catch {
+          if (cancelled || attempt === 5) return;
+          await new Promise((resolve) => window.setTimeout(resolve, 300 * (attempt + 1)));
+        }
+      }
+    };
+    void load();
     return () => {
       cancelled = true;
     };
@@ -142,15 +163,19 @@ export default function MushafPagesText({
       return;
     }
     let cancelled = false;
-    loadPageLines(page)
-      .then((value) => {
-        if (cancelled || !value) return;
-        setLinesData({ page, value });
-        for (let offset = -2; offset <= 2; offset += 1) prefetchPageLines(page + offset);
-      })
-      .catch(() => {
-        /* لا نعرض أسطر صفحة أخرى مكانها */
-      });
+    const load = async () => {
+      for (let attempt = 0; attempt < 6 && !cancelled; attempt += 1) {
+        const value = await loadPageLines(page).catch(() => null);
+        if (cancelled) return;
+        if (value) {
+          setLinesData({ page, value });
+          for (let offset = -2; offset <= 2; offset += 1) prefetchPageLines(page + offset);
+          return;
+        }
+        if (attempt < 5) await new Promise((resolve) => window.setTimeout(resolve, 250 * (attempt + 1)));
+      }
+    };
+    void load();
     return () => {
       cancelled = true;
     };
@@ -162,9 +187,55 @@ export default function MushafPagesText({
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  /* يصغي لتحديد الكلمة من مشغّل التلاوة، فيُبرز الكلمة المنطوقة فقط. */
+  useEffect(() => {
+    const onWord = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ surah?: number; ayah?: number; word?: number } | null>
+      ).detail;
+      if (!detail || typeof detail.surah !== "number" || typeof detail.ayah !== "number") {
+        setRecitedWord(null);
+        followedRef.current = "";
+        return;
+      }
+      setRecitedWord({
+        surah: detail.surah,
+        ayah: detail.ayah,
+        word: Number(detail.word),
+      });
+    };
+    window.addEventListener("thimar:quran-word", onWord);
+    return () => window.removeEventListener("thimar:quran-word", onWord);
+  }, []);
+
+  /* متابعة القارئ: عند انتقاله إلى آية في صفحة أخرى نقلّب الصفحة تلقائيًا معه. */
+  useEffect(() => {
+    const onFollow = (event: Event) => {
+      const detail = (event as CustomEvent<{ surah?: number; ayah?: number } | null>).detail;
+      if (!detail || typeof detail.surah !== "number" || typeof detail.ayah !== "number") {
+        followedRef.current = "";
+        return;
+      }
+      const surahNo = detail.surah;
+      const ayahNo = detail.ayah;
+      const followKey = `${surahNo}:${ayahNo}`;
+      if (followKey === followedRef.current) return;
+      followedRef.current = followKey;
+      const pages = mapRef.current;
+      if (!pages) return;
+      const target = pages.findIndex((rows) =>
+        rows.some((row) => row[0] === surahNo && row[1] === ayahNo),
+      );
+      if (target >= 0 && target + 1 !== followedPageRef.current) setPage(target + 1);
+    };
+    window.addEventListener("thimar:quran-follow", onFollow);
+    return () => window.removeEventListener("thimar:quran-follow", onFollow);
+  }, []);
+
   /* تقليب الصفحة لا يلغي التحديد: النطاق المتتابع قد يمتد عبر صفحات وسور. */
   useEffect(() => {
     setMenu(null);
+    setRecitedWord(null);
   }, [page]);
 
   /* بعد انتهاء التسميع: إعادة إظهار الآيات (إلغاء الإخفاء). */
@@ -360,6 +431,15 @@ export default function MushafPagesText({
     /* لا أسطر بعد (البيانات في الطريق): لا نضبط حجمًا على صفحة فارغة ونترك
        البحث يصل إلى الحد الأعلى. نعيد الضبط عند وصول الأسطر. */
     if (lines.length === 0 && !isSpecialPageRef.current) return;
+    /* أسطر الضيقة أوالًا حتى يكون حجم الخط أكبر ما يمكن، ثم يُوزّع الفراغ
+       المتبقي على ارتفاع الأسطر والأسطر تمتلئ الشاشة بدل فراغ كبير بينها. */
+    const setLineHeight = (value: number | null) => {
+      for (const line of lines) {
+        if (value === null) line.style.removeProperty("line-height");
+        else line.style.lineHeight = String(value);
+      }
+    };
+    setLineHeight(1.26);
     const clearLineMetrics = () => {
       for (const line of lines) {
         line.style.removeProperty("--qp-line-fs");
@@ -379,7 +459,7 @@ export default function MushafPagesText({
         const extra = metrics.box.width - metrics.width - 2;
         if (gaps <= 0 || extra <= 0.5) continue;
         const fontSize = parseFloat(window.getComputedStyle(line).fontSize) || 22;
-        line.style.setProperty("--qp-line-ws", `${Math.min(extra / gaps, fontSize * 0.85).toFixed(2)}px`);
+        line.style.setProperty("--qp-line-ws", `${Math.min(extra / gaps, fontSize * 1.3).toFixed(2)}px`);
       }
     };
 
@@ -387,7 +467,7 @@ export default function MushafPagesText({
        الارتفاع المتاح — ثم تُضبط المسافات لتملأ عرض الصفحة. */
     clearLineMetrics();
     let low = 9;
-    let high = 80;
+    let high = 110;
     let best = 9;
     for (let step = 0; step < 13; step += 1) {
       const mid = (low + high) / 2;
@@ -411,6 +491,19 @@ export default function MushafPagesText({
       }
     }
     setFontPx(best);
+    /* يملأ الفراغ العمودي الباقي بالخط والأسطر: ارتفاع كل سطر يزيد حتى
+       آخر الشاشة بدل أن يترك فراغًا كبيرًا بين الأسطر. */
+    if (!isSpecialPageRef.current && lines.length > 1) {
+      const rowGap = parseFloat(window.getComputedStyle(bodyEl).rowGap) || 0;
+      const gaps = rowGap * (lines.length - 1);
+      let total = 0;
+      for (const line of lines) total += line.offsetHeight || 0;
+      const free = available - gaps;
+      if (total > 0 && free > total) {
+        const extra = (free - total) / Math.max(1, best) / lines.length;
+        setLineHeight(Math.min(2.2, 1.26 + extra));
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -633,8 +726,8 @@ export default function MushafPagesText({
                 والصفحة تظهر مباشرة بدل إظهار رسالة انتظار للمستخدم. */}
             {data && rows.length === 0 ? <p className="qp-page-status">تعذّر عرض هذه الصفحة.</p> : null}
 
-            {pageLines && data
-              ? pageLines.lines.map((lineWords, lineIdx) => {
+            {pageLines && data ? (
+              pageLines.lines.map((lineWords, lineIdx) => {
                   const renderedSurahStarts = (pageLines.surahStarts || []).filter(([idx]) => idx === lineIdx);
                   // group words into ayah runs
                   const runs: { surah: number; ayah: number; wordIndexes: number[] }[] = [];
@@ -678,6 +771,13 @@ export default function MushafPagesText({
                               run.ayah ===
                               highlightGlobal;
                           const showMark = isLastOnPage && !continuesNextPage;
+                          /* الكلمة المنطوقة الآن، وتُلغى تلقائيًا عند الانتقال للأخرى. */
+                          const reciting =
+                            recitedWord &&
+                            recitedWord.surah === run.surah &&
+                            recitedWord.ayah === run.ayah
+                              ? recitedWord.word
+                              : -1;
                           return (
                             <a
                               key={`${key}-${runIdx}`}
@@ -721,7 +821,16 @@ export default function MushafPagesText({
                                   const ti = inTasmee
                                     ? tasmeeWordIndex.get(`${run.surah}:${run.ayah}:${widx}`)
                                     : undefined;
-                                  if (ti == null) return <Fragment key={widx}>{w} </Fragment>;
+                                  if (ti == null) {
+                                    if (!inTasmee && widx === reciting) {
+                                      return (
+                                        <Fragment key={widx}>
+                                          <span className="mushaf-recited-word">{w}</span>{" "}
+                                        </Fragment>
+                                      );
+                                    }
+                                    return <Fragment key={widx}>{w} </Fragment>;
+                                  }
                                   const status = tasmeeStatuses[ti] ?? "pending";
                                   const current = ti === tasmeeCursor && status === "pending";
                                   return (
@@ -747,7 +856,9 @@ export default function MushafPagesText({
                     </Fragment>
                   );
                 })
-              : null}
+              ) : (
+                data ? <p className="qp-page-status">تعذّر تحميل أسطر هذه الصفحة.</p> : null
+              )}
           </div>
         </div>
       </div>
@@ -773,7 +884,13 @@ export default function MushafPagesText({
       ) : null}
 
       {audioAyahs ? (
-        <AyahAudioSheet ayahs={audioAyahs} page={page} onCompactChange={setAudioCompact} onClose={() => { setAudioAyahs(null); setAudioCompact(false); }} />
+        <AyahAudioSheet
+          ayahs={audioAyahs}
+          page={page}
+          onCompactChange={setAudioCompact}
+          onStart={() => setSelection([])}
+          onClose={() => { setAudioAyahs(null); setAudioCompact(false); }}
+        />
       ) : null}
 
       {tasmeeOpen ? (

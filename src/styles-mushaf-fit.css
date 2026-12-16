@@ -1,0 +1,14 @@
+/* ============ المصحف: خط أكبر وأسطر ممتلئة بلا فراغ كبير ============ */
+/* يُحمَّل بعد كل الأنماط، فيضبط حشو الصفحة وقاعدة ارتفاع السطر قبل حساب المقاس. */
+.qp-page {
+  padding-inline: clamp(2px, 0.6vw, 8px);
+  padding-top: max(2px, env(safe-area-inset-top));
+  padding-bottom: max(2px, env(safe-area-inset-bottom));
+}
+.qp-page .qp-line {
+  line-height: 1.26;
+}
+/* الصفحتان الأولى والثانية نصّهما موسّط: يبقى ارتفاعهما أوسع قليلًا للقراءة. */
+.qp-page--special .qp-line {
+  line-height: 1.5;
+}

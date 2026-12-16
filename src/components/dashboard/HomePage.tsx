@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { type Account } from "../../lib/auth";
+import { type Account, isGuestAccount } from "../../lib/auth";
 import {
   loadHomework,
   loadSubmissions,
@@ -7,8 +7,6 @@ import {
   childrenOfGuardian,
   latestSubmissionOf,
   unreadCount,
-  loadGameProgress,
-  emptyGameProgress,
   loginDaysOf,
   teacherLinkRequestsFor,
   respondTeacherLinkRequest,
@@ -121,7 +119,6 @@ export default function HomePage({
       : 0;
 
   const children = account.type === "guardian" ? childrenOfGuardian(account) : [];
-  const gameProgress = account.type === "student" ? loadGameProgress(account.id) : emptyGameProgress();
   const loginDays = loginDaysOf(account.id);
   const linkRequests = account.type === "teacher" ? teacherLinkRequestsFor(account.id) : [];
 
@@ -132,12 +129,9 @@ export default function HomePage({
       <section className="welcome-strip">
         <div>
           <span className="welcome-date">{hijri}</span>
-          <h1>مرحبًا، {account.fullName}</h1>
+          <h1>مرحبًا، {isGuestAccount(account) ? "" : account.fullName}</h1>
         </div>
         <div className="hero-chips">
-          <button type="button" className="chip" onClick={() => onNavigate("games")} title="كل نقاطك في الألغاز والتحدي والاختبارات">
-            <Icon name="star" size={14} /> {gameProgress.points} نقطة
-          </button>
           <span className="chip" title="أيام الدخول المتتالية">
             <Icon name="trend" size={14} /> {loginDays} يوم
           </span>

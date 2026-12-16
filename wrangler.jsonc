@@ -1,0 +1,14 @@
+// إعداد نشر Cloudflare Pages لمشروع ثمار.
+//
+// نشر الواجهة الثابتة من ./dist. ملف ONNX WASM (29.5 م.ب) يُحمَّل من jsDelivr
+// (مصدر مجاني) ويُخزَّن محليًا في Cache Storage. لا يُشحن داخل dist (حد 25 MiB).
+//
+// أوامر:
+//   npx wrangler pages deploy dist --project-name thimar
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "thimar",
+  "pages_build_output_dir": "./dist",
+  "compatibility_date": "2026-11-23",
+  "compatibility_flags": ["nodejs_compat"]
+}

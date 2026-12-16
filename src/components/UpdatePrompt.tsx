@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getInstalledVersionCode } from "../lib/nativePush";
+import { playNotificationSound } from "../lib/sound";
 
 function NotesList({ label, items }: { label: string; items?: string[] }) {
   if (!Array.isArray(items) || items.length === 0) return null;
@@ -271,7 +272,48 @@ export default function UpdatePrompt() {
     error?: string;
     verified?: boolean;
   } | null>(null);
+  /* سحب الصفحة العائمة للأسفل يُلغيها، كضغطة ×. */
+  const [dragOffset, setDragOffset] = useState(0);
+  const dragRef = useRef<{ startY: number; active: boolean }>({ startY: 0, active: false });
+  const retryRef = useRef(0);
+  const completedRef = useRef(false);
 
+  /* صوت في الإشعارات تلقائيًا عند اكتمال تنزيل التحديث. */
+  useEffect(() => {
+    if (download?.state === "complete") {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      playNotificationSound("success");
+      setStatus("اكتمل تنزيل التحديث — تم التحقق من الحزمة وتوقيعها. اضغط «تثبيت التحديث».");
+    } else if (!download || download.state === "idle") {
+      completedRef.current = false;
+    }
+  }, [download?.state]);
+
+  /*
+   * فشل التنزيل على الهاتف: نعيد البدء تلقائيًا (حتى مرتين) بدل مطالبة
+   * المستخدم ب«حاول مرة أخرى»، ويُستكمل من حيث توقف إن أمكن.
+   */
+  useEffect(() => {
+    if (download?.state !== "failed") return;
+    if (retryRef.current >= 2) return;
+    retryRef.current += 1;
+    const timer = window.setTimeout(() => {
+      try {
+        const bridge = (window as any).ThimarUpdater;
+        if (bridge && typeof bridge.resumeDownload === "function") {
+          setStatus("انقطع التنزيل — أُعيد بدءه تلقائيًا…");
+          bridge.resumeDownload();
+        } else if (bridge && typeof bridge.startApkDownload === "function") {
+          setStatus("انقطع التنزيل — أُعيد بدءه تلقائيًا…");
+          bridge.startApkDownload(androidMetadataUrl());
+        }
+      } catch {
+        /* يبقى زر «إعادة التنزيل» متاحًا */
+      }
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, [download?.state, download?.percent]);
 
   useEffect(() => {
     // Do not auto-open based on a stale localStorage version comparison.
@@ -397,6 +439,7 @@ export default function UpdatePrompt() {
 
   const handleLater = () => {
     setDetailsOpen(false);
+    setDragOffset(0);
     setOpen(false);
   };
 
@@ -571,7 +614,33 @@ export default function UpdatePrompt() {
             return;
           }
           setStatus("جارٍ تنزيل تطبيق ثمار. لا يحتاج المتصفح إلى تحديث.");
-          window.location.href = meta.downloadUrl;
+          /*
+           * التنزيل على الهاتف: نمرّ عبر مجسر أندرويد إن وُجد، وإلا فبرابط
+           * تنزيل مباشر. الانتقال بـwindow.location كان يقطع الصفحة ويفشل
+           * على بعض متصفحات الهاتف فيطلب «حاول مرة أخرى».
+           */
+          const openNative =
+            (window as any).ThimarUpdater?.openDownloadUrl ??
+            (window as any).ThimarNative?.openUrl;
+          if (typeof openNative === "function") {
+            try {
+              openNative(meta.downloadUrl);
+              setStatus("بدأ تنزيل ملف التحديث في مدير التنزيل.");
+              setBusy(false);
+              return;
+            } catch {
+              /* نكمل بالرابط المباشر */
+            }
+          }
+          const link = document.createElement("a");
+          link.href = meta.downloadUrl;
+          link.rel = "noopener";
+          link.target = "_blank";
+          if (meta.fileName) link.download = meta.fileName;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setStatus("بدأ تنزيل ملف التحديث. إن لم يظهر التنزيل فأعد الضغط على «تحديث الآن».");
         }
       } else {
         setStatus("التحديث غير متاح على هذه المنصة.");
@@ -596,7 +665,42 @@ export default function UpdatePrompt() {
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true">
-      <div className="modal">
+      <div
+        className="modal update-floating-sheet"
+        style={
+          dragOffset > 0
+            ? { transform: `translateY(${dragOffset}px)`, transition: "none" }
+            : { transition: "transform 160ms ease" }
+        }
+        onPointerDown={(event) => {
+          if ((event.target as HTMLElement).closest("button, input, select, a")) return;
+          dragRef.current = { startY: event.clientY, active: true };
+        }}
+        onPointerMove={(event) => {
+          if (!dragRef.current.active) return;
+          setDragOffset(Math.max(0, event.clientY - dragRef.current.startY));
+        }}
+        onPointerUp={() => {
+          dragRef.current.active = false;
+          if (dragOffset > 70) handleLater();
+          else setDragOffset(0);
+        }}
+        onPointerCancel={() => {
+          dragRef.current.active = false;
+          setDragOffset(0);
+        }}
+      >
+        <button
+          type="button"
+          className="release-details-close"
+          aria-label="إغلاق صفحة التحديث"
+          title="إغلاق"
+          style={{ position: "absolute", top: 8, insetInlineEnd: 10 }}
+          onClick={handleLater}
+        >
+          ×
+        </button>
+        <div aria-hidden="true" style={{ width: 42, height: 4, borderRadius: 2, background: "var(--border)", margin: "0 auto 10px" }} />
         <h3>هناك تحديث جديد — Thimar</h3>
         <p className="muted">يتوفر إصدار جديد من تطبيق ثمار. يمكنك تنزيله الآن أو تأجيله.</p>
         <p className="muted" style={{ fontSize: 13 }}>

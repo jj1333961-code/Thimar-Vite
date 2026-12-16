@@ -1,0 +1,83 @@
+name: Security & Quality Gate
+
+on:
+  push:
+    branches: [main, "security/**", "automation/**"]
+    paths-ignore:
+      - "security/reports/**"
+      - "shots/**"
+      - "**/*.md"
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_call:
+
+permissions:
+  contents: write
+  security-events: write
+
+concurrency:
+  group: thimar-security-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    name: Security, quality and build checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Run security gate (secrets, hardening, regression tests, typecheck, build)
+        env:
+          RUN_NPM_AUDIT: "1"
+        run: node scripts/security/run-all.mjs
+      - name: Run core application tests
+        run: |
+          npm run test:android-security
+          npm run test:offline-cache
+          npm run test:offline-integrity
+          npm run test:release-targeting
+          npm run test:worker
+          npm run test:remember-device
+          npm run test:admin-diagnostics
+          npm run test:duel-prefs
+          npm run test:duel-log
+      - name: Dependency audit report (high and critical gate)
+        if: always()
+        run: |
+          npm audit --json > security/reports/npm-audit.json || true
+          node -e '
+            const fs = require("node:fs");
+            const r = JSON.parse(fs.readFileSync("security/reports/npm-audit.json", "utf8"));
+            const v = r.metadata?.vulnerabilities ?? {};
+            const high = (v.high ?? 0) + (v.critical ?? 0);
+            console.log(`npm audit: critical=${v.critical ?? 0} high=${v.high ?? 0} moderate=${v.moderate ?? 0} low=${v.low ?? 0}`);
+            if (high > 0) { console.error("Unresolved high/critical dependency vulnerabilities"); process.exit(1); }
+          '
+      - name: Upload security report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-report-${{ github.sha }}
+          path: security/reports/
+          retention-days: 90
+          if-no-files-found: warn
+      - name: Commit dated audit report on main (history)
+        if: always() && (github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main' && success()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add security/reports
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(security): audit report [skip release]"
+            git push
+          fi

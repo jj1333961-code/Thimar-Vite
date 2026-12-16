@@ -15,6 +15,7 @@ import {
   type Submission,
 } from "../../lib/appStore";
 import { fetchSurah, type Ayah } from "../../lib/quran";
+import { chatStudentsAsAccounts } from "../../lib/chatPeers";
 import { useRecorder } from "../../lib/recorder";
 import { useMediaSrc } from "../../lib/mediaRef";
 import { celebrate } from "../../lib/celebrate";
@@ -66,6 +67,12 @@ function categoryOf(item: Homework | undefined): Category {
 
 function dateLabel(value: number) {
   return new Date(value).toLocaleDateString("ar-SA");
+}
+
+function mergeStudents(current: Account[], remote: Account[]): Account[] {
+  const map = new Map(current.map((student) => [student.id, student] as const));
+  remote.forEach((student) => map.set(student.id, student));
+  return [...map.values()];
 }
 
 function clampAyah(value: number) {
@@ -154,6 +161,13 @@ export default function HomeworkPage({ account }: { account: Account }) {
     if (account.type === "teacher") {
       setHomework(all.filter((item) => item.teacherId === account.id));
       setStudents(studentsOfTeacher(account.id));
+      /* طلاب الحساب المسجّلون في قاعدة البيانات يظهرون هنا أيضًا. */
+      void chatStudentsAsAccounts(account)
+        .then((remote) => {
+          if (!remote.length) return;
+          setStudents((previous) => mergeStudents(previous, remote));
+        })
+        .catch(() => undefined);
     } else if (account.type === "guardian") {
       const kids = childrenOfGuardian(account);
       setChildren(kids);

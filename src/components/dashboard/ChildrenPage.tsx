@@ -7,7 +7,6 @@ import {
   latestSubmissionOf,
   averageScore,
   scoreTrend,
-  loadGameProgress,
   loadRecitationAttempts,
 } from "../../lib/appStore";
 import { surahs } from "../../data/surahs";
@@ -25,7 +24,6 @@ export default function ChildrenPage({ account }: { account: Account }) {
   }, [account]);
 
   const selected = children.find((child) => child.id === selectedId);
-  const gameProgress = selected ? loadGameProgress(selected.id) : null;
   const recitationAttempts = selected ? loadRecitationAttempts(selected.id) : [];
 
   return (
@@ -83,9 +81,7 @@ export default function ChildrenPage({ account }: { account: Account }) {
                   </div>
                 </SectionCard>
 
-                {gameProgress ? (
-                  <GameProgressCard progress={gameProgress} recitations={recitationAttempts} />
-                ) : null}
+                <GameProgressCard recitations={recitationAttempts} />
 
                 <SectionCard title="الواجبات والتسميع">
                   {loadHomework().filter((item) => item.studentId === selected.id).length === 0 ? (

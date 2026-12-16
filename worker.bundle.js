@@ -1,4 +1,4 @@
-// freebuff-sites-build/push.js
+// worker-push.js
 var SUPABASE_URL = "https://jbsvmpiwdwowizzfzlqr.supabase.co";
 var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Impic3ZtcGl3ZHdvd2l6emZ6bHFyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODY0NDU2NzksImV4cCI6MjEwMjAyMTY3OX0.CPq3jBruh47_ZS8i_W7FKs_dRWynrQi2znSTzHMJEQk";
 var TABLE = "thimar_push_subscriptions";
@@ -1108,6 +1108,33 @@ function aiRateLimited(userId) {
 async function route(request, env) {
   const url = new URL(request.url);
   if (url.pathname.startsWith("/api/push/")) {
+    if (url.pathname === "/api/push/health") {
+      const secret = String(env.THIMAR_PUSH_SECRET || "").trim();
+      if (!secret || !sameSecret(request.headers.get("x-push-secret") || "", secret)) {
+        return json(404, { error: "NOT_FOUND" });
+      }
+    }
+    if (url.pathname === "/api/push/send" || url.pathname === "/api/push/test") {
+      if (request.method !== "POST") return json(405, { error: "METHOD_NOT_ALLOWED" });
+      const secret = String(env.THIMAR_PUSH_SECRET || "").trim();
+      const provided = request.headers.get("x-push-secret") || "";
+      const serverAuthorized = Boolean(secret) && sameSecret(provided, secret);
+      if (!serverAuthorized) {
+        const sub = await verifySession(request, env);
+        if (!sub) return json(401, { error: "AUTH_REQUIRED" });
+        let body = null;
+        try {
+          body = JSON.parse(await request.clone().text());
+        } catch {
+          body = null;
+        }
+        const rawIds = Array.isArray(body?.accountIds) ? body.accountIds : body?.accountId ? [body.accountId] : [];
+        const ids = rawIds.filter((value) => typeof value === "string" && value);
+        if (!ids.length || ids.some((id) => id !== sub)) {
+          return json(403, { error: "RECIPIENT_NOT_ALLOWED" });
+        }
+      }
+    }
     const handled = await handlePush(request, env, url);
     if (handled) return handled;
   }

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>مراجعة متشابهات ثمار — أداة داخلية</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <strong>ثمار</strong>
+        <span>مراجعة موسوعة المتشابهات — أداة داخلية</span>
+      </div>
+      <div class="reviewer">
+        <label for="reviewer">المراجع</label>
+        <input id="reviewer" placeholder="اسم المراجع" autocomplete="off" />
+        <button id="export" class="btn ghost" title="تصدير المعتمد بشريًا">تصدير</button>
+      </div>
+    </header>
+
+    <section class="progress" id="progress"></section>
+
+    <main class="layout">
+      <aside class="list-pane">
+        <div class="filters">
+          <input id="search" type="search" placeholder="ابحث في المرجع أو المقطع…" />
+          <div class="filter-row">
+            <select id="status">
+              <option value="">كل الحالات</option>
+              <option>معتمد بشريًا</option>
+              <option>متحقق آليًا فقط</option>
+              <option>يحتاج مراجعة</option>
+              <option>مرفوض</option>
+            </select>
+            <select id="surah"><option value="">كل السور</option></select>
+          </div>
+          <div class="filter-row">
+            <select id="type"><option value="">كل الأنواع</option></select>
+            <select id="source">
+              <option value="records">السجلات</option>
+              <option value="candidates">مرشحات التغطية</option>
+              <option value="all">الاثنان</option>
+            </select>
+          </div>
+          <label class="check"><input type="checkbox" id="hetero" /> غير متجانسة فقط</label>
+          <label class="check"><input type="checkbox" id="dupes" /> بها نص متطابق</label>
+        </div>
+        <div id="list" class="list"></div>
+        <button id="more" class="btn soft more" hidden>عرض المزيد</button>
+      </aside>
+
+      <section class="detail-pane" id="detail">
+        <div class="empty">اختر سجلًا من القائمة لبدء المراجعة.</div>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" hidden></div>
+    <script src="/app.js" type="module"></script>
+  </body>
+</html>

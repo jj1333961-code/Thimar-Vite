@@ -100,19 +100,6 @@ function json(status: number, payload: unknown, headers: Record<string, string>)
 }
 
 /** يتحقق أن الطالب خادم موثوق (سر مشترك) وليس أي عميل مجهول. */
-/** دور JWT إن كان الرمز JWT صالح الشكل (للسماح بمفتاح service_role الإداري). */
-function jwtRole(token: string): string {
-  try {
-    const part = token.split(".")[1];
-    if (!part) return "";
-    const padded = part.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((part.length + 3) % 4);
-    const payload = JSON.parse(atob(padded));
-    return typeof payload?.role === "string" ? payload.role : "";
-  } catch {
-    return "";
-  }
-}
-
 function authorized(request: Request): boolean {
   const expected = (Deno.env.get("THIMAR_PUSH_SECRET") ?? "").trim();
   if (!expected) return false;
@@ -121,8 +108,7 @@ function authorized(request: Request): boolean {
   const direct = (request.headers.get("X-Push-Secret") ?? "").trim();
   const header = request.headers.get("Authorization") ?? "";
   const authToken = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
-  /* مفتاح service_role إداري (يُستخدم من الخادم/الاختبار) يمرّ من البوابة. */
-  if (jwtRole(authToken) === "service_role") return true;
+  /* لا يُقبل أي JWT من العميل: دوره في الحمولة قابل للتزوير بلا تحقق توقيع. */
   const token = direct || authToken;
   if (!token || token.length !== expected.length) return false;
   let diff = 0;

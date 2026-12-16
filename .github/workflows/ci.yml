@@ -43,6 +43,11 @@ jobs:
               }))
             }, null, 2));
           '
+      - name: Security regression tests and static checks
+        run: |
+          npm run test:security
+          node scripts/security/scan-secrets.mjs
+          node scripts/security/check-hardening.mjs
       - name: Test remembered-device opt-in
         run: npm run test:remember-device
       - name: Test Android security regressions

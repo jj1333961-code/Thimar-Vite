@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "built_at": "2026-12-14T09:37:08.647Z",
+  "index_hash": "a74faca99dbfbcebbbd8",
+  "items": 3600,
+  "kinds": {
+    "guard": 514,
+    "order": 514,
+    "word": 514,
+    "cross": 514,
+    "diff": 515,
+    "complete": 515,
+    "position": 514
+  },
+  "sha256": "11d73c26f4aefa3b1c115cf2f99df43dd8ad69602be2b75e045ecf16c35e971c",
+  "previous_sha256": "3c59b8da5f9c24f1fd9fb9cd84bcf6f522a241ec4b86ba2d83df34368c9bbb15",
+  "restore_command": "node scripts/mutashabihat/publish.mjs --restore",
+  "note": "نسخة آلية. النسخة السابقة محفوظة في mutashabihat-expert.previous.json.gz."
+}

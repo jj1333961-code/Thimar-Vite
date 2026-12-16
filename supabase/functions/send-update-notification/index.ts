@@ -69,19 +69,6 @@ function json(status: number, payload: unknown, headers: Record<string, string>)
   return new Response(JSON.stringify(payload), { status, headers: { ...headers, "Content-Type": "application/json", "Cache-Control": "no-store" } });
 }
 
-/** دور JWT إن كان الرمز JWT صالح الشكل (للسماح بمفتاح service_role الإداري). */
-function jwtRole(token: string): string {
-  try {
-    const part = token.split(".")[1];
-    if (!part) return "";
-    const padded = part.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((part.length + 3) % 4);
-    const payload = JSON.parse(atob(padded));
-    return typeof payload?.role === "string" ? payload.role : "";
-  } catch {
-    return "";
-  }
-}
-
 function authorized(request: Request): boolean {
   const expected = (Deno.env.get("THIMAR_PUSH_SECRET") ?? "").trim();
   if (!expected) return false;
@@ -90,8 +77,7 @@ function authorized(request: Request): boolean {
   const direct = (request.headers.get("X-Push-Secret") ?? "").trim();
   const header = request.headers.get("Authorization") ?? "";
   const authToken = header.toLowerCase().startsWith("bearer ") ? header.slice(7).trim() : "";
-  /* مفتاح service_role إداري (يُستخدم من الخادم/الاختبار) يمرّ من البوابة. */
-  if (jwtRole(authToken) === "service_role") return true;
+  /* لا يُقبل أي JWT من العميل: دوره في الحمولة قابل للتزوير بلا تحقق توقيع. */
   const token = direct || authToken;
   if (!token || token.length !== expected.length) return false;
   let diff = 0;
@@ -182,7 +168,21 @@ Deno.serve(async (request) => {
   const account = JSON.parse(rawAccount) as ServiceAccount;
 
   const body = await request.json().catch(() => ({}));
-  const metadataUrl = typeof body.metadataUrl === "string" ? body.metadataUrl : "https://thimar.freebuff.page/updates/android.json";
+  const requestedMetadataUrl = typeof body.metadataUrl === "string" ? body.metadataUrl : "";
+  let metadataUrl = "https://thimar.freebuff.page/updates/android.json";
+  if (requestedMetadataUrl) {
+    /* منع SSRF: لا يُجلب إلا من نطاق ثمار الرسمي. */
+    try {
+      const parsed = new URL(requestedMetadataUrl);
+      const allowed = new Set(["thimar.freebuff.page", "site-a02c574077ed41d78e9450f109cacfd2.freebuff.page"]);
+      if (parsed.protocol !== "https:" || !allowed.has(parsed.hostname)) {
+        return json(400, { error: "INVALID_METADATA_URL" }, headers);
+      }
+      metadataUrl = parsed.href;
+    } catch {
+      return json(400, { error: "INVALID_METADATA_URL" }, headers);
+    }
+  }
   const metadataResponse = await fetch(metadataUrl, { cache: "no-store" });
   if (!metadataResponse.ok) return json(502, { error: "METADATA_UNAVAILABLE" }, headers);
   const metadata = await metadataResponse.json();

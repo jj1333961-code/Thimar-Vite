@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import MushafOfflineCard from "./MushafOfflineCard";
 import FatwaOfflineCard from "./FatwaOfflineCard";
 import AppFilesCard from "./AppFilesCard";
-import { loadAccounts, setAccountStatus, loadComplaints, resolveComplaint, createAccount, deleteAccount, banAccount, unbanAccount, changePassword as changeAccountPassword, type Account, type Complaint } from "../../lib/auth";
+import { loadAccounts, setAccountStatus, loadComplaints, resolveComplaint,   deleteAccount, banAccount, unbanAccount, type Account, type Complaint } from "../../lib/auth";
+import { showFloatingToast } from "../../lib/floatingToast";
+import { requestDuelTour } from "../../lib/duelPrefs";
 import { verifyPassword } from "../../lib/password";
 import {
   loadSettings,
@@ -17,7 +19,6 @@ import {
   requestTeacherLink,
   pendingTeacherRequestOf,
   clearAccountData,
-  defaultSettings,
 } from "../../lib/appStore";
 import { fallbackCities, getCoordinates, prayerMethods } from "../../lib/islamic";
 import {
@@ -47,8 +48,7 @@ import {
   type AiAvailability,
 } from "../../lib/ai";
 import { Icon, EmptyState, SectionCard } from "./ui";
-import SecurityPanel from "./SecurityPanel";
-import AccountWorkflowPanel from "./AccountWorkflowPanel";
+import PasswordInput from "../PasswordInput";
 import type { TilawaReadinessState } from "../../lib/tilawaRecitation";
 import { detectPlatform, installedResourceVersion, fetchAndroidMetadata, IOS_UPDATE_METADATA_URL } from "../UpdatePrompt";
 import { getInstalledVersionCode } from "../../lib/nativePush";
@@ -73,11 +73,9 @@ function estimateBytes(seconds: number, bitrateKbps: number): number {
 
 export default function SettingsPage({
   account,
-  onLogout,
   onOpenAdhanLog,
 }: {
   account: Account;
-  onLogout: () => void;
   onOpenAdhanLog?: () => void;
 }) {
   const [settings, setSettings] = useState<Settings>(loadSettings());
@@ -125,21 +123,17 @@ export default function SettingsPage({
   };
 
   const settingsGroupLabel = (id: string) =>
-    ({ appearance: "اللغة والخط", sounds: "الأذان", downloads: "التحميل", updates: "التحديثات", approvals: "الاعتماد والشكاوى", users: "المستخدمين", password: "تغير الرقم السري", ai: "الذكاء الاصطناعي" } as Record<string, string>)[id] ?? "الإعدادات";
+    ({ appearance: "اللغة والخط", sounds: "الأذان", downloads: "التحميل", updates: "التحديثات", approvals: "الاعتماد والشكاوى", users: "المستخدمين", ai: "الذكاء الاصطناعي" } as Record<string, string>)[id] ?? "الإعدادات";
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [viewUser, setViewUser] = useState<Account | null>(null);
   const [viewUserPassword, setViewUserPassword] = useState("");
   const [viewUserError, setViewUserError] = useState("");
   const [viewUserVerified, setViewUserVerified] = useState(false);
-  const [newUser, setNewUser] = useState({ fullName: "", username: "", password: "", type: "student" as Account["type"], birthDate: "" });
-  const [newUserMsg, setNewUserMsg] = useState("");
   const [complaints, setComplaints] = useState<Complaint[]>([]);
   const [linked, setLinked] = useState(account.guardian?.studentUsernames?.join(", ") ?? account.guardian?.linkedStudent ?? "");
   const [linkMessage, setLinkMessage] = useState("");
   const [teacherUsernameInput, setTeacherUsernameInput] = useState("");
   const [teacherLinkMessage, setTeacherLinkMessage] = useState("");
-  const [deleteConfirm, setDeleteConfirm] = useState("");
-  const [deleteMessage, setDeleteMessage] = useState("");
   const [notifyMsg, setNotifyMsg] = useState("");
   const [serverPushMsg, setServerPushMsg] = useState("");
   const [notifyPerm, setNotifyPerm] = useState<string>(
@@ -160,10 +154,6 @@ export default function SettingsPage({
   });
   const [locating, setLocating] = useState(false);
   const [locationMsg, setLocationMsg] = useState("");
-  const [oldPassword, setOldPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [passwordMessage, setPasswordMessage] = useState("");
   const [quranDownloadReciter, setQuranDownloadReciter] = useState(quranReciters[0]?.id ?? "ar.alafasy");
   const [quranDownloadProgress, setQuranDownloadProgress] = useState(0);
   const [quranDownloading, setQuranDownloading] = useState(false);
@@ -435,25 +425,26 @@ export default function SettingsPage({
     refreshAdmin();
   };
 
-  const handleAddUser = async () => {
-    if (!newUser.fullName.trim() || !newUser.username.trim() || !newUser.password.trim()) {
-      setNewUserMsg("أكمل الاسم واسم المستخدم وكلمة المرور.");
+  /** يحذف من هذا الجهاز كل المستخدمين غير المسؤول، ويبقي حساب المسؤول.] */
+  const removeAllButAdmin = () => {
+    if (account.type !== "admin") return;
+    const targets = loadAccounts().filter((item) => item.type !== "admin");
+    if (targets.length === 0) {
+      showFloatingToast("لا يوجد مستخدمون آخرون على هذا الجهاز.", "info");
       return;
     }
-    try {
-      await createAccount({
-        type: newUser.type,
-        fullName: newUser.fullName.trim(),
-        username: newUser.username.trim(),
-        password: newUser.password,
-        birthDate: newUser.birthDate || null,
-      });
-      setNewUser({ fullName: "", username: "", password: "", type: "student", birthDate: "" });
-      setNewUserMsg("تمت إضافة المستخدم.");
-      refreshAdmin();
-    } catch (e) {
-      setNewUserMsg(e instanceof Error ? e.message : "تعذّر الإضافة.");
+    if (!confirm(`حذف ${targets.length} مستخدمًا من هذا الجهاز؟ يبقى حساب المسؤول فقط.`)) return;
+    let removed = 0;
+    for (const target of targets) {
+      if (target.id === account.id) continue;
+      try {
+        clearAccountData(target.id);
+      } catch { /* ignore */ }
+      if (deleteAccount(target.id)) removed += 1;
     }
+    setAccounts(loadAccounts());
+    refreshAdmin();
+    showFloatingToast(`تم حذف ${removed} مستخدمًا من هذا الجهاز، وبقي حساب المسؤول فقط.`, "success");
   };
 
   const openReply = (complaint: Complaint) => {
@@ -556,26 +547,6 @@ export default function SettingsPage({
     if (result.ok) setTeacherUsernameInput("");
   };
 
-  const [adminResetMessage, setAdminResetMessage] = useState("");
-
-  // حساب المسؤول: إعادة ضبط فقط، بلا حذف.
-  const resetAdminSettings = () => {
-    saveSettings({ ...defaultSettings });
-    window.dispatchEvent(new Event("thimar:settings"));
-    setAdminResetMessage("تمت إعادة ضبط الإعدادات إلى الوضع الافتراضي.");
-  };
-
-  const clearTempData = () => {
-    try {
-      const tempPrefixes = ["thimar.tafsir.", "thimar.quran.", "thimar.audio.", "thimar.cache."];
-      Object.keys(localStorage)
-        .filter((key) => tempPrefixes.some((prefix) => key.startsWith(prefix)))
-        .forEach((key) => localStorage.removeItem(key));
-      setAdminResetMessage("تم حذف البيانات المؤقتة (التفسير والتلاوات المخزّنة) دون المساس بالحساب.");
-    } catch {
-      setAdminResetMessage("تعذّر حذف البيانات المؤقتة.");
-    }
-  };
 
   /** يحذف المسؤول أي مستخدم مُضاف — بزر × بجواره في جدول المستخدمين. */
   const removeUser = (target: Account) => {
@@ -594,7 +565,10 @@ export default function SettingsPage({
     } catch { /* ignore */ }
     const removed = deleteAccount(target.id);
     setAccounts(loadAccounts());
-    setAdminResetMessage(removed ? `تم حذف ${target.fullName} (@${target.username}).` : "تعذّر حذف المستخدم.");
+    showFloatingToast(
+      removed ? `تم حذف ${target.fullName} (@${target.username}).` : "تعذّر حذف المستخدم.",
+      removed ? "success" : "error",
+    );
   };
 
   const openViewUser = (target: Account) => {
@@ -624,49 +598,6 @@ export default function SettingsPage({
     }
     setViewUserVerified(true);
     setViewUserError("");
-  };
-
-  const removeMyAccount = () => {
-    if (deleteConfirm.trim() !== "حذف") {
-      setDeleteMessage("اكتب كلمة «حذف» للتأكيد.");
-      return;
-    }
-    clearAccountData(account.id);
-    const removed = deleteAccount(account.id);
-    if (!removed) {
-      setDeleteMessage("تعذّر حذف الحساب.");
-      return;
-    }
-    onLogout();
-  };
-
-  const changePassword = () => {
-    setPasswordMessage("");
-    if (newPassword.length < 6) {
-      setPasswordMessage("كلمة المرور الجديدة يجب أن تكون ٦ أحرف على الأقل.");
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setPasswordMessage("تأكيد كلمة المرور غير مطابق.");
-      return;
-    }
-    void (async () => {
-      const result = await changeAccountPassword(account.id, oldPassword, newPassword);
-      if (!result.ok) {
-        setPasswordMessage(result.message);
-        return;
-      }
-      const upgraded = loadAccounts().find((item) => item.id === account.id);
-      if (upgraded) {
-        account.passwordHash = upgraded.passwordHash;
-        account.passwordSalt = upgraded.passwordSalt;
-        delete account.password;
-      }
-      setOldPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setPasswordMessage(result.message);
-    })();
   };
 
   const exportData = () => {
@@ -840,9 +771,7 @@ export default function SettingsPage({
           { id: "downloads", label: "التحميل" },
           ...(detectPlatform() !== "web" ? [{ id: "updates", label: resolvedLang === "en" ? "Updates" : "التحديثات" }] : []),
           ...(account.type === "admin" ? [{ id: "approvals", label: "الاعتماد والشكاوى" }] : []),
-          { id: "users", label: "الحسابات والأدوار والطلاب" },
-          { id: "security", label: "الأمان والجلسات" },
-          { id: "password", label: "تغير الرقم السري" },
+          ...(account.type === "admin" ? [{ id: "users", label: "المستخدمون" }] : []),
         ].map((g) => (
           <button
             key={g.id}
@@ -868,6 +797,21 @@ export default function SettingsPage({
       </div>
       )}
 
+      {!activeGroup && (
+        <SectionCard title="شرح صفحة التحدي" subtitle="جولة قصيرة تحدد كل خانة في صفحة التحدي وتشرحها خطوة بخطوة">
+          <button
+            type="button"
+            className="primary-button"
+            onClick={() => {
+              requestDuelTour(localStorage, account.id);
+              window.dispatchEvent(new CustomEvent("thimar:open-challenge-tour"));
+            }}
+          >
+            <Icon name="play" size={16} /> إعادة جولة الشرح
+          </button>
+        </SectionCard>
+      )}
+
       {activeGroup === "appearance" && (
       <SectionCard title="اللغة والخط">
         <div className="settings-grid">
@@ -886,6 +830,13 @@ export default function SettingsPage({
               <option value="light">فاتح</option>
               <option value="dark">داكن</option>
               <option value="sepia">سيبيا</option>
+            </select>
+          </label>
+          <label>
+            <span>صوت الاحتفال</span>
+            <select value={settings.celebrationSound ? "yes" : "no"} onChange={(event) => update("celebrationSound", event.target.value === "yes")}>
+              <option value="yes">مفعّل — عند الفوز والتقدم</option>
+              <option value="no">مكتوم</option>
             </select>
           </label>
           <label>
@@ -1129,8 +1080,8 @@ export default function SettingsPage({
               value={settings.adhanVolumeKeyMute === false ? "no" : "yes"}
               onChange={(event) => update("adhanVolumeKeyMute", event.target.value === "yes")}
             >
-              <option value="yes">مفعّل — زر رفع/خفض الصوت يكتم الأذان</option>
-              <option value="no">معطّل — يبقى الأذان مسموعًا</option>
+              <option value="yes">مفعّل</option>
+              <option value="no">معطّل</option>
             </select>
             <small className="muted">يعمل داخل تطبيق أندرويد عند ظهور شاشة الأذان.</small>
           </label>
@@ -1367,7 +1318,7 @@ export default function SettingsPage({
       )}
 
       {activeGroup === "ai" && (
-      <SectionCard title="رفيق ثمار والذكاء الاصطناعي (Gemini)" subtitle="توليد الاختبارات والألغاز، تصحيح التسميع، ردود الشكاوى، والرفيق الصوتي">
+      <SectionCard title="رفيق ثمار والذكاء الاصطناعي (Gemini)" subtitle="توليد الاختبارات، تصحيح التسميع، ردود الشكاوى، والرفيق الصوتي">
         <div className="settings-grid">
           <label>
             <span>ظهور رفيق ثمار على الواجهة</span>
@@ -1431,9 +1382,6 @@ export default function SettingsPage({
 
       {activeGroup === "users" && (
       <>
-      <SectionCard title="إدارة الحسابات والأدوار" subtitle="ترقية الحساب، إضافة الطلاب والأبناء، ومتابعة نشاطهم">
-        <AccountWorkflowPanel account={account} />
-      </SectionCard>
       {account.type === "guardian" ? (
         <SectionCard title="ربط الأبناء" subtitle="أرسل طلبًا لكل ابن على حدة، ولا يُتم الربط إلا بعد موافقته من إشعاراته">
           <label>
@@ -1638,9 +1586,6 @@ export default function SettingsPage({
         <>
           {activeGroup === "approvals" && (
             <>
-          <SectionCard title="طلبات ترقية الحسابات">
-            <AccountWorkflowPanel account={account} />
-          </SectionCard>
           <SectionCard title="اعتماد المعلمين">
             {accounts.filter((item) => item.type === "teacher" && item.status === "pending").length === 0 ? (
               <EmptyState title="لا توجد طلبات" body="لا يوجد معلمون بانتظار الاعتماد." />
@@ -1674,27 +1619,6 @@ export default function SettingsPage({
           </SectionCard>
           </>
         )}
-
-          {activeGroup === "users" && (
-          <>
-          <SectionCard title="إضافة مستخدم" subtitle="اسم مستخدم + كلمة مرور + نوع الحساب + بيانات">
-            <div className="form-grid" style={{ display: "grid", gap: 8 }}>
-              <input placeholder="الاسم الكامل" value={newUser.fullName} onChange={(e) => setNewUser({ ...newUser, fullName: e.target.value })} />
-              <input placeholder="اسم المستخدم" value={newUser.username} onChange={(e) => setNewUser({ ...newUser, username: e.target.value })} />
-              <input placeholder="كلمة المرور" type="password" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} />
-              <select value={newUser.type} onChange={(e) => setNewUser({ ...newUser, type: e.target.value as Account["type"] })}>
-                <option value="student">طالب</option>
-                <option value="teacher">معلم</option>
-                <option value="guardian">ولي أمر</option>
-                <option value="admin">مسؤول</option>
-              </select>
-              <input type="date" value={newUser.birthDate} onChange={(e) => setNewUser({ ...newUser, birthDate: e.target.value })} />
-              <button type="button" className="primary-button" onClick={handleAddUser}>إضافة</button>
-              {newUserMsg ? <p className="muted">{newUserMsg}</p> : null}
-            </div>
-          </SectionCard>
-          </>
-          )}
 
           {activeGroup === "approvals" && (
           <>
@@ -1792,81 +1716,15 @@ export default function SettingsPage({
               <button type="button" className="danger-button" onClick={resetData}>
                 <Icon name="trash" size={16} /> إعادة تعيين
               </button>
+              <button type="button" className="danger-button" onClick={removeAllButAdmin}>
+                <Icon name="trash" size={16} /> إزالة جميع المستخدمين عدا المسؤول
+              </button>
             </div>
           </SectionCard>
             </>
           )}
         </>
       ) : null}
-
-      {activeGroup === "security" && <SecurityPanel account={account} />}
-
-      {activeGroup === "password" && (
-      <>
-      <SectionCard title="الحساب">
-        <p className="muted">الحساب الحالي: {account.fullName} (@{account.username})</p>
-        <div className="settings-grid">
-          <label>
-            <span>كلمة المرور الحالية</span>
-            <input type="password" value={oldPassword} onChange={(event) => setOldPassword(event.target.value)} autoComplete="current-password" />
-          </label>
-          <label>
-            <span>كلمة المرور الجديدة</span>
-            <input type="password" value={newPassword} onChange={(event) => setNewPassword(event.target.value)} autoComplete="new-password" />
-          </label>
-          <label>
-            <span>تأكيد كلمة المرور الجديدة</span>
-            <input type="password" value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} autoComplete="new-password" />
-          </label>
-        </div>
-        {passwordMessage ? <p className="muted">{passwordMessage}</p> : null}
-        <div className="form-actions">
-          <button type="button" className="primary-button" onClick={changePassword}>
-            تغيير كلمة المرور
-          </button>
-          <button type="button" className="danger-button" onClick={onLogout}>
-            <Icon name="logout" size={16} /> تسجيل الخروج
-          </button>
-        </div>
-      </SectionCard>
-
-      {account.type === "admin" ? (
-        <SectionCard title="إعادة الضبط" subtitle="حساب المسؤول لا يُحذف">
-          <p className="muted">
-            لا يمكن حذف حساب المسؤول. المتاح فقط إعادة ضبط الإعدادات أو إزالة البيانات المؤقتة
-            (التفسير والتلاوات المخزّنة على الجهاز) مع بقاء الحساب وبياناتك كما هي.
-          </p>
-          <div className="form-actions" style={{ marginTop: 10 }}>
-            <button type="button" className="ghost-button" onClick={resetAdminSettings}>
-              <Icon name="settings" size={16} /> إعادة ضبط الإعدادات
-            </button>
-            <button type="button" className="ghost-button" onClick={clearTempData}>
-              <Icon name="trash" size={16} /> إزالة البيانات المؤقتة
-            </button>
-          </div>
-          {adminResetMessage ? <p className="muted">{adminResetMessage}</p> : null}
-        </SectionCard>
-      ) : (
-        <SectionCard title="حذف الحساب" subtitle="إجراء نهائي لا يمكن التراجع عنه">
-          <p className="muted">
-            حذف الحساب يمسح بياناتك وتسجيلاتك ومستنداتك وتعريفاتك المحفوظة على هذا الجهاز، ويحذف
-            تقدمك في الاختبارات والألغاز والخطط والنقاط. اكتب كلمة <strong>حذف</strong> للتأكيد.
-          </p>
-          <div className="inline-form">
-            <input
-              value={deleteConfirm}
-              onChange={(event) => setDeleteConfirm(event.target.value)}
-              placeholder="اكتب: حذف"
-            />
-            <button type="button" className="danger-button" onClick={removeMyAccount} disabled={deleteConfirm.trim() !== "حذف"}>
-              <Icon name="trash" size={16} /> حذف الحساب نهائيًا
-            </button>
-          </div>
-          {deleteMessage ? <p className="error-text">{deleteMessage}</p> : null}
-        </SectionCard>
-      )}
-      </>
-      )}
 
       {replyTarget ? (
         <div className="modal-backdrop" onClick={() => setReplyTarget(null)}>
@@ -1911,10 +1769,9 @@ export default function SettingsPage({
                 <p className="muted">أدخل كلمة مرور المسؤول لتأكيد الهوية.</p>
                 <label>
                   <span>كلمة المرور</span>
-                  <input
-                    type="password"
+                  <PasswordInput
                     value={viewUserPassword}
-                    onChange={(e) => setViewUserPassword(e.target.value)}
+                    onChange={setViewUserPassword}
                     onKeyDown={(e) => { if (e.key === "Enter") void verifyViewUser(); }}
                     autoFocus
                   />

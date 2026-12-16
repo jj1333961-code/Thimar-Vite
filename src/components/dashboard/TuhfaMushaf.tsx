@@ -116,7 +116,7 @@ export default function TuhfaMushaf({
   const [reciterId, setReciterId] = useState(tuhfaVerseReciters[0]?.id ?? "");
   const [verseRepeat, setVerseRepeat] = useState(2);
   const [paraRepeat, setParaRepeat] = useState(1);
-  const [speed, setSpeed] = useState(1);
+  const speed = 1;
   const [playing, setPlaying] = useState(false);
   const [status, setStatus] = useState("");
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -628,12 +628,6 @@ export default function TuhfaMushaf({
               <span>تكرار الفقرة</span>
               <select value={paraRepeat} onChange={(event) => setParaRepeat(Number(event.target.value))} style={{ flex: 1, padding: "6px 8px", borderRadius: 8 }}>
                 {[1, 2, 3, 5].map((value) => <option key={value} value={value}>{value}×</option>)}
-              </select>
-            </label>
-            <label style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 8 }}>
-              <span>سرعة القارئ</span>
-              <select value={speed} onChange={(event) => setSpeed(Number(event.target.value))} style={{ flex: 1, padding: "6px 8px", borderRadius: 8 }}>
-                {[0.5, 0.75, 1, 1.25, 1.5].map((value) => <option key={value} value={value}>{value}×</option>)}
               </select>
             </label>
 

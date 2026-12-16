@@ -6,6 +6,7 @@ on:
     paths:
       - 'packaging/android/app/build.gradle'
       - '.github/workflows/android-update-notification.yml'
+      - '.github/workflows/security.yml'
   workflow_dispatch:
     inputs:
       publish:
@@ -31,7 +32,11 @@ permissions:
   contents: write
 
 jobs:
+  security:
+    uses: ./.github/workflows/security.yml
+
   build:
+    needs: security
     if: ${{ !contains(github.event.head_commit.message, '[skip release]') }}
     runs-on: ubuntu-latest
     outputs:
@@ -132,7 +137,7 @@ jobs:
           path: /tmp/thimar-*.apk
 
   publish:
-    needs: build
+    needs: [security, build]
     environment: production
     if: ${{ (github.event_name == 'push' && !contains(github.event.head_commit.message, '[skip release]')) || (github.event_name == 'workflow_dispatch' && github.event.inputs.publish == 'true' && github.event.inputs.approved == 'true') }}
     runs-on: ubuntu-latest

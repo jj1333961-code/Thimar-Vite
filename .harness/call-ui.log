@@ -1,0 +1,28 @@
+CONSOLE error Refused to load the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' because it violates the following Content Security Policy directive: "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: htt
+CONSOLE error Refused to load the script 'https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092' because it violates the following Content Security Policy directive: "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: htt
+RESP 200 thimar-session {"token":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJhY2MtMTc5NTk4ODQzNTI0NyIsImp0aSI6IjdlMGQzNjFmLTkzNWQtNDc4OS04ZDJiLTY2MDlhZDA3OGIzYyIsImlhdCI6MTc5NjAwOTM3OCwiZXhwIjoxNzk2MDIwMTc4LCJzY29wZSI6InNlc3Npb24iLCJ2Ijoyf
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+RESP 200 thimar-calls {"call":null}
+node:internal/modules/run_main:107
+    triggerUncaughtException(
+    ^
+
+locator.fill: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('input[placeholder*="اسم المستخدم"], input[name="username"]').last()
+
+    at /workspace/chats/d946da0783ff8899ce10bfbb/.harness/call-ui.mjs:29:89 {
+  name: 'TimeoutError'
+}
+
+Node.js v24.22.1

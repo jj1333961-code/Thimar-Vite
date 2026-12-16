@@ -97,6 +97,9 @@ export function normalizeQuranAsrText(text: string): string {
     .normalize("NFC")
     .replace(QURAN_MARKS, "")
     .replace(/[أإآٱ]/g, "ا")
+    /* الرسم العثماني يحذف الألف الداخلية: «العالمين» ← «العلمين»، «مالك» ← «ملك».
+       فنحذف الألف غير الابتدائية من الطرفين حتى لا يُحسب رسم إملائي خطأً. */
+    .replace(/\Bا/g, "")
     .replace(/ى/g, "ي")
     .replace(/ة/g, "ه")
     .replace(/ؤ/g, "و")
@@ -508,7 +511,8 @@ export function assessRecitation(
     counts,
     confirmedErrors,
     uncertain,
-    accuracy: Math.max(0, Math.min(1, 1 - (counts.substitution + counts.omission) / required)),
+    /* الزيادة خطأ حفظ أيضًا: تُحتسب في النسبة حتى لا يظهر 100٪ مع كلمة زائدة. */
+    accuracy: Math.max(0, Math.min(1, 1 - (counts.substitution + counts.omission + counts.insertion) / required)),
     coverage: located / required,
     surah: first?.surah ?? null,
     ayahFrom: first?.ayah ?? null,

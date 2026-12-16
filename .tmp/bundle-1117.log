@@ -1,0 +1,22 @@
+{"quranAsrAssets": "verified", "root": "/workspace/chats/d946da0783ff8899ce10bfbb/packaging/android/app/src/main/assets/offline/v1", "mandatory": 4, "manifestAssets": 8}
+quran/hafs: فُكّ الضغط إلى text.json (1401218 بايت)
+{
+  "schema": 1,
+  "commit": "2c32af0304f6e85b0ef7fe6480057a12d5f710af",
+  "builtAt": "2026-12-09T21:36:22Z",
+  "source": "local",
+  "webDir": "dist",
+  "indexAssets": [
+    "/assets/index-1P4YSd8Q.js",
+    "/assets/index-uPzNGiRU.css"
+  ],
+  "quranLineChunks": 61
+}
+== محتويات الحزمة ==
+17M	/workspace/chats/d946da0783ff8899ce10bfbb/packaging/android/app/src/main/assets/www
+91M	/workspace/chats/d946da0783ff8899ce10bfbb/packaging/android/app/src/main/assets/offline
+adhan-hero.svg 2837
+build.json 267
+index.html 11068
+manifest.webmanifest 919
+sw.js 14297

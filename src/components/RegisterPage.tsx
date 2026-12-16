@@ -14,6 +14,7 @@ import {
   type Track,
 } from "../lib/auth";
 import CountrySelect from "./CountrySelect";
+import { showFloatingToast } from "../lib/floatingToast";
 import { notifyAdminsOfTeacherApplication, requestTeacherLink } from "../lib/appStore";
 import { phoneRule, validateNationalPhone } from "../lib/phone";
 import {
@@ -21,7 +22,6 @@ import {
   BrandMark,
   CheckIcon,
   EyeIcon,
-  EyeOffIcon,
   Field,
   LockIcon,
   MailIcon,
@@ -55,7 +55,7 @@ const accountTypes: {
   {
     id: "student",
     title: "طالب",
-    desc: "أحفظ القرآن أو تحفة الأطفال، وأتدرّب عبر الألغاز والاختبارات.",
+    desc: "أحفظ القرآن أو تحفة الأطفال، وأتدرّب عبر التحديات والاختبارات.",
     icon: "🎓",
   },
   {
@@ -285,6 +285,12 @@ export default function RegisterPage({
       return;
     }
     setCreated(result.account);
+    showFloatingToast(
+      result.account.type === "teacher"
+        ? "تم إنشاء الحساب وترقيته إلى معلم — يصل طلب الاعتماد للمسؤول."
+        : "تم إنشاء الحساب وتسجيل الدخول.",
+      "success",
+    );
     // إشعار المسؤول فوراً بطلب اعتماد المعلم؛ تُرفع بيانات الحساب كاملة إلى السحابة
     // ويستطيع المسؤول مراجعتها من قسم طلبات المعلمين.
     if (result.account.type === "teacher") {
@@ -308,6 +314,7 @@ export default function RegisterPage({
   }
 
   function enterAccount(account: Account) {
+    showFloatingToast(`تم تسجيل الدخول — أهلًا ${account.fullName}`, "success");
     onComplete(account);
   }
 
@@ -589,11 +596,12 @@ export default function RegisterPage({
                   />
                   <button
                     type="button"
-                    className="input-action"
+                    className={`input-action${showPassword ? " is-shown" : ""}`}
                     aria-label={showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور"}
+                    onMouseDown={(event) => event.preventDefault()}
                     onClick={() => setShowPassword((prev) => !prev)}
                   >
-                    {showPassword ? <EyeOffIcon /> : <EyeIcon />}
+                    <EyeIcon />
                   </button>
                 </div>
               </Field>

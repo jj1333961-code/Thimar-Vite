@@ -23,7 +23,7 @@ type ShapeId = "ring" | "chain";
 
 const SHAPES: Array<{ id: ShapeId; label: string }> = [
   { id: "ring", label: "حلقة" },
-  { id: "chain", label: "سلسلة مائلة" },
+  { id: "chain", label: "سلسلة" },
 ];
 
 /* ألوان حلقات السلسلة؛ تتكرر على طول الخط المائل. */
@@ -98,6 +98,8 @@ export default function TasbihPage() {
   const rounds = state.rounds[current.id] ?? 0;
   const target = state.targets[current.id] ?? current.target;
   const progress = Math.min(1, count / Math.max(1, target));
+  /* زاوية دوران الحلقة نفسها: تدور درجة مع كل تسبيحة فتظهر حركة 3D. */
+  const spinDeg = -progress * 360;
 
   useEffect(() => {
     try {
@@ -213,6 +215,11 @@ export default function TasbihPage() {
 
   return (
     <div className="tasbih-page">
+      <div className="tasbih-head">
+        <span className="tasbih-eyebrow"><Icon name="sparkles" size={14} /> ذكر وطمأنينة</span>
+        <h2>التسبيح</h2>
+        <p>اضغط السبحة مع كل تسبيحة — تعمل بلا إنترنت وتُحفظ تلقائيًا.</p>
+      </div>
       <div className="tasbih-top">
         <div className="tasbih-dhikr-list">
           {all.map((item) => (
@@ -256,7 +263,7 @@ export default function TasbihPage() {
           </button>
         </div>
 
-        {/* شكل السبحة: حلقة دائرية أو سلسلة مائلة فقط. */}
+        {/* شكل السبحة: حلقة ثلاثية الأبعاد أو سلسلة. */}
         <div className="tasbih-shapes" role="group" aria-label="شكل السبحة">
           <span>الشكل</span>
           {SHAPES.map((shape) => (
@@ -357,6 +364,10 @@ export default function TasbihPage() {
       <div className="tasbih-current" aria-live="polite">
         <span className="tasbih-current-label">الذكر المختار</span>
         <p>{current.text}</p>
+        <div className="tasbih-selected-meta">
+          <span>{count} / {target}</span>
+          <span>{rounds} دورة</span>
+        </div>
       </div>
 
       <div className={`tasbih-stage tasbih-shape-${state.shape}`}>
@@ -367,20 +378,23 @@ export default function TasbihPage() {
           aria-label={`عدّ ${current.text}`}
         >
           {state.shape === "ring" ? (
-            <span className="tasbih-dial">
+            <span className="tasbih-dial" style={{ ["--spin" as string]: `${spinDeg}deg` }}>
               <span className="tasbih-ring" style={{ ["--progress" as string]: `${progress * 360}deg` }} />
-              <span className="beads-ring" aria-hidden="true">
-                {Array.from({ length: BEADS }, (_, index) => (
-                  <span
-                    key={index}
-                    className={`bead${index < Math.round(progress * BEADS) ? " lit" : ""}`}
-                    style={{ ["--angle" as string]: `${(index / BEADS) * 360}deg` }}
-                  />
-                ))}
+              <span className="tasbih-orbit" aria-hidden="true">
+                <span className="beads-ring">
+                  {Array.from({ length: BEADS }, (_, index) => (
+                    <span
+                      key={index}
+                      className={`bead${index < Math.round(progress * BEADS) ? " lit" : ""}`}
+                      style={{ ["--angle" as string]: `${(index / BEADS) * 360}deg` }}
+                    />
+                  ))}
+                </span>
               </span>
               <span className="tasbih-inner">
                 <strong className="tasbih-count">{count}</strong>
                 <span className="tasbih-target">من {target}</span>
+                <span className="tasbih-percent">{Math.round(progress * 100)}٪</span>
               </span>
             </span>
           ) : (

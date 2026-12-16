@@ -1,19 +1,20 @@
 import { useEffect, useState } from "react";
 import { type Account } from "../../lib/auth";
 import {
+  childrenOfGuardian,
   studentsOfTeacher,
   loadSubmissions,
   loadHomework,
   averageScore,
   scoreTrend,
   latestSubmissionOf,
-  loadGameProgress,
   loadRecitationAttempts,
   homeworkSurahRange,
   type HomeworkMethod,
   type Submission,
 } from "../../lib/appStore";
 import { surahs } from "../../data/surahs";
+import { chatStudentsAsAccounts } from "../../lib/chatPeers";
 import { Icon, EmptyState, Stars, SectionCard } from "./ui";
 import GameProgressCard from "./GameProgressCard";
 
@@ -38,10 +39,33 @@ export default function ReportsPage({ account }: { account: Account }) {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
 
   useEffect(() => {
+    /* الطالب يرى تقريره هو، وولي الأمر تقارير أبنائه. */
+    if (account.type === "student") {
+      setStudents([account]);
+      return;
+    }
+    if (account.type === "guardian") {
+      setStudents(childrenOfGuardian(account));
+      return;
+    }
     const list = studentsOfTeacher(account.id);
     setStudents(list);
-    if (list.length && !selectedId) setSelectedId(list[0].id);
+    /* طلاب الحساب المسجّلون في قاعدة البيانات لهم تقاريرهم هنا أيضًا. */
+    void chatStudentsAsAccounts(account)
+      .then((remote) => {
+        if (!remote.length) return;
+        setStudents((previous) => {
+          const map = new Map(previous.map((student) => [student.id, student] as const));
+          remote.forEach((student) => map.set(student.id, student));
+          return [...map.values()];
+        });
+      })
+      .catch(() => undefined);
   }, [account.id]);
+
+  useEffect(() => {
+    if (!selectedId && students.length) setSelectedId(students[0].id);
+  }, [students, selectedId]);
 
   useEffect(() => {
     if (selectedId) {
@@ -54,7 +78,6 @@ export default function ReportsPage({ account }: { account: Account }) {
   }, [selectedId]);
 
   const selectedStudent = students.find((student) => student.id === selectedId);
-  const gameProgress = selectedStudent ? loadGameProgress(selectedStudent.id) : null;
   const recitationAttempts = selectedStudent ? loadRecitationAttempts(selectedStudent.id) : [];
   const studentHomework = selectedStudent
     ? loadHomework()
@@ -68,7 +91,10 @@ export default function ReportsPage({ account }: { account: Account }) {
       </div>
 
       {students.length === 0 ? (
-        <EmptyState title="لا يوجد طلاب" body="سيظهر طلابك هنا بعد ربطهم." />
+        <EmptyState
+          title={account.type === "student" ? "لا تقارير بعد" : "لا يوجد طلاب"}
+          body={account.type === "student" ? "تظهر تقاريرك هنا بعد أول مهمة أو تسميع." : "سيظهر طلابك هنا بعد ربطهم."}
+        />
       ) : (
         <div className="reports-layout">
           <aside className="student-list">
@@ -133,9 +159,7 @@ export default function ReportsPage({ account }: { account: Account }) {
                   </div>
                 </SectionCard>
 
-                {gameProgress ? (
-                  <GameProgressCard progress={gameProgress} recitations={recitationAttempts} />
-                ) : null}
+                <GameProgressCard recitations={recitationAttempts} />
 
                 <SectionCard title="تفاصيل الواجبات وتقييم السور" subtitle="كل واجب ونطاق السور وتقييم المعلم لكل سورة على حدة">
                   {studentHomework.length === 0 ? (

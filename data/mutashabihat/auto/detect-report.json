@@ -1,0 +1,32 @@
+{
+  "built_at": "2026-12-14T09:37:04.550Z",
+  "index_hash": "a74faca99dbfbcebbbd8",
+  "groups": 3927,
+  "pairs": 217,
+  "total": 4144,
+  "rejected": 0,
+  "checked_pairs": 25034,
+  "moved_pairs": 1,
+  "by_pattern": {
+    "identical": 18,
+    "shared_phrase": 3909,
+    "deletion": 73,
+    "reorder": 11,
+    "addition": 80,
+    "substitution": 53
+  },
+  "by_scope": {
+    "بين السور": 3512,
+    "داخل السورة": 632
+  },
+  "by_confidence": {
+    "exact": 18,
+    "lexical_confirmed": 4126
+  },
+  "coverage_surahs": 109,
+  "shared_words": {
+    "2": 1057,
+    "3+": 3087
+  },
+  "reasons": {}
+}

@@ -8,7 +8,6 @@ import {
 } from "../../lib/auth";
 import {
   ensureChatSeeds,
-  ensureDirectConversation,
   loadChats,
   sendChatMessage,
   deleteChatMessage,
@@ -28,11 +27,7 @@ import { uploadChatMedia, pullCloud } from "../../lib/cloud";
 import { useMediaSrc } from "../../lib/mediaRef";
 import { setActiveConversation } from "../../lib/nativePush";
 import { aiChat, buildCompanionMessages, offlineCompanionReply } from "../../lib/ai";
-import { callServer, type CallMode } from "../../lib/call";
-import { ensureSessionToken } from "../../lib/sessionStore";
-import { announceInvite } from "../../lib/callInbox";
-import CallOverlay from "./CallOverlay";
-import CallSimulator from "./CallSimulator";
+import { loadChatPeers, openPeerChat, type ChatPeer } from "../../lib/chatPeers";
 import { Icon, EmptyState } from "./ui";
 
 type AiTurn = { role: "user" | "assistant"; content: string; at: number };
@@ -62,9 +57,6 @@ export default function MessagesPage({
   const [showAddMember, setShowAddMember] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   const [addMemberName, setAddMemberName] = useState("");
-  const [callMode, setCallMode] = useState<"audio" | "video" | null>(null);
-  const [showCallSimulator, setShowCallSimulator] = useState(false);
-  const [outgoingCallId, setOutgoingCallId] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
   const [aiInput, setAiInput] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
@@ -77,18 +69,17 @@ export default function MessagesPage({
     }
   });
   const [reviewId, setReviewId] = useState<string | null>(null);
+  const [peers, setPeers] = useState<ChatPeer[]>([]);
+  const [teacherPeer, setTeacherPeer] = useState<ChatPeer | null>(null);
   const [reviewScore, setReviewScore] = useState(4);
   const [reviewFeedback, setReviewFeedback] = useState("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const aiTurnsRef = useRef<AiTurn[]>(aiTurns);
+  useEffect(() => {
+    aiTurnsRef.current = aiTurns;
+  }, [aiTurns]);
   const listRef = useRef<HTMLDivElement | null>(null);
   const recorder = useRecorder();
-  const stopAnnounceRef = useRef<(() => void) | null>(null);
-
-  useEffect(() => () => {
-    stopAnnounceRef.current?.();
-    stopAnnounceRef.current = null;
-  }, []);
-
   const refresh = () => {
     ensureChatSeeds(account);
     const all = loadChats().filter((conversation) => conversation.memberIds.includes(account.id));
@@ -116,11 +107,6 @@ export default function MessagesPage({
   /* استقبال المكالمات الواردة تم نقله إلى IncomingCallHost على مستوى التطبيق
      حتى يعمل في كل الشاشات، لا في هذه الصفحة وحدها. */
 
-  const logCall = (conversationId: string, text: string) => {
-    sendChatMessage(conversationId, { senderId: account.id, kind: "call", text });
-    refresh();
-  };
-
   const askAi = async () => {
     const question = aiInput.trim();
     if (!question || aiBusy) return;
@@ -129,96 +115,44 @@ export default function MessagesPage({
     setAiInput("");
     setAiBusy(true);
     try {
-      const answer = await aiChat(buildCompanionMessages(account, history, question), {
-        temperature: 0.5,
-        maxTokens: 700,
-      });
-      setAiTurns((prev) => [...prev, { role: "assistant", content: answer, at: Date.now() }]);
-    } catch {
       const fallback = offlineCompanionReply(question, account.type);
-      setAiTurns((prev) => [
-        ...prev,
-        { role: "assistant", content: `${fallback}\n\n(تعذّر الوصول إلى الذكاء الاصطناعي الآن، هذا رد محلي مختصر.)`, at: Date.now() },
-      ]);
+      /* رد سريع: إن تأخر الخادم نعرض ردًا محليًا مفيدًا بدل أن ينتظر المستخدم. */
+      const answer = await Promise.race([
+        aiChat(buildCompanionMessages(account, history, question), {
+          temperature: 0.55,
+          maxTokens: 320,
+        }),
+        new Promise<string>((resolve) => window.setTimeout(() => resolve(fallback), 6000)),
+      ]).catch(() => fallback);
+      /* نحفظ الرد مباشرة حتى لو غادر المستخدم صفحة الدردشة قبل وصوله. */
+      const next = [...aiTurnsRef.current, { role: "assistant" as const, content: answer, at: Date.now() }];
+      aiTurnsRef.current = next;
+      try {
+        localStorage.setItem(AI_CHAT_KEY, JSON.stringify(next.slice(-60)));
+      } catch { /* ignore */ }
+      setAiTurns(next);
     } finally {
       setAiBusy(false);
     }
-  };
-
-  const peerIdOf = (conversation: Conversation) =>
-    conversation.memberIds.find((id) => id !== account.id) ?? "";
-
-  /** بدء مكالمة حقيقية: نطلب من الخادم إنشاء سجل المكالمة (تفويض/مشغول)،
-   *  ثم نرسل دعوة إلى قناة المستخدم الآخر ونفتح واجهة المكالمة. */
-  /* أخطاء الهوية: callServer يجدّد الرمز تلقائيًا ويعيد المحاولة. لا نُطالب
-     المستخدم بإعادة الدخول إلا إذا لم تكن هناك جلسة أصلًا على هذا الجهاز. */
-  const SESSION_ERRORS = new Set(["SESSION_REQUIRED", "INVALID_SESSION", "AUTH_REQUIRED", "SESSION_EXPIRED", "SESSION_REVOKED"]);
-
-  const startCall = async (mode: CallMode) => {
-    if (!selected) return;
-    if (callMode || outgoingCallId) return;
-    const peer = peerIdOf(selected);
-    if (!peer) {
-      alert("لا يوجد مستخدم آخر في هذه المحادثة.");
-      return;
-    }
-    const result = await callServer("create", { callerId: account.id, calleeId: peer, mode, timeoutSec: 45 });
-    /* لا نُظهر «جارٍ الاتصال» إن لم يُنشأ سجل المكالمة فعلًا. */
-    if (!result?.callId) {
-      const error = result?.error ?? "CREATE_FAILED";
-      console.warn("[call-diag] create failed", { error, peer, mode });
-      if (error === "CALLEE_BUSY") alert("المستخدم مشغول في مكالمة أخرى.");
-      else if (error === "CALLER_BUSY") alert("لديك مكالمة نشطة بالفعل.");
-      else if (SESSION_ERRORS.has(String(error))) {
-        const token = await ensureSessionToken();
-        alert(token
-          ? "تعذّر تجديد جلستك الأمنية الآن (غالبًا بسبب الشبكة). تحقّق من الاتصال ثم أعد المحاولة."
-          : "تعذّر تجهيز جلسة المكالمة على هذا الجهاز. تحقّق من الاتصال بالإنترنت ثم أعد المحاولة؛ حسابك ما زال مسجّلًا.");
-      }
-      else if (error === "CALLEE_UNAVAILABLE") alert("لا يمكن الاتصال بهذا الحساب الآن.");
-      else if (error === "RATE_LIMITED") alert("محاولات كثيرة سريعة. انتظر لحظات ثم أعد المحاولة.");
-      else if (error === "TOO_MANY_REQUESTS_TO_USER") alert("تجاوزت عدد المحاولات المسموح لهذا الشخص. جرّب لاحقًا.");
-      else alert(`تعذّر بدء المكالمة: ${error}`);
-      return;
-    }
-    const callId = String(result.callId);
-    console.info("[call-diag] call created", { callId, peer, mode, expiresAt: result.expiresAt });
-    /* نكرر الدعوة حتى انتهاء الرنين لأن Realtime لا يحتفظ بالرسائل الفائتة. */
-    stopAnnounceRef.current?.();
-    stopAnnounceRef.current = announceInvite(peer, account.id, {
-      callId,
-      fromName: account.fullName,
-      mode,
-      expiresAt: result.expiresAt ? Date.parse(String(result.expiresAt)) : undefined,
-    });
-    setOutgoingCallId(callId);
-    setCallMode(mode);
-  };
-
-  /** فتح محادثة الإدارة (المسؤول) — لا تظهر للمسؤول نفسه. */
-  const openAdminChat = () => {
-    const accountsNow = loadAccounts();
-    const admin = accountsNow.find((item) => item.type === "admin");
-    if (!admin) {
-      alert("لم يتم العثور على حساب الإدارة بعد.");
-      return;
-    }
-    if (admin.id === account.id) return;
-    const existing = loadChats().find(
-      (conversation) =>
-        !conversation.isGroup &&
-        conversation.memberIds.includes(account.id) &&
-        conversation.memberIds.includes(admin.id),
-    );
-    const conversationId = existing ? existing.id : ensureDirectConversation(account, admin);
-    refresh();
-    if (conversationId) setSelectedId(conversationId);
   };
 
   useEffect(() => {
     refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [account.id]);
+
+  /* جهات التواصل: معلم الطالب أو طلاب المعلم — المحادثة نفسها على أي جهاز. */
+  useEffect(() => {
+    let alive = true;
+    void loadChatPeers(account).then((list) => {
+      if (!alive) return;
+      setPeers(list.students);
+      setTeacherPeer(list.teacher);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [account]);
 
   /* تحديث قائمة المحادثات (وشارات غير المقروء) عند مزامنة السحابة (رسائل جديدة). */
   useEffect(() => {
@@ -473,16 +407,31 @@ export default function MessagesPage({
                 <span>اسأل عن أي شيء: الحفظ، الخطط، الأذكار، التطبيق…</span>
               </div>
             </button>
-            {account.type !== "admin" ? (
-              <button type="button" className="conversation-item pinned" onClick={openAdminChat}>
-                <div className="conversation-avatar admin">إ</div>
-                <div className="conversation-meta">
-                  <strong>إدارة ثمار (المسؤول)</strong>
-                  <span>تواصل مباشر مع إدارة التطبيق</span>
-                </div>
-              </button>
-            ) : null}
           </div>
+          {(teacherPeer ? [teacherPeer] : peers).length ? (
+            <div className="chat-pinned" style={{ marginTop: 6 }}>
+              {(teacherPeer ? [teacherPeer] : peers).slice(0, 10).map((peer) => (
+                <button
+                  key={peer.chatAccountId}
+                  type="button"
+                  className="conversation-item pinned"
+                  onClick={() => {
+                    const conversationId = openPeerChat(account, peer);
+                    if (!conversationId) return;
+                    setAiOpen(false);
+                    setSelectedId(conversationId);
+                    refresh();
+                  }}
+                >
+                  <div className="conversation-avatar">{peer.fullName.charAt(0) || "؟"}</div>
+                  <div className="conversation-meta">
+                    <strong>{peer.fullName}</strong>
+                    <span>{peer.role === "teacher" ? "المعلم — تواصل مباشر" : "طالبك — تواصل مباشر"}</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          ) : null}
           <div className="conversation-list">
             {conversations.length === 0 ? (
               <EmptyState title="لا توجد محادثات" body="ابدأ محادثة جديدة." />
@@ -565,7 +514,7 @@ export default function MessagesPage({
               <header className="thread-head">
                 <div>
                   <strong>مساعد ثمار الذكي</strong>
-                  <span>لا يشارك أسرار المنصة ولا بيانات المستخدمين</span>
+                  <span>أجيبك في أقل من لحظة ⚡ وأساعدك في الحفظ والتطبيق</span>
                 </div>
                 <div className="thread-actions">
                   <button type="button" className="icon-button chat-back" onClick={() => setAiOpen(false)} aria-label="إغلاق المحادثة">
@@ -584,7 +533,8 @@ export default function MessagesPage({
               <div className="thread-messages" ref={listRef}>
                 {aiTurns.length === 0 ? (
                   <div className="ai-chat-intro">
-                    <p>السلام عليكم {account.fullName}، أنا مساعد ثمار. اسألني عن خطة حفظ، معنى آية، أو كيفية استخدام ميزة في التطبيق.</p>
+                    <p>السلام عليكم ورحمة الله وبركاته {account.fullName} … هل ستتركني دون رد السلام 😊</p>
+                    <p>أنا رفيقك في ثمار 🤖✨ اسألني عن خطة حفظ، معنى آية، واجب، مصحف، أو أي ميزة في التطبيق — أنفّذ وأجيب بسرعة، وحتى لو خرجت من الدردشة سأكون قد كتبت ردّي هنا.</p>
                   </div>
                 ) : null}
                 {aiTurns.map((turn, index) => (
@@ -663,17 +613,6 @@ export default function MessagesPage({
                   {canManageGroup ? (
                     <button type="button" className="icon-button" onClick={() => setShowAddMember(true)} aria-label="إضافة عضو">
                       <Icon name="plus" size={18} />
-                    </button>
-                  ) : null}
-                  <button type="button" className="icon-button" onClick={() => startCall("audio")} aria-label="مكالمة صوتية">
-                    <Icon name="phone" size={18} />
-                  </button>
-                  <button type="button" className="icon-button" onClick={() => startCall("video")} aria-label="مكالمة فيديو">
-                    <Icon name="video" size={18} />
-                  </button>
-                  {account.type === "admin" ? (
-                    <button type="button" className="icon-button call-simulator-launch" onClick={() => setShowCallSimulator(true)} aria-label="فتح محاكي المكالمات" title="محاكي المكالمات">
-                      <Icon name="sparkles" size={18} />
                     </button>
                   ) : null}
                 </div>
@@ -947,30 +886,6 @@ export default function MessagesPage({
             </button>
           </div>
         </div>
-      ) : null}
-
-      {callMode && selected ? (
-        <CallOverlay
-          selfId={account.id}
-          selfName={account.fullName}
-          peerId={peerIdOf(selected)}
-          peerName={conversationTitle(selected)}
-          mode={callMode}
-          conversationId={selected.id}
-          callId={outgoingCallId ?? undefined}
-          onClose={() => {
-            stopAnnounceRef.current?.();
-            stopAnnounceRef.current = null;
-            setCallMode(null);
-            setOutgoingCallId(null);
-            refresh();
-          }}
-          onLog={(text) => logCall(selected.id, text)}
-        />
-      ) : null}
-
-      {showCallSimulator && account.type === "admin" ? (
-        <CallSimulator onClose={() => setShowCallSimulator(false)} />
       ) : null}
 
       {reviewId ? (

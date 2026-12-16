@@ -126,7 +126,17 @@ Deno.serve(async (request) => {
   const account = JSON.parse(rawAccount) as ServiceAccount;
 
   const body = await request.json().catch(() => ({}));
-  const metadataUrl = typeof body.metadataUrl === "string" ? body.metadataUrl : "https://thimar.freebuff.page/updates/android.json";
+  let metadataUrl = "https://thimar.freebuff.page/updates/android.json";
+if (typeof body.metadataUrl === "string" && body.metadataUrl) {
+  try {
+    const parsed = new URL(body.metadataUrl);
+    const allowed = new Set(["thimar.freebuff.page", "site-a02c574077ed41d78e9450f109cacfd2.freebuff.page"]);
+    if (parsed.protocol !== "https:" || !allowed.has(parsed.hostname)) throw new Error("bad");
+    metadataUrl = parsed.href;
+  } catch {
+    return new Response(JSON.stringify({ error: "INVALID_METADATA_URL" }), { status: 400, headers: { ...corsHeaders(request), "Content-Type": "application/json" } });
+  }
+}
   const metadataResponse = await fetch(metadataUrl, { cache: "no-store" });
   if (!metadataResponse.ok) return json(502, { error: "METADATA_UNAVAILABLE" }, headers);
   const metadata = await metadataResponse.json();

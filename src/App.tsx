@@ -1,136 +1,56 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Celebration from "./components/Celebration";
 import Dashboard from "./components/Dashboard";
-import FeedbackPage from "./components/FeedbackPage";
-import LoginPage from "./components/LoginPage";
-import { PendingScreen } from "./components/Portal";
-import EmailRegisterPage from "./components/EmailRegisterPage";
 import InternetStatusIndicator from "./components/InternetStatusIndicator";
-import { completeSupabaseSignIn, restoreRememberedAccount, signOut, type Account } from "./lib/auth";
-import { cloud } from "./lib/cloud";
-import { loadSessionToken, startSessionKeepAlive } from "./lib/sessionStore";
+import FloatingToast from "./components/FloatingToast";
+import { clearGuestSession, loadGuestAccount, startGuestSession, type Account } from "./lib/auth";
 import { preloadMushaf } from "./lib/mushafPreload";
-import { celebrateOnce } from "./lib/celebrate";
-import { pullCloud, startCloudSync } from "./lib/cloud";
 import { requestAppPermissions } from "./lib/notify";
 import UpdatePrompt from "./components/UpdatePrompt";
+import { setGateAccount } from "./lib/authGate";
 
-type View = "login" | "register" | "app" | "pending" | "feedback";
-
+/**
+ * الوجه الموحّد للتطبيق: جلسة زائر دائمة.
+ *
+ * لا شاشة دخول، لا تسجيل، لا حساب مسؤول ولا إدارة: التطبيق يفتح دائمًا
+ * بجلسة ضيف محلية، وتُحفظ النقاط والتقدّم في الجهاز.
+ */
 export default function App() {
-  // ندخل مباشرةً بالحساب المحفوظ دون انتظار الشبكة؛ التطبيق يعمل دون إنترنت.
-  const [view, setView] = useState<View>(() => (restoreRememberedAccount() ? "app" : "login"));
-  const [account, setAccount] = useState<Account | null>(() => restoreRememberedAccount());
-  const [pendingAccount, setPendingAccount] = useState<Account | null>(null);
-  const oauthExchangeInFlight = useRef(false);
+  /* جلسة الزائر المحفوظة إن وُجدت، وإلا جلسة ضيف جديدة. */
+  const [account, setAccount] = useState<Account>(() => loadGuestAccount() ?? startGuestSession());
 
   useEffect(() => {
-    // OAuth returns to the same SPA URL. Complete the provider session outside
-    // Supabase's auth callback to avoid callback deadlocks.
-    const { data } = cloud.auth.onAuthStateChange((event, session) => {
-      if (!session?.user || (event !== "SIGNED_IN" && event !== "INITIAL_SESSION")) return;
-      if (oauthExchangeInFlight.current) return;
-      oauthExchangeInFlight.current = true;
-      void Promise.resolve()
-        .then(() => completeSupabaseSignIn())
-        .then((signedIn) => {
-          if (signedIn.type === "teacher" && signedIn.status === "pending") {
-            setPendingAccount(signedIn);
-            setView("pending");
-          } else {
-            setAccount(signedIn);
-            setView("app");
-            celebrateOnce("login." + signedIn.id, "login");
-          }
-        })
-        .catch((error) => {
-          console.error("Thimar OAuth completion failed:", error);
-          window.dispatchEvent(new CustomEvent("thimar:auth-error", {
-            detail: { message: error instanceof Error ? error.message : "تعذّر إكمال تسجيل الدخول." },
-          }));
-        })
-        .finally(() => {
-          oauthExchangeInFlight.current = false;
-        });
-    });
-    return () => data.subscription.unsubscribe();
-  }, []);
+    setGateAccount(account);
+  }, [account]);
 
   useEffect(() => {
-    // مزامنة السحابة في الخلفية دون تعطيل الدخول المحلي أو انتظار الشبكة.
-    void pullCloud().catch(() => undefined);
-    const stopSync = startCloudSync();
-    const ask = () => { void requestAppPermissions(); window.removeEventListener("pointerdown", ask); window.removeEventListener("keydown", ask); };
+    /* تحميل المصحف مسبقًا ليفتح جاهزًا بلا شاشة انتظار. */
+    preloadMushaf();
+    /* طلب الأذونات عند أول تفاعل (مطلوب على الجوال). */
+    const ask = () => {
+      void requestAppPermissions();
+      window.removeEventListener("pointerdown", ask);
+      window.removeEventListener("keydown", ask);
+    };
     window.addEventListener("pointerdown", ask, { once: true });
     window.addEventListener("keydown", ask, { once: true });
     return () => {
-      stopSync();
       window.removeEventListener("pointerdown", ask);
       window.removeEventListener("keydown", ask);
     };
   }, []);
 
-  /* تحميل رمز الجلسة من المخزن الآمن قبل أي مكالمة أو إشارة. */
-  loadSessionToken();
-
-  /* إبقاء الجلسة حيّة: تجديد دوري قبل الانتهاء وعند العودة للتطبيق،
-     فلا تظهر رسالة "انتهت صلاحية الجلسة" أثناء المكالمات. */
-  useEffect(() => startSessionKeepAlive(), []);
-
-  /* تحميل المصحف مسبقًا في وقت الخمول ليفتح جاهزًا بلا شاشة انتظار. */
-  useEffect(() => {
-    preloadMushaf();
-  }, []);
-
-  function handleLogout() {
-    signOut();
-    void cloud.auth.signOut();
-    setAccount(null);
-    setPendingAccount(null);
-    setView("login");
-  }
-
-  let content: React.ReactNode;
-
-  if (view === "app" && account) {
-    content = <Dashboard account={account} onLogout={handleLogout} />;
-  } else if (view === "pending" && pendingAccount) {
-    content = (
-      <PendingScreen
-        account={pendingAccount}
-        onBack={() => {
-          setPendingAccount(null);
-          setView("login");
-        }}
-      />
-    );
-  } else if (view === "register") {
-    content = <EmailRegisterPage onBack={() => setView("login")} />;
-  } else if (view === "feedback") {
-    content = <FeedbackPage onBack={() => setView("login")} />;
-  } else {
-    content = (
-      <LoginPage
-        onLoggedIn={(logged) => {
-          setAccount(logged);
-          setView("app");
-          // أول دخول لهذا الحساب: احتفال ترحيبي.
-          celebrateOnce(`login.${logged.id}`, "login");
-        }}
-        onPending={(teacherAccount) => {
-          setPendingAccount(teacherAccount);
-          setView("pending");
-        }}
-        onCreateAccount={() => setView("register")}
-        onFeedback={() => setView("feedback")}
-      />
-    );
+  /** إعادة جلسة زائر جديدة بدل أي شاشة دخول. */
+  function resetGuest() {
+    clearGuestSession();
+    setAccount(startGuestSession());
   }
 
   return (
     <>
       <InternetStatusIndicator />
-      {content}
+      <FloatingToast />
+      <Dashboard account={account} onLogout={resetGuest} />
       <Celebration />
       <UpdatePrompt />
     </>

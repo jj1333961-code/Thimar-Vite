@@ -135,7 +135,10 @@ export async function serverTestPush(accountId: string): Promise<boolean> {
   try {
     const response = await fetch("/api/push/send", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(currentToken() ? { Authorization: `Bearer ${currentToken()}` } : {}),
+      },
       body: JSON.stringify({
         accountId,
         title: "ثمار",
@@ -196,7 +199,10 @@ export async function notifyAccounts(
   try {
     await fetch("/api/push/send", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(currentToken() ? { Authorization: `Bearer ${currentToken()}` } : {}),
+      },
       body: JSON.stringify({
         accountIds: ids,
         title: payload.title,

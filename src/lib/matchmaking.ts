@@ -1,13 +1,23 @@
 import { getSupabase } from "./supabase";
 
 export type MatchResult =
-  | { kind: "human"; roomCode: string; opponentName: string; juzs: number[]; isHost: boolean }
+  | {
+      kind: "human";
+      roomCode: string;
+      opponentName: string;
+      juzs: number[];
+      isHost: boolean;
+      /** المهلة المشتركة بالمللي ثانية حتى بدء التحدي، من المضيف. */
+      inMs?: number;
+    }
   | { kind: "bot"; opponentName: string };
 
 type QueueEntry = {
   id: string;
   name: string;
   juzs: number[];
+  /** بصمة إعدادات المباراة: لا يتقابل إلا من تطابقت إعداداته. */
+  sig: string;
   at: number;
 };
 
@@ -40,16 +50,21 @@ export function quickMatch(options: {
   playerId: string;
   name: string;
   juzs: number[];
+  sig?: string;
   timeoutMs?: number;
+  /** الوقت المتبقي عندي حتى بدء التحدي: يُرسل للخصم ليتزامن العد التنازلي. */
+  remainingMs?: () => number;
   onWaiting?: (secondsLeft: number) => void;
   onPaired?: (result: MatchResult) => void;
 }): QuickMatchHandle {
   const timeoutMs = options.timeoutMs ?? 12000;
   const supabase = getSupabase();
+  const sig = options.sig ?? "";
   const me: QueueEntry = {
     id: options.playerId,
     name: options.name,
     juzs: options.juzs,
+    sig,
     at: Date.now(),
   };
 
@@ -57,10 +72,15 @@ export function quickMatch(options: {
   let channel: ReturnType<NonNullable<typeof supabase>["channel"]> | null = null;
   let countdown: number | null = null;
   let pairRetry: number[] = [];
+  /* اتفاقية سريعة: المضيف ينتظر تأكيد وصول رمز الغرفة قبل بدء المباراة. */
+  let pendingCode = "";
+  let ackTimer: number | null = null;
 
   const finish = (result: MatchResult) => {
     if (settled) return;
     settled = true;
+    if (ackTimer !== null) window.clearTimeout(ackTimer);
+    ackTimer = null;
     cleanup();
     options.onPaired?.(result);
   };
@@ -70,6 +90,8 @@ export function quickMatch(options: {
     countdown = null;
     pairRetry.forEach((id) => window.clearTimeout(id));
     pairRetry = [];
+    if (ackTimer !== null) window.clearTimeout(ackTimer);
+    ackTimer = null;
     if (channel) {
       try {
         channel.untrack();
@@ -97,6 +119,22 @@ export function quickMatch(options: {
   });
   channel = ch;
 
+  /*
+   * لاعبو الطابور من البث المباشر أولًا: أسرع كثيرًا من انتظار مزامنة الحضور،
+   * فيبدأ اللقاء خلال أجزاء من الثانية بدل ثوانٍ طويلة.
+   */
+  const peers = new Map<string, QueueEntry>();
+  const readEntry = (item: Partial<QueueEntry> | null | undefined): QueueEntry | null => {
+    if (!item || typeof item.id !== "string" || typeof item.name !== "string") return null;
+    return {
+      id: item.id,
+      name: item.name,
+      juzs: Array.isArray(item.juzs) ? (item.juzs as number[]) : [],
+      sig: typeof item.sig === "string" ? item.sig : "",
+      at: typeof item.at === "number" ? item.at : 0,
+    };
+  };
+
   const tryPair = () => {
     if (settled) return;
     const state = ch.presenceState() as Record<string, unknown[]>;
@@ -108,12 +146,17 @@ export function quickMatch(options: {
             id: item.id,
             name: item.name,
             juzs: Array.isArray(item.juzs) ? (item.juzs as number[]) : [],
+            sig: typeof item.sig === "string" ? item.sig : "",
             at: typeof item.at === "number" ? item.at : 0,
           });
         }
       });
     });
-    const unique = Array.from(new Map(entries.map((e) => [e.id, e])).values());
+    peers.forEach((entry) => entries.push(entry));
+    /* نفس إعدادات المباراة فقط. */
+    const unique = Array.from(new Map(entries.map((e) => [e.id, e])).values()).filter(
+      (entry) => entry.sig === sig,
+    );
     if (unique.length < 2) return;
 
     unique.sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
@@ -129,6 +172,8 @@ export function quickMatch(options: {
       return sortKey(a).localeCompare(sortKey(b));
     });
     const guest = candidates[0];
+    /* غرفة أُعلنت بالفعل: ننتظر تأكيدها، ولا نفتح غرفة ثانية. */
+    if (pendingCode) return;
     const roomCode = makeRoomCode();
     const payload = {
       hostId: host.id,
@@ -138,6 +183,7 @@ export function quickMatch(options: {
       guestName: guest.name,
       hostJuzs: host.juzs,
       guestJuzs: guest.juzs,
+      inMs: Math.max(0, Math.round(options.remainingMs?.() ?? timeoutMs)),
     };
     const announce = () => {
       try {
@@ -147,11 +193,22 @@ export function quickMatch(options: {
       }
     };
     announce();
-    pairRetry = [300, 900, 1800].map((delay) => window.setTimeout(announce, delay));
+    pairRetry = [250, 700, 1400].map((delay) => window.setTimeout(announce, delay));
 
     const inter = host.juzs.filter((j) => guest.juzs.includes(j));
     const shared = inter.length ? inter : (host.juzs.length ? host.juzs : guest.juzs);
-    finish({ kind: "human", roomCode, opponentName: guest.name, juzs: shared, isHost: true });
+    /* ننتظر تأكيد الخصم بضع مئات من المللي ثانية، ثم ندخل الغرفة على أي حال. */
+    pendingCode = roomCode;
+    ackTimer = window.setTimeout(() => {
+      finish({
+        kind: "human",
+        roomCode,
+        opponentName: guest.name,
+        juzs: shared,
+        isHost: true,
+        inMs: Math.max(0, Math.round(options.remainingMs?.() ?? timeoutMs)),
+      });
+    }, 800);
   };
 
   ch.on("presence", { event: "sync" }, tryPair);
@@ -163,20 +220,95 @@ export function quickMatch(options: {
     const guestJuzs = me.juzs;
     const inter = hostJuzs.filter((j) => guestJuzs.includes(j));
     const shared = inter.length ? inter : (hostJuzs.length ? hostJuzs : guestJuzs);
+    const roomCode = String(payload.roomCode ?? "");
+    try {
+      ch.send({ type: "broadcast", event: "pair-ack", payload: { roomCode, guestId: me.id } });
+    } catch {
+      /* ignore */
+    }
     finish({
       kind: "human",
-      roomCode: String(payload.roomCode ?? ""),
+      roomCode,
       opponentName: String(payload.hostName ?? "خصم"),
       juzs: shared,
       isHost: false,
+      inMs: Number(payload.inMs) >= 0 ? Number(payload.inMs) : undefined,
     });
   });
+
+  ch.on("broadcast", { event: "pair-ack" }, (message: { payload?: Record<string, unknown> }) => {
+    const payload = message?.payload;
+    if (!pendingCode || !payload) return;
+    if (String(payload.roomCode ?? "") !== pendingCode) return;
+    const guestId = String(payload.guestId ?? "");
+    /* التأكيد يخص غرفتنا: نبدأ فورًا بدل انتظار المهلة. */
+    if (guestId) {
+      if (ackTimer !== null) window.clearTimeout(ackTimer);
+      ackTimer = null;
+      /* بيانات الخصم: من الطابور المباشر أولًا، ثم من الحضور. */
+      const state = ch.presenceState() as Record<string, unknown[]>;
+      const known = peers.get(guestId);
+      let name = known?.name ?? "خصم";
+      let juzs: number[] = known?.juzs ?? [];
+      Object.values(state).forEach((bucket) => {
+        (bucket as Array<Partial<QueueEntry>>).forEach((item) => {
+          if (item && item.id === guestId) {
+            name = String(item.name ?? "خصم");
+            juzs = Array.isArray(item.juzs) ? (item.juzs as number[]) : [];
+          }
+        });
+      });
+      const hostJuzs = me.juzs;
+      const inter = hostJuzs.filter((j) => juzs.includes(j));
+      const shared = inter.length ? inter : (hostJuzs.length ? hostJuzs : juzs);
+      finish({
+        kind: "human",
+        roomCode: pendingCode,
+        opponentName: name,
+        juzs: shared,
+        isHost: true,
+        inMs: Math.max(0, Math.round(options.remainingMs?.() ?? timeoutMs)),
+      });
+    }
+  });
+
+  const remember = (payload?: Record<string, unknown>): QueueEntry | null => {
+    const entry = readEntry(payload as Partial<QueueEntry> | undefined);
+    if (entry && entry.id !== me.id) peers.set(entry.id, entry);
+    return entry;
+  };
+
+  ch.on("broadcast", { event: "queue-here" }, (message: { payload?: Record<string, unknown> }) => {
+    const entry = remember(message?.payload);
+    if (entry) {
+      try {
+        ch.send({ type: "broadcast", event: "queue-hello", payload: me });
+      } catch {
+        /* ignore */
+      }
+    }
+    tryPair();
+  });
+
+  ch.on("broadcast", { event: "queue-hello" }, (message: { payload?: Record<string, unknown> }) => {
+    remember(message?.payload);
+    tryPair();
+  });
+
+  ch.on("presence", { event: "join" }, () => tryPair());
 
   ch.subscribe((status: string) => {
     if (status === "SUBSCRIBED") {
       ch.track(me).catch(() => {
         /* ignore */
       });
+      /* نداء فوري: من ينتظر الآن يرى الواصل الجديد دون انتظار دورة الحضور. */
+      try {
+        ch.send({ type: "broadcast", event: "queue-here", payload: me });
+      } catch {
+        /* ignore */
+      }
+      tryPair();
     }
   });
 
