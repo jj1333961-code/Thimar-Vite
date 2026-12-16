@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  بناء debug فقط: يسمح بخادم الاختبار المحلي عبر adb reverse.
+  بناء release يستخدم src/main/res/xml/network_security_config.xml الذي يمنع
+  كل HTTP النصي ولا يثق إلا بشهادات النظام.
+-->
+<network-security-config>
+  <base-config cleartextTrafficPermitted="true">
+    <trust-anchors>
+      <certificates src="system" />
+    </trust-anchors>
+  </base-config>
+</network-security-config>

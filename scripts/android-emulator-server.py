@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""خادم موارد وهمي لاختبار تحديث أصول ثمار داخل المحاكي.
+
+يخدم ملفات dist الحقيقية، ويضيف مانيفست إصدار اختباري وملفَي اختبار صغيرين.
+لا يتصل بأي خدمة خارجية ولا يرسل إشعارات.
+"""
+import argparse
+import hashlib
+import json
+import os
+import sys
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import unquote, urlparse
+
+ROOT = Path(__file__).resolve().parent.parent
+BASE_MANIFEST = ROOT / "public/updates/web-manifest.json"
+MARKER_PATH = "emulator-update-marker.txt"
+PAYLOAD_PATH = "emulator-update-payload.bin"
+
+
+def payload_bytes(size: int) -> bytes:
+    seed = b"THIMAR-EMULATOR-PAYLOAD-0123456789\n"
+    return (seed * ((size // len(seed)) + 1))[:size]
+
+
+class State:
+    def __init__(self, args):
+        self.args = args
+        self.interrupted = False
+        self.lock = threading.Lock()
+        self.log = open(args.log, "a", encoding="utf-8") if args.log else None
+        base = json.loads(BASE_MANIFEST.read_text(encoding="utf-8"))
+        files = [dict(item) for item in base.get("files", [])]
+        marker = args.marker.encode("utf-8")
+        payload = payload_bytes(args.payload_bytes)
+        files.append({"path": MARKER_PATH, "bytes": len(marker), "sha256": hashlib.sha256(marker).hexdigest()})
+        files.append({"path": PAYLOAD_PATH, "bytes": len(payload), "sha256": hashlib.sha256(payload).hexdigest()})
+        if args.corrupt_marker:
+            for item in files:
+                if item["path"] == MARKER_PATH:
+                    item["sha256"] = "0" * 64
+        self.manifest = {
+            "platform": "web",
+            "versionName": args.version_name,
+            "versionCode": args.version_code,
+            "resourceVersion": args.version_name,
+            "resourceVersionCode": args.version_code,
+            "nativeVersionCode": 42,
+            "nativeVersionName": "1.11.19",
+            "baseUrl": "/",
+            "generatedAt": "2026-12-16T00:00:00.000Z",
+            "files": files,
+        }
+        self.marker = marker
+        self.payload = payload
+
+    def record(self, path, status, size):
+        if not self.log:
+            return
+        with self.lock:
+            self.log.write(json.dumps({"path": path, "status": status, "bytes": size}, ensure_ascii=False) + "\n")
+            self.log.flush()
+
+
+class Handler(BaseHTTPRequestHandler):
+    state: State = None
+
+    def log_message(self, fmt, *args):
+        pass
+
+    def send_body(self, body: bytes, content_type="application/octet-stream", status=200):
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+        self.state.record(self.path, status, len(body))
+
+    def do_GET(self):
+        path = unquote(urlparse(self.path).path)
+        if path == "/updates/web-manifest.json":
+            body = json.dumps(self.state.manifest, ensure_ascii=False).encode("utf-8")
+            self.send_body(body, "application/json; charset=utf-8")
+            return
+        if path == "/" + MARKER_PATH:
+            self.send_body(self.state.marker, "text/plain; charset=utf-8")
+            return
+        if path == "/" + PAYLOAD_PATH:
+            args = self.state.args
+            if args.interrupt_once and not self.state.interrupted:
+                with self.state.lock:
+                    self.state.interrupted = True
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(len(self.state.payload)))
+                self.end_headers()
+                self.wfile.write(self.state.payload[:65536])
+                self.wfile.flush()
+                self.close_connection = True
+                self.state.record(self.path, 200, 65536)
+                return
+            self.send_body(self.state.payload, "application/octet-stream")
+            return
+        rel = path.lstrip("/")
+        target = (Path(self.state.args.directory) / rel).resolve()
+        directory = Path(self.state.args.directory).resolve()
+        if directory not in target.parents and target != directory:
+            self.send_body(b"forbidden", "text/plain", 403)
+            return
+        if not target.is_file():
+            self.send_body(b"not found", "text/plain", 404)
+            return
+        self.send_body(target.read_bytes(), "application/octet-stream")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--directory", default=str(ROOT / "dist"))
+    parser.add_argument("--port", type=int, default=8787)
+    parser.add_argument("--version-name", default="1.11.20")
+    parser.add_argument("--version-code", type=int, default=43)
+    parser.add_argument("--marker", default="marker-v43")
+    parser.add_argument("--payload-bytes", type=int, default=1024 * 1024)
+    parser.add_argument("--interrupt-once", action="store_true")
+    parser.add_argument("--corrupt-marker", action="store_true")
+    parser.add_argument("--log", default="")
+    args = parser.parse_args()
+    state = State(args)
+    Handler.state = state
+    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    print(f"test server on 127.0.0.1:{args.port} version {args.version_name} ({args.version_code})", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        if state.log:
+            state.log.close()
+
+
+if __name__ == "__main__":
+    main()

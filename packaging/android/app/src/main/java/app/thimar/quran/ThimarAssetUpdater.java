@@ -35,6 +35,7 @@ import java.util.Set;
 public class ThimarAssetUpdater {
   private static final String TAG = "ThimarAssetUpdater";
   private static final String MANIFEST_URL = "https://thimar.freebuff.page/updates/web-manifest.json";
+  private static final String PRODUCTION_BASE_URL = "https://thimar.freebuff.page/";
   private static final String BUNDLED_MANIFEST_ASSET = "www/updates/web-manifest.json";
 
   private final Activity activity;
@@ -77,7 +78,7 @@ public class ThimarAssetUpdater {
         installed = readBundledManifest();
         if (installed != null) writeInstalledManifest(installed);
       }
-      JSONObject remote = fetchJson(MANIFEST_URL);
+      JSONObject remote = fetchJson(manifestUrl());
       if (remote == null) {
         showToast("تعذّر جلب بيان التحديث.");
         return;
@@ -143,7 +144,7 @@ public class ThimarAssetUpdater {
         File target = new File(stagingDir, path);
         File parent = target.getParentFile();
         if (parent != null) parent.mkdirs();
-        String url = "https://thimar.freebuff.page/" + (path.startsWith("/") ? path.substring(1) : path);
+        String url = baseUrl() + (path.startsWith("/") ? path.substring(1) : path);
         if (!downloadAndVerify(url, target, expectedBytes, expectedSha)) {
           allOk = false;
           break;
@@ -333,10 +334,23 @@ public class ThimarAssetUpdater {
     if (!currentDir.exists()) currentDir.mkdirs();
   }
 
-  /* Trusted production origin only. */
-  private String buildUrl(String baseUrl, String path) {
-    String p = path.startsWith("/") ? path.substring(1) : path;
-    return "https://thimar.freebuff.page/" + p;
+  /*
+   * في بناء debug فقط يمكن لاختبار المحاكي توجيه المحدّث إلى خادم محلي.
+   * بناء release يتجاهل التفضيلات ويثبت على أصل الإنتاج الموثوق.
+   */
+  private String manifestUrl() {
+    if (!BuildConfig.DEBUG) return MANIFEST_URL;
+    String override = activity.getSharedPreferences("thimar_test", android.content.Context.MODE_PRIVATE)
+        .getString("manifest_url", "");
+    return override == null || override.trim().isEmpty() ? MANIFEST_URL : override.trim();
+  }
+
+  private String baseUrl() {
+    if (!BuildConfig.DEBUG) return PRODUCTION_BASE_URL;
+    String override = activity.getSharedPreferences("thimar_test", android.content.Context.MODE_PRIVATE)
+        .getString("base_url", "");
+    String base = override == null || override.trim().isEmpty() ? PRODUCTION_BASE_URL : override.trim();
+    return base.endsWith("/") ? base : base + "/";
   }
 
   private static String readFile(File f) throws Exception {

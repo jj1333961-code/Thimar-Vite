@@ -1,0 +1,61 @@
+name: Verify production build
+
+# النشر الفعلي لثمار يتم عبر Freebuff Sites (thimar.freebuff.page).
+# لا يوجد مسار نشر ثانٍ إلى Cloudflare Pages: الأسرار الحالية لا تحتوي
+# CLOUDFLARE_API_TOKEN/CLOUDFLARE_ACCOUNT_ID، ومشروع cloudflare/ هو Worker
+# staging فقط. لذلك هذه المهمة تتحقق من مخرجات البناء فقط، وتبقى بوابة
+# الأمان شرطًا قبلها. أي نشر مستقبلي يجب أن يبقى في مسار Freebuff Sites وحده.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  security:
+    uses: ./.github/workflows/security.yml
+
+  verify:
+    needs: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Verify Android/web version compatibility
+        run: npm run verify:android-version
+      - name: Build production assets
+        run: npm run build:pages
+      - name: Verify production artifacts
+        run: |
+          test -f dist/index.html
+          test -f dist/sw.js
+          test -f dist/manifest.webmanifest
+          test -f dist/updates/web-manifest.json
+          test -f dist/icons/icon-192.png
+          test -f dist/icons/icon-512.png
+          test -f dist/icons/maskable-512.png
+          node -e '
+            const fs = require("node:fs");
+            const m = JSON.parse(fs.readFileSync("dist/updates/web-manifest.json", "utf8"));
+            if (m.versionName !== "1.11.19" || m.versionCode !== 42) {
+              throw new Error(`unexpected web manifest version ${m.versionName} (${m.versionCode})`);
+            }
+            console.log(`web manifest ${m.versionName} (${m.versionCode}), ${m.files.length} files`);
+          '
+      - name: Record publishing boundary
+        run: |
+          {
+            echo "## Production build verified"
+            echo ""
+            echo "Publishing is handled by Freebuff Sites at https://thimar.freebuff.page."
+            echo "This workflow does not deploy to Cloudflare Pages, so there is no second publishing path."
+          } >> "$GITHUB_STEP_SUMMARY"
