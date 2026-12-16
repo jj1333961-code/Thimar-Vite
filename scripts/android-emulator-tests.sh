@@ -60,9 +60,13 @@ trap cleanup EXIT
 
 cdp() { node "$ROOT/scripts/android-emulator-cdp.mjs" "$@"; }
 
+is_app_resumed() {
+  "$ADB" shell dumpsys activity activities 2>/dev/null | grep -qE 'ResumedActivity.*app\.thimar\.quran'
+}
+
 wait_activity() {
   for _ in $(seq 1 30); do
-    if "$ADB" shell dumpsys activity activities 2>/dev/null | grep -qE 'mResumedActivity.*app\.thimar\.quran'; then return 0; fi
+    if is_app_resumed; then return 0; fi
     sleep 1
   done
   return 1
@@ -162,25 +166,30 @@ cdp eval "localStorage.setItem('thimar_emulator_keep','keep-v1'); 'saved'" >/dev
 pass "user data marker written"
 
 # ---------------------------------------------------------------------------
-# 2) الخلفية، إطفاء الشاشة، الإغلاق وإعادة الفتح
+# 2) إطفاء الشاشة، الخلفية، الإغلاق وإعادة الفتح
 # ---------------------------------------------------------------------------
-"$ADB" shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
-sleep 2
-if "$ADB" shell dumpsys activity activities 2>/dev/null | grep -qE 'mResumedActivity.*app\.thimar\.quran'; then
-  fail "app is still resumed after HOME"
-fi
-pass "app goes to background"
-
+# إطفاء الشاشة أثناء بقاء التطبيق في المقدمة ثم إشعالها.
 "$ADB" shell input keyevent KEYCODE_POWER >/dev/null 2>&1 || true
 sleep 2
 "$ADB" shell input keyevent KEYCODE_POWER >/dev/null 2>&1 || true
-sleep 2
-"$ADB" shell wm dismiss-keyguard >/dev/null 2>&1 || true
-"$ADB" shell input keyevent 82 >/dev/null 2>&1 || true
 sleep 3
+"$ADB" shell wm dismiss-keyguard >/dev/null 2>&1 || true
+sleep 2
+if ! is_app_resumed; then
+  # شاشة القفل على بعض الإصدارات تحتاج سحبًا للأعلى فقط (بلا رقم سري).
+  "$ADB" shell input swipe 540 1800 540 400 200 >/dev/null 2>&1 || true
+  sleep 2
+fi
 wait_activity || fail "app did not resume after screen off/on"
 shot "02-screen-on"
 pass "screen off/on"
+
+"$ADB" shell input keyevent KEYCODE_HOME >/dev/null 2>&1 || true
+sleep 2
+if is_app_resumed; then
+  fail "app is still resumed after HOME"
+fi
+pass "app goes to background"
 
 launch_app
 [ "$(cdp eval "localStorage.getItem('thimar_emulator_keep')" 2>/dev/null)" = "keep-v1" ] || fail "user data lost after relaunch"
