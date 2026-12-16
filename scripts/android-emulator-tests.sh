@@ -202,12 +202,12 @@ pass "close and reopen keeps user data"
 sleep 2
 "$ADB" shell am broadcast -a app.thimar.quran.TEST_NOTIFICATION \
   -n app.thimar.quran/.ThimarTestReceiver \
-  --es title "Thimar update test" \
-  --es body "Tap to open updates" \
+  --es title "Thimar-update-test" \
+  --es body "Tap-to-open-updates" \
   --es url "thimar://settings/updates?update=1" \
   --es tag emulator-test >/dev/null || fail "notification broadcast failed"
 sleep 2
-"$ADB" shell dumpsys notification --noredact 2>/dev/null | grep -Fq "Thimar update test" || fail "notification was not posted"
+"$ADB" shell dumpsys notification --noredact 2>/dev/null | grep -Fq "Thimar-update-test" || fail "notification was not posted"
 shot "03-notification"
 pass "background notification posted"
 
@@ -226,7 +226,7 @@ except Exception:
     sys.exit(1)
 for node in root.iter("node"):
     text = (node.get("text") or "") + " " + (node.get("content-desc") or "")
-    if "Thimar update test" in text:
+    if "Thimar-update-test" in text:
         match = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", node.get("bounds", ""))
         if match:
             x1, y1, x2, y2 = map(int, match.groups())
