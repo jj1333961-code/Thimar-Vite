@@ -52,28 +52,22 @@ test("WebView requires Android location permission and rejects untrusted origins
 });
 
 
-test("APK updates require the narrowly scoped installer permission and never install silently", () => {
+test("APK updates do not request install permission or use an in-app installer", () => {
   const manifest = read("../packaging/android/app/src/main/AndroidManifest.xml");
-  assert.ok(manifest.includes("android.permission.REQUEST_INSTALL_PACKAGES"));
-  assert.ok(manifest.includes("android.permission.FOREGROUND_SERVICE_DATA_SYNC"));
-  assert.ok(manifest.includes('android:name=".ThimarDownloadService"'));
-  assert.ok(manifest.includes('android:exported="false"'));
-  assert.ok(manifest.includes('android:authorities="${applicationId}.fileprovider"'));
-  const updater = read("../packaging/android/app/src/main/java/app/thimar/quran/ThimarUpdater.java");
-  assert.equal(updater.includes("PackageInstaller"), false);
-  assert.equal(updater.includes("pm install"), false);
-  assert.ok(updater.includes("ACTION_MANAGE_UNKNOWN_APP_SOURCES"));
-  assert.ok(updater.includes("ThimarDownloadService.ACTION_INSTALL"));
+  assert.equal(manifest.includes("android.permission.REQUEST_INSTALL_PACKAGES"), false);
+  assert.equal(manifest.includes("android.permission.FOREGROUND_SERVICE_DATA_SYNC"), false);
+  assert.equal(manifest.includes('android:name=".ThimarDownloadService"'), false);
+  assert.equal(manifest.includes("androidx.core.content.FileProvider"), false);
+  const activity = read("../packaging/android/app/src/main/java/app/thimar/quran/WebFallbackActivity.java");
+  assert.ok(activity.includes('lowerUrl.endsWith(".apk")'));
+  assert.ok(activity.includes("startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)))"));
 });
 
-test("update flow only allows official HTTPS metadata and release URLs", () => {
-  const updater = read("../packaging/android/app/src/main/java/app/thimar/quran/ThimarUpdater.java");
-  assert.ok(updater.includes("openUpdatePage"));
-  assert.ok(updater.includes("startApkDownload"));
-  assert.ok(updater.includes("RELEASE_PREFIX"));
-  assert.ok(updater.includes("isTrustedDownloadUrl"));
-  assert.ok(updater.includes('value.startsWith("https://")'));
-  assert.ok(updater.includes("BuildConfig.VERSION_CODE") || updater.includes("ThimarDownloadService"));
+test("WebView redirects APK downloads to the system browser", () => {
+  const activity = read("../packaging/android/app/src/main/java/app/thimar/quran/WebFallbackActivity.java");
+  assert.ok(activity.includes('lowerMime.contains("android.package-archive")'));
+  assert.ok(activity.includes("startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)))"));
+  assert.equal(activity.includes("new ThimarUpdater(this)"), false);
 });
 
 test("network security config forbids cleartext and user-installed CAs", () => {
