@@ -398,6 +398,16 @@ public class WebFallbackActivity extends Activity {
                                   String mimeType, long contentLength) {
         try {
           String fileName = URLUtil.guessFileName(url, contentDisposition, mimeType);
+          /* لا تنزيل APK داخل التطبيق: Play Protect يصنّف هذا النمط كـ«dropper».
+             افتح الرابط في المتصفح (مدير تنزيل النظام) بدل DownloadManager. */
+          String lowerUrl = url == null ? "" : url.split("[?#]", 2)[0].toLowerCase(java.util.Locale.US);
+          String lowerMime = mimeType == null ? "" : mimeType.toLowerCase(java.util.Locale.US);
+          String lowerName = fileName == null ? "" : fileName.toLowerCase(java.util.Locale.US);
+          if (lowerUrl.endsWith(".apk") || lowerName.endsWith(".apk")
+              || lowerMime.contains("android.package-archive")) {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            return;
+          }
           DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
           request.setMimeType(mimeType);
           request.addRequestHeader("User-Agent", userAgent);
@@ -425,8 +435,6 @@ public class WebFallbackActivity extends Activity {
     fontScaleBridge = new FontScaleBridge(this);
     webView.addJavascriptInterface(fontScaleBridge, "ThimarFontScale");
     webView.addJavascriptInterface(new AdhanBridge(this), "ThimarAdhan");
-    /* جسر تحديث APK (window.ThimarUpdater) — تحديث أصلي آمن مع تحقق SHA-256. */
-    webView.addJavascriptInterface(new ThimarUpdater(this), "ThimarUpdater");
     /* جسر تحديث الموارد (window.ThimarAssetUpdater) — تحديث تفاضلي مستمر. */
     assetUpdater = new ThimarAssetUpdater(this, webView);
     webView.addJavascriptInterface(assetUpdater, "ThimarAssetUpdater");
