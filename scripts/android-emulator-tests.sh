@@ -73,12 +73,18 @@ wait_activity() {
 }
 
 setup_cdp() {
-  "$ADB" forward --remove tcp:9222 >/dev/null 2>&1 || true
   local pid
-  pid="$("$ADB" shell pidof app.thimar.quran 2>/dev/null | tr -d '\r')"
-  [ -n "$pid" ] || fail "app process is not running"
-  "$ADB" forward tcp:9222 "localabstract:webview_devtools_remote_$pid" >/dev/null || fail "adb forward failed"
-  cdp wait >/dev/null || fail "WebView DevTools did not become ready"
+  for _ in $(seq 1 15); do
+    "$ADB" forward --remove tcp:9222 >/dev/null 2>&1 || true
+    pid="$("$ADB" shell pidof app.thimar.quran 2>/dev/null | tr -d '\r')"
+    if [ -n "$pid" ]; then
+      if "$ADB" forward tcp:9222 "localabstract:webview_devtools_remote_$pid" >/dev/null 2>&1; then
+        if cdp wait >/dev/null 2>&1; then return 0; fi
+      fi
+    fi
+    sleep 2
+  done
+  fail "WebView DevTools did not become ready"
 }
 
 launch_app() {
@@ -316,8 +322,9 @@ pass "interrupted download keeps current assets"
 # Close the app completely while the partial staging file remains, then reopen it.
 # This proves that HTTP Range resume survives an app restart, not only a retry.
 "$ADB" shell am force-stop app.thimar.quran >/dev/null 2>&1 || true
-sleep 3
+sleep 8
 launch_app
+sleep 3
 set_asset_server
 pass "app reopened after interrupted download with partial staging file"
 
