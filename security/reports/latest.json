@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-16T14:33:59.434Z",
-  "commit": "3857412",
+  "generatedAt": "2026-12-17T10:01:46.858Z",
+  "commit": "09d48ef",
   "branch": "main",
   "host": "runnervm5g69j",
   "ok": true,
@@ -11,7 +11,7 @@
       "ok": true,
       "exitCode": 0,
       "seconds": 1.1,
-      "outputTail": "SECRETS_OK: فحص 1098 ملفًا متتبعًا، لا أسرار جديدة."
+      "outputTail": "SECRETS_OK: فحص 1099 ملفًا متتبعًا، لا أسرار جديدة."
     },
     {
       "name": "hardening-checks",
@@ -32,21 +32,21 @@
       "ok": true,
       "exitCode": 0,
       "seconds": 0.5,
-      "outputTail": "type: 'test'\n  ...\n# Subtest: worker rejects forged service_role JWT on push send\nok 31 - worker rejects forged service_role JWT on push send\n  ---\n  duration_ms: 1.194231\n  type: 'test'\n  ...\n# Subtest: worker hides push health without server secret\nok 32 - worker hides push health without server secret\n  ---\n  duration_ms: 0.557651\n  type: 'test'\n  ...\n# Subtest: push edge functions never accept unsigned JWT role\nok 33 - push edge functions never accept unsigned JWT role\n  ---\n  duration_ms: 0.510871\n  type: 'test'\n  ...\n# Subtest: send-update-notification restricts metadataUrl to official hosts\nok 34 - send-update-notification restricts metadataUrl to official hosts\n  ---\n  duration_ms: 0.37089\n  type: 'test'\n  ...\n# Subtest: arena hardening migration computes elapsed time and name server-side\nok 35 - arena hardening migration computes elapsed time and name server-side\n  ---\n  duration_ms: 0.240032\n  type: 'test'\n  ...\n# Subtest: RLS lockdown remains in place\nok 36 - RLS lockdown remains in place\n  ---\n  duration_ms: 0.174583\n  type: 'test'\n  ...\n# Subtest: StudentCard escapes title before document.write\nok 37 - StudentCard escapes title before document.write\n  ---\n  duration_ms: 0.189145\n  type: 'test'\n  ...\n# Subtest: puzzles page removed from navigation and code\nok 38 - puzzles page removed from navigation and code\n  ---\n  duration_ms: 0.379002\n  type: 'test'\n  ...\n1..38\n# tests 38\n# suites 0\n# pass 38\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 472.877813"
+      "outputTail": "ype: 'test'\n  ...\n# Subtest: worker rejects forged service_role JWT on push send\nok 31 - worker rejects forged service_role JWT on push send\n  ---\n  duration_ms: 1.160371\n  type: 'test'\n  ...\n# Subtest: worker hides push health without server secret\nok 32 - worker hides push health without server secret\n  ---\n  duration_ms: 0.589118\n  type: 'test'\n  ...\n# Subtest: push edge functions never accept unsigned JWT role\nok 33 - push edge functions never accept unsigned JWT role\n  ---\n  duration_ms: 0.456147\n  type: 'test'\n  ...\n# Subtest: send-update-notification restricts metadataUrl to official hosts\nok 34 - send-update-notification restricts metadataUrl to official hosts\n  ---\n  duration_ms: 0.355757\n  type: 'test'\n  ...\n# Subtest: arena hardening migration computes elapsed time and name server-side\nok 35 - arena hardening migration computes elapsed time and name server-side\n  ---\n  duration_ms: 0.221264\n  type: 'test'\n  ...\n# Subtest: RLS lockdown remains in place\nok 36 - RLS lockdown remains in place\n  ---\n  duration_ms: 0.137989\n  type: 'test'\n  ...\n# Subtest: StudentCard escapes title before document.write\nok 37 - StudentCard escapes title before document.write\n  ---\n  duration_ms: 0.170598\n  type: 'test'\n  ...\n# Subtest: puzzles page removed from navigation and code\nok 38 - puzzles page removed from navigation and code\n  ---\n  duration_ms: 0.372011\n  type: 'test'\n  ...\n1..38\n# tests 38\n# suites 0\n# pass 38\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 444.838082"
     },
     {
       "name": "typecheck",
       "ok": true,
       "exitCode": 0,
-      "seconds": 13.1,
+      "seconds": 13.8,
       "outputTail": "> thimar@0.1.0 typecheck\n> tsc --noEmit"
     },
     {
       "name": "build",
       "ok": true,
       "exitCode": 0,
-      "seconds": 4.8,
-      "outputTail": ".js    \u001b[39m\u001b[1m\u001b[2m   42.48 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  13.48 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mStudyPages-75nidqjV.js          \u001b[39m\u001b[1m\u001b[2m   56.84 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  17.87 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mQuranReadingEntry-B7KTTWYr.js   \u001b[39m\u001b[1m\u001b[2m   68.89 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  22.76 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mSettingsPage-O2yNJhvI.js        \u001b[39m\u001b[1m\u001b[2m   69.11 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  19.39 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36madhkarLibrary-DcpYDa2P.js       \u001b[39m\u001b[1m\u001b[2m  144.58 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  26.76 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mChallengeHub-B-lp5e6g.js        \u001b[39m\u001b[1m\u001b[2m  282.27 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  94.73 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mort.bundle.min-Cme17g1k.js      \u001b[39m\u001b[1m\u001b[2m  418.29 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip: 114.94 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mindex-CcGAf0Xj.js               \u001b[39m\u001b[1m\u001b[33m  545.20 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 163.03 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mtilawaRecitation-C7YOqvn6.js    \u001b[39m\u001b[1m\u001b[33m1,055.74 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 281.58 kB\u001b[22m\n\u001b[32m✓ built in 4.39s\u001b[39m\n\n\u001b[33m\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m"
+      "seconds": 5.3,
+      "outputTail": ".js    \u001b[39m\u001b[1m\u001b[2m   42.48 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  13.48 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mStudyPages-75nidqjV.js          \u001b[39m\u001b[1m\u001b[2m   56.84 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  17.87 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mQuranReadingEntry-B7KTTWYr.js   \u001b[39m\u001b[1m\u001b[2m   68.89 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  22.76 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mSettingsPage-O2yNJhvI.js        \u001b[39m\u001b[1m\u001b[2m   69.11 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  19.39 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36madhkarLibrary-DcpYDa2P.js       \u001b[39m\u001b[1m\u001b[2m  144.58 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  26.76 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mChallengeHub-B-lp5e6g.js        \u001b[39m\u001b[1m\u001b[2m  282.27 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  94.73 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mort.bundle.min-Cme17g1k.js      \u001b[39m\u001b[1m\u001b[2m  418.29 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip: 114.94 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mindex-CcGAf0Xj.js               \u001b[39m\u001b[1m\u001b[33m  545.20 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 163.03 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mtilawaRecitation-C7YOqvn6.js    \u001b[39m\u001b[1m\u001b[33m1,055.74 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 281.58 kB\u001b[22m\n\u001b[32m✓ built in 4.78s\u001b[39m\n\n\u001b[33m\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m"
     },
     {
       "name": "npm-audit-high",
