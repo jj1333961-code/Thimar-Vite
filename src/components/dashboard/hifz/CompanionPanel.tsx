@@ -13,6 +13,8 @@ import {
 } from "../../../lib/hifz/companion";
 import { addAudit, dueReviewItems, intensiveReviewItems, ERROR_THRESHOLD } from "../../../lib/hifz/engine";
 import { dateKey } from "../../../lib/hifz/quranMeta";
+import { transcribeLocally } from "../../../lib/hifz/tasmee";
+import { useRecorder } from "../../../lib/recorder";
 import type { HifzCtl } from "./types";
 
 const QUICK_PROMPTS = ["كيف أحفظ الآية؟", "راجع لي اليوم", "ما أخطائي؟", "نظّم وقتي", "تقدمي", "تعبت وأريد جلسة أخف"];
@@ -22,10 +24,12 @@ export default function CompanionPanel({ ctl }: { ctl: HifzCtl }) {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
   const [notice, setNotice] = useState("");
   const [showAdjust, setShowAdjust] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
   const voiceStopRef = useRef<{ stop: () => void } | null>(null);
+  const recorder = useRecorder();
   const messages = state.assistant.messages;
   const muted = state.settings.companionMuted;
   const voiceEnabled = state.settings.companionVoice && !muted && isSpeechSupported();
@@ -69,7 +73,9 @@ export default function CompanionPanel({ ctl }: { ctl: HifzCtl }) {
     return () => {
       stopSpeaking();
       voiceStopRef.current?.stop();
+      void recorder.stop();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function send(text: string) {
@@ -103,12 +109,43 @@ export default function CompanionPanel({ ctl }: { ctl: HifzCtl }) {
     }
   }
 
-  function startMic() {
+  /**
+   * إدخال صوتي: Web Speech API إن توفر (المتصفحات المدعومة)، وإلا تسجيل محلي + محرك
+   * التعرف المحلي (يعمل داخل WebView في تطبيق أندرويد ودون إنترنت). لا يُفتح الميكروفون
+   * إلا بضغطة المستخدم، ولا يُحفظ التسجيل بعد تفريغه إلى نص.
+   */
+  async function startMic() {
     if (listening) {
       voiceStopRef.current?.stop();
       setListening(false);
       return;
     }
+    if (recorder.recording) {
+      setTranscribing(true);
+      setNotice("جارٍ تحويل صوتك إلى نص داخل جهازك…");
+      const recorded = await recorder.stop();
+      if (!recorded) {
+        setTranscribing(false);
+        setNotice("لم يُسجَّل صوت. أعد المحاولة أو اكتب رسالتك.");
+        return;
+      }
+      const result = await transcribeLocally(recorded.dataUrl);
+      setTranscribing(false);
+      if (!result.ok) {
+        setNotice("تعذّر تحويل الصوت إلى نص على هذا الجهاز. اكتب رسالتك وسأجيبك نصًا.");
+        return;
+      }
+      const text = result.words.map((w) => w.text).join(" ").trim();
+      if (!text) {
+        setNotice("لم أتعرّف على كلام واضح. أعد المحاولة أو اكتب رسالتك.");
+        return;
+      }
+      setNotice("");
+      setInput(text);
+      void send(text);
+      return;
+    }
+    if (transcribing) return;
     setNotice("الميكروفون يعمل فقط الآن أثناء إدخال رسالتك، ثم يُغلق تلقائيًا.");
     const handle = startVoiceInput(
       (text) => {
@@ -121,12 +158,18 @@ export default function CompanionPanel({ ctl }: { ctl: HifzCtl }) {
         if (error) setNotice("تعذّر التعرف الصوتي. يمكنك كتابة رسالتك وسأجيبك نصًا.");
       },
     );
-    if (!handle) {
-      setNotice("الإدخال الصوتي غير مدعوم في هذا المتصفح. الكتابة متاحة دائمًا.");
+    if (handle) {
+      voiceStopRef.current = handle;
+      setListening(true);
       return;
     }
-    voiceStopRef.current = handle;
-    setListening(true);
+    // بديل يعمل في WebView أندرويد حيث لا يتوفر Web Speech API
+    const ok = await recorder.start();
+    if (!ok) {
+      setNotice(recorder.error || "تعذّر تشغيل الميكروفون. اسمح بالوصول من إعدادات الجهاز أو اكتب رسالتك.");
+      return;
+    }
+    setNotice("جارٍ التسجيل محليًا… اضغط الزر مرة أخرى لإيقاف التسجيل وإرسال رسالتك. لا يُحفظ التسجيل.");
   }
 
   const showAbsence = absence.days >= 2;
@@ -201,8 +244,14 @@ export default function CompanionPanel({ ctl }: { ctl: HifzCtl }) {
             void send(input);
           }}
         >
-          <button type="button" className={`hifz-btn ${listening ? "hifz-btn-danger" : "hifz-btn-ghost"}`} onClick={startMic} aria-label={listening ? "إيقاف الإدخال الصوتي" : "إدخال صوتي"}>
-            {listening ? "⏹ إيقاف" : "🎙️"}
+          <button
+            type="button"
+            className={`hifz-btn ${listening || recorder.recording ? "hifz-btn-danger" : "hifz-btn-ghost"}`}
+            onClick={() => void startMic()}
+            disabled={transcribing || sending}
+            aria-label={listening || recorder.recording ? "إيقاف الإدخال الصوتي" : "إدخال صوتي"}
+          >
+            {transcribing ? "…" : listening || recorder.recording ? "⏹ إيقاف" : "🎙️"}
           </button>
           <input
             value={input}
