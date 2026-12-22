@@ -1,0 +1,44 @@
+{
+  "entrypoint": "worker.js",
+  "compatibilityDate": "2026-10-01",
+  "compatibilityFlags": [],
+  "modules": [
+    {
+      "name": "worker.js",
+      "type": "esm",
+      "path": "worker.js"
+    },
+    {
+      "name": "tafsir.mjs",
+      "type": "esm",
+      "path": "tafsir.mjs"
+    },
+    {
+      "name": "push.js",
+      "type": "esm",
+      "path": "push.js"
+    },
+    {
+      "name": "fatwa.js",
+      "type": "esm",
+      "path": "fatwa.js"
+    },
+    {
+      "name": "security.js",
+      "type": "esm",
+      "path": "security.js"
+    },
+    {
+      "name": "chat.js",
+      "type": "esm",
+      "path": "chat.js"
+    },
+    {
+      "name": "hifz-sync.js",
+      "type": "esm",
+      "path": "hifz-sync.js"
+    }
+  ],
+  "assetsDirectory": "assets",
+  "spa": true
+}

@@ -1,5 +1,6 @@
 import type { Account } from "../../../lib/auth";
 import type { AyahUnit, HifzState, ReviewKind } from "../../../lib/hifz/types";
+import type { HifzSyncConfig } from "../../../lib/hifz/cloudSync";
 
 export type HifzView =
   | "home"
@@ -42,6 +43,17 @@ export type TasmeeLaunch = {
 
 export type HifzMushafState = { page: number; highlight: number; surah: number; ayah: number } | null;
 
+export type HifzSyncUi = {
+  config: HifzSyncConfig | null;
+  busy: boolean;
+  notice: string;
+  enable: () => Promise<void>;
+  pair: (key: string) => Promise<boolean>;
+  syncNow: (manual?: boolean) => Promise<boolean>;
+  disable: (deleteRemote: boolean) => Promise<void>;
+  dismissNotice: () => void;
+};
+
 export type HifzCtl = {
   account: Account;
   state: HifzState;
@@ -57,4 +69,5 @@ export type HifzCtl = {
   closeMushaf: () => void;
   selectedPlanId: string | null;
   setSelectedPlanId: (id: string | null) => void;
+  sync: HifzSyncUi;
 };

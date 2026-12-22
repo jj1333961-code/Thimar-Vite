@@ -3,6 +3,16 @@ import type { Account } from "../../../lib/auth";
 import { LEVELS } from "../../../lib/hifz/engine";
 import { runHifzReminderCheck, syncHifzNotifications } from "../../../lib/hifz/notify";
 import { adoptGuestState, loadHifzState, saveHifzState } from "../../../lib/hifz/storage";
+import {
+  deleteRemoteSync,
+  disableSync,
+  enableSync,
+  fingerprintState,
+  loadSyncConfig,
+  pairSync,
+  syncNow,
+} from "../../../lib/hifz/cloudSync";
+import type { HifzSyncConfig } from "../../../lib/hifz/cloudSync";
 import { globalAyahOf } from "../../../lib/hifz/quranMeta";
 import type { HifzState } from "../../../lib/hifz/types";
 import { loadHafsPages } from "../../../lib/mushafText";
@@ -18,7 +28,7 @@ import ReviewPanel from "./ReviewPanel";
 import SessionPanel from "./SessionPanel";
 import SmartTasmeePanel from "./SmartTasmeePanel";
 import TasmeeRunner from "./TasmeeRunner";
-import type { HifzCtl, HifzMushafState, HifzView, TasmeeLaunch } from "./types";
+import type { HifzCtl, HifzMushafState, HifzSyncUi, HifzView, TasmeeLaunch } from "./types";
 
 type Toast = { id: number; message: string; kind: "success" | "error" | "info" };
 
@@ -40,10 +50,15 @@ export default function HifzApp({ account }: { account: Account }) {
   const [mushaf, setMushaf] = useState<HifzMushafState>(null);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [syncConfig, setSyncConfig] = useState<HifzSyncConfig | null>(() => loadSyncConfig(account.id));
+  const [syncBusy, setSyncBusy] = useState(false);
+  const [syncNotice, setSyncNotice] = useState("");
   const stateRef = useRef(state);
   stateRef.current = state;
   const accountIdRef = useRef(account.id);
   const toastSeq = useRef(1);
+  const syncBusyRef = useRef(false);
+  const lastSyncFpRef = useRef(fingerprintState(state));
 
   const toast = useCallback((message: string, kind: "success" | "error" | "info" = "success") => {
     const id = toastSeq.current++;
@@ -113,6 +128,123 @@ export default function HifzApp({ account }: { account: Account }) {
     return () => window.clearInterval(timer);
   }, [toast]);
 
+
+  // ===== المزامنة السحابية: تعمل محليًا أولًا وتُزامن تلقائيًا عند التغيير/العودة للاتصال =====
+  const runCloudSync = useCallback(async (manual = true): Promise<boolean> => {
+    const accountId = accountIdRef.current;
+    const cfg = loadSyncConfig(accountId);
+    if (!cfg || !cfg.enabled) {
+      if (manual) setSyncNotice("المزامنة غير مفعّلة على هذا الجهاز.");
+      return false;
+    }
+    if (syncBusyRef.current) return false;
+    syncBusyRef.current = true;
+    setSyncBusy(true);
+    try {
+      const result = await syncNow(stateRef.current, accountId);
+      if (result.state !== stateRef.current) {
+        stateRef.current = result.state;
+        setState(result.state);
+      }
+      setSyncConfig(result.config);
+      if (result.ok) {
+        lastSyncFpRef.current = fingerprintState(result.state);
+        setSyncNotice(result.message);
+        if (manual) toast(result.message, result.merged ? "info" : "success");
+        else if (result.merged) toast(result.message, "info");
+      } else {
+        setSyncNotice(result.message);
+        if (manual) toast(result.message, "error");
+      }
+      return result.ok;
+    } finally {
+      syncBusyRef.current = false;
+      setSyncBusy(false);
+    }
+  }, [toast]);
+
+  const enableCloudSync = useCallback(async () => {
+    const cfg = enableSync(accountIdRef.current);
+    lastSyncFpRef.current = "";
+    setSyncConfig(cfg);
+    setSyncNotice("جارٍ رفع تقدمك للسحابة...");
+    await runCloudSync(true);
+  }, [runCloudSync]);
+
+  const pairCloudSync = useCallback(async (key: string): Promise<boolean> => {
+    const cfg = pairSync(accountIdRef.current, key);
+    if (!cfg) {
+      toast("مفتاح المزامنة غير صالح — يجب أن يكون 43 حرفًا من A-Z وa-z و0-9 و-_ كما نُسخ من الجهاز الآخر.", "error");
+      return false;
+    }
+    lastSyncFpRef.current = "";
+    setSyncConfig(cfg);
+    setSyncNotice("جارٍ جلب تقدم جهازك الآخر ودمجه...");
+    const ok = await runCloudSync(true);
+    return ok;
+  }, [runCloudSync, toast]);
+
+  const disableCloudSync = useCallback(async (deleteRemote: boolean) => {
+    if (deleteRemote) await deleteRemoteSync(accountIdRef.current);
+    const cfg = disableSync(accountIdRef.current);
+    setSyncConfig(cfg);
+    lastSyncFpRef.current = fingerprintState(stateRef.current);
+    const message = deleteRemote
+      ? "أُوقف الربط وحُذفت النسخة السحابية لهذا المفتاح."
+      : "أُوقف الربط على هذا الجهاز؛ بقيت نسختك السحابية كما هي ويمكنك الربط بها لاحقًا.";
+    setSyncNotice(message);
+    toast(message, "info");
+  }, [toast]);
+
+  // إعادة تحميل حالة المزامنة عند تغيير الحساب
+  useEffect(() => {
+    setSyncConfig(loadSyncConfig(account.id));
+    lastSyncFpRef.current = fingerprintState(stateRef.current);
+    setSyncNotice("");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [account.id]);
+
+  // مزامنة تلقائية بعد أي تغيير محلي في التقدم (مع مهلة تجميع)
+  useEffect(() => {
+    if (!syncConfig?.enabled) return;
+    if (fingerprintState(state) === lastSyncFpRef.current) return;
+    const timer = window.setTimeout(() => {
+      void runCloudSync(false);
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [state, syncConfig?.enabled, runCloudSync]);
+
+  // مزامنة عند فتح التطبيق/عودة الاتصال/العودة للتطبيق
+  useEffect(() => {
+    const trySync = () => {
+      const cfg = loadSyncConfig(accountIdRef.current);
+      if (cfg?.enabled) void runCloudSync(false);
+    };
+    const onOnline = () => trySync();
+    const onVisible = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "visible") trySync();
+    };
+    window.addEventListener("online", onOnline);
+    document.addEventListener("visibilitychange", onVisible);
+    const timer = window.setTimeout(trySync, 2500);
+    return () => {
+      window.removeEventListener("online", onOnline);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.clearTimeout(timer);
+    };
+  }, [account.id, runCloudSync]);
+
+  const syncUi = useMemo<HifzSyncUi>(() => ({
+    config: syncConfig,
+    busy: syncBusy,
+    notice: syncNotice,
+    enable: enableCloudSync,
+    pair: pairCloudSync,
+    syncNow: (manual = true) => runCloudSync(manual),
+    disable: disableCloudSync,
+    dismissNotice: () => setSyncNotice(""),
+  }), [syncConfig, syncBusy, syncNotice, enableCloudSync, pairCloudSync, runCloudSync, disableCloudSync]);
+
   const runTasmee = useCallback<HifzCtl["runTasmee"]>((launch) => {
     setTasmee(launch);
   }, []);
@@ -157,7 +289,8 @@ export default function HifzApp({ account }: { account: Account }) {
     closeMushaf,
     selectedPlanId,
     setSelectedPlanId,
-  }), [account, state, update, toast, view, go, tasmee, runTasmee, closeTasmee, mushaf, openMushaf, closeMushaf, selectedPlanId]);
+    sync: syncUi,
+  }), [account, state, update, toast, view, go, tasmee, runTasmee, closeTasmee, mushaf, openMushaf, closeMushaf, selectedPlanId, syncUi]);
 
   const activeTab: HifzView = view === "home" || view === "placement" || view === "settings" ? "session" : view;
   const levelName = LEVELS[Math.max(0, Math.min(5, (state.profile.level || 1) - 1))].name;

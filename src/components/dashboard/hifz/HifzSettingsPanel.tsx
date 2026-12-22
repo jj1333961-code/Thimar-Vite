@@ -36,7 +36,13 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
   const [importMode, setImportMode] = useState<"merge" | "replace">("merge");
   const [importMessage, setImportMessage] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
+  const [syncInput, setSyncInput] = useState("");
+  const [confirmDeleteRemote, setConfirmDeleteRemote] = useState(false);
+  const [syncCopied, setSyncCopied] = useState(false);
+  const [showSyncKey, setShowSyncKey] = useState(false);
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const sync = ctl.sync;
+  const syncEnabled = Boolean(sync.config?.enabled && sync.config?.key);
 
   useEffect(() => {
     setDraft(state.settings);
@@ -121,8 +127,126 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
     <div className="hifz-panel">
       <div className="hifz-card hifz-hero-card">
         <h2 className="hifz-h2">إعدادات الحفظ</h2>
-        <p className="hifz-muted">تنبيه: المزامنة السحابية بين الأجهزة غير متاحة حاليًا لنظام الحفظ؛ بياناتك محفوظة محليًا على هذا الجهاز، ويمكنك نقلها يدويًا عبر التصدير والاستيراد بدمج آمن بلا تكرار.</p>
+        <p className="hifz-muted">بياناتك محفوظة محليًا أولًا ليعمل النظام دون إنترنت. يمكنك تفعيل المزامنة السحابية الآمنة لمشاركة تقدمك بين أجهزتك، أو نقل البيانات يدويًا عبر التصدير والاستيراد بدمج آمن بلا تكرار.</p>
       </div>
+
+      <div className="hifz-card">
+        <h3>المزامنة السحابية بين الأجهزة</h3>
+        <p className="hifz-muted hifz-small">
+          مزامنة بلا حساب: يُنشأ مفتاح سري عشوائي (256 بت) على جهازك، والخادم يخزن تقدّمك تحت بصمة SHA-256 للمفتاح فقط. لا تُرسل رسائل رفيق الحفظ إلى الخادم، وتبقى بياناتك على جهازك وتُدمج النسخ تلقائيًا دون فقدان أو تكرار. تعمل دون إنترنت وتُزامن عند توفره.
+        </p>
+        {!syncEnabled ? (
+          <>
+            <div className="hifz-actions">
+              <button type="button" className="hifz-btn hifz-btn-primary" disabled={sync.busy} onClick={() => void sync.enable()}>
+                {sync.busy ? "جارٍ التفعيل..." : "🔗 تفعيل المزامنة على هذا الجهاز"}
+              </button>
+            </div>
+            <div className="hifz-field">
+              <span>أو اربط هذا الجهاز بمفتاح من جهاز آخر</span>
+              <input
+                type="text"
+                dir="ltr"
+                autoComplete="off"
+                spellCheck={false}
+                value={syncInput}
+                placeholder="الصق مفتاح المزامنة (43 حرفًا)"
+                onChange={(e) => setSyncInput(e.target.value)}
+                aria-label="مفتاح المزامنة"
+              />
+            </div>
+            <div className="hifz-actions">
+              <button
+                type="button"
+                className="hifz-btn hifz-btn-ghost"
+                disabled={sync.busy || !syncInput.trim()}
+                onClick={async () => {
+                  const ok = await sync.pair(syncInput.trim());
+                  if (ok) setSyncInput("");
+                }}
+              >
+                📥 ربط بمفتاح موجود
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="hifz-field">
+              <span>مفتاح المزامنة (سرّي — احتفظ به لربط أجهزتك الأخرى)</span>
+              <input
+                type="text"
+                dir="ltr"
+                readOnly
+                value={showSyncKey ? sync.config?.key ?? "" : `${(sync.config?.key ?? "").slice(0, 6)}•••••••••••••••••••••••••••••••••••••${(sync.config?.key ?? "").slice(-4)}`}
+                aria-label="مفتاح المزامنة"
+                onFocus={() => setShowSyncKey(true)}
+              />
+            </div>
+            <div className="hifz-actions">
+              <button
+                type="button"
+                className="hifz-btn hifz-btn-ghost"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(sync.config?.key ?? "");
+                    setSyncCopied(true);
+                    ctl.toast("نُسخ مفتاح المزامنة ✓");
+                    window.setTimeout(() => setSyncCopied(false), 2000);
+                  } catch {
+                    setShowSyncKey(true);
+                    ctl.toast("تعذّر النسخ التلقائي — انسخ المفتاح يدويًا من الحقل.", "error");
+                  }
+                }}
+              >
+                {syncCopied ? "✓ نُسخ" : "📋 نسخ المفتاح"}
+              </button>
+              <button type="button" className="hifz-btn hifz-btn-primary" disabled={sync.busy} onClick={() => void sync.syncNow(true)}>
+                {sync.busy ? "جارٍ المزامنة..." : "🔄 مزامنة الآن"}
+              </button>
+            </div>
+            <p className="hifz-muted hifz-small">
+              آخر مزامنة: {sync.config?.lastSyncAt ? new Date(sync.config.lastSyncAt).toLocaleString("ar-EG") : "لم تتم بعد"}
+              {sync.config?.lastError ? <span className="hifz-warn"> — آخر خطأ: {sync.config.lastError}</span> : null}
+            </p>
+            <div className="hifz-actions">
+              <button type="button" className="hifz-btn hifz-btn-ghost" disabled={sync.busy} onClick={() => void sync.disable(false)}>
+                ⏸️ إيقاف الربط على هذا الجهاز
+              </button>
+              <button type="button" className="hifz-btn hifz-btn-ghost hifz-danger" disabled={sync.busy} onClick={() => setConfirmDeleteRemote(true)}>
+                🗑️ إيقاف الربط وحذف النسخة السحابية
+              </button>
+            </div>
+          </>
+        )}
+        {sync.notice ? (
+          <p className="hifz-note" role="status">
+            {sync.notice}{" "}
+            <button type="button" className="hifz-btn hifz-btn-ghost hifz-small" onClick={sync.dismissNotice}>إخفاء</button>
+          </p>
+        ) : null}
+      </div>
+
+      {confirmDeleteRemote ? (
+        <div className="hifz-modal-backdrop" onClick={() => setConfirmDeleteRemote(false)}>
+          <div className="hifz-modal" onClick={(event) => event.stopPropagation()}>
+            <h3>حذف النسخة السحابية</h3>
+            <p>سيُحذف تقدّمك المحفوظ على الخادم لهذا المفتاح نهائيًا، ولن تتمكن من مزامنة أجهزتك الأخرى عبره. بياناتك المحلية على هذا الجهاز لن تُحذف.</p>
+            <div className="hifz-actions">
+              <button
+                type="button"
+                className="hifz-btn hifz-btn-danger"
+                onClick={() => {
+                  setConfirmDeleteRemote(false);
+                  void sync.disable(true);
+                }}
+              >
+                نعم، احذف النسخة السحابية
+              </button>
+              <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => setConfirmDeleteRemote(false)}>إلغاء</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       <div className="hifz-card">
         <h3>القارئ والتلاوة</h3>
@@ -192,7 +316,7 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
           <label className="hifz-check"><input type="checkbox" checked={draft.notificationsEnabled} onChange={(e) => patch({ notificationsEnabled: e.target.checked })} /><span>تفعيل التذكير اليومي: «{HIFZ_BODY}»</span></label>
           <label className="hifz-check"><input type="checkbox" checked={draft.absenceNudge} onChange={(e) => patch({ absenceNudge: e.target.checked })} /><span>إشعار تشجيعي لطيف عند الانقطاع عن الحفظ</span></label>
         </div>
-        <p className="hifz-muted hifz-small">حالة إذن الإشعارات: {permission === "granted" ? "مسموح ✓" : permission === "denied" ? "مرفوض" : permission === "unsupported" ? "غير مدعوم في هذا المتصفح/الجهاز" : "سيُطلب عند التفعيل"}. على الويب يعمل التذكير والتشجيع أثناء فتح التطبيق (فحص كل دقيقة)؛ وعلى Android يُجدول عبر إشعارات Capacitor المحلية عند بناء التطبيق.</p>
+        <p className="hifz-muted hifz-small">حالة إذن الإشعارات: {permission === "granted" ? "مسموح ✓" : permission === "denied" ? "مرفوض" : permission === "unsupported" ? "غير مدعوم في هذا المتصفح/الجهاز" : "سيُطلب عند التفعيل"}. على الويب يعمل التذكير والتشجيع أثناء فتح التطبيق (فحص كل دقيقة). على Android: إن توفر جسر الجدولة الأصلي في التطبيق تُجدول الإشعارات محليًا لتعمل بعد إغلاق التطبيق وبعد إعادة التشغيل، وإلا تعمل أثناء فتح التطبيق فقط عبر إشعارات النظام.</p>
         <div className="hifz-actions">
           <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => void sendTestNotification()}>🔔 إرسال إشعار تجريبي</button>
         </div>

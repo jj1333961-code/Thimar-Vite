@@ -1,10 +1,12 @@
 /* ثمار — عامل الخدمة: يشغّل التطبيق والمصحف والتحفة والأذكار والأحاديث دون إنترنت. */
-const VERSION = "v85";
+const VERSION = "v95";
 const SHELL_CACHE = `thimar-shell-${VERSION}`;
 const DATA_CACHE = "thimar-data-v1";
 const RUNTIME_CACHE = "thimar-runtime-v1";
 const MUSHAF_CACHE = "thimar-mushaf-pages-v3";
 const LARGE_CACHE = "thimar-large-v1";
+/* أصوات السور المحمّلة للاستماع دون إنترنت: تبقى بعد تحديث نسخة التطبيق. */
+const QURAN_AUDIO_CACHE = "thimar-quran-audio-v1";
 /* صور الصلوات والأذان: كاش ثابت لا يُحذف عند تحديث نسخة التطبيق. */
 const ADHAN_CACHE = "thimar-adhan-v1";
 
@@ -17,19 +19,11 @@ const CORE = [
   "/icons/apple-touch-icon.png",
 ];
 
-/* صور كل الصلوات + أذان افتراضي، لتظهر شاشة الصلاة وتُشغّل الصوت دون إنترنت. */
-const ADHAN_ASSETS = [
-  "/adhan/prayer/fajr.jpg",
-  "/adhan/prayer/dhuhr.jpg",
-  "/adhan/prayer/asr.jpg",
-  "/adhan/prayer/maghrib.jpg",
-  "/adhan/prayer/isha.jpg",
-  "/adhan/azan1.mp3",
-  "/adhan/imadi.mp3",
-  "/adhan/hamathani.mp3",
-  "/adhan/afasy-fajr.mp3",
-];
-
+/*
+ * لا نُخزّن ملفات المصحف (٦ م.ب) ولا أصوات الأذان (٤ م.ب) عند تثبيت العامل:
+ * كان ذلك ينزّل ~١٠ م.ب مع كل تحديث للتطبيق فيبطئ الفتح على الجوال.
+ * صارت تُخزَّن عند أول استخدام فقط (انظر معالج fetch أدناه).
+ */
 /** يجلب ملفات البناء المضفّرة (assets/*.js و*.css) من صفحة index. */
 async function assetUrls() {
   try {
@@ -63,11 +57,10 @@ async function addAllSafe(cacheName, urls) {
 self.addEventListener("install", (event) => {
   event.waitUntil(
     (async () => {
-      // تخزين الغلاف (shell) والأصول المضفّرة (JS/CSS) لضمان الفتح دون إنترنت
-      // بعد أول زيارة (أو تحديث) — لا نعتمد على التخزين التلقائي فقط.
+      // تخزين الغلاف فقط (HTML + الحزمة الأساسية + الأيقونات) — خفيف وسريع.
+      // بقية الملفات (المصحف، الأذان، الخطوط) تُخزَّن عند أول استخدام.
       const assets = await assetUrls();
       await addAllSafe(SHELL_CACHE, [...CORE, ...assets]);
-      await addAllSafe(ADHAN_CACHE, ADHAN_ASSETS);
       await self.skipWaiting();
     })(),
   );
@@ -87,6 +80,7 @@ self.addEventListener("activate", (event) => {
               key !== MUSHAF_CACHE &&
               key !== LARGE_CACHE &&
               key !== ADHAN_CACHE &&
+              key !== QURAN_AUDIO_CACHE &&
               key !== "thimar-quran-v1" &&
               key.startsWith("thimar-"),
           )
@@ -97,7 +91,7 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-/** يعرض النسخة المحفوظة فورًا ثم يحدّثها في الخلفية: لا تنزيل متكرر عند كل فتح. */
+/** يعرض النسخة المحفوظة فورًا ثم يحدّثها في الخلفية (غير مستخدم للملفات الثابتة الآن). */
 async function staleWhileRevalidate(request, cacheName) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
@@ -117,20 +111,13 @@ async function staleWhileRevalidate(request, cacheName) {
   return response || new Response("", { status: 504 });
 }
 
-/** يستجيب من الكاش أولًا، ويحدّث النسخة في الخلفية. */
+/** يستجيب من الكاش مباشرة بلا أي تنزيل إضافي؛ وإلا يجلب مرة واحدة ويحفظ. */
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
   const cached = await cache.match(request);
-  if (cached) {
-    fetch(request)
-      .then((response) => {
-        if (response.ok) cache.put(request, response.clone());
-      })
-      .catch(() => {});
-    return cached;
-  }
+  if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok) cache.put(request, response.clone());
+  if (response.ok) cache.put(request, response.clone()).catch(() => {});
   return response;
 }
 
@@ -264,10 +251,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  /* ملفات البناء المضفّرة: من الكاش فورًا مع تحديث في الخلفية (أو من الشبكة أول مرة). */
-  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/fonts/")) {
+  /* ملفات البناء المضفّرة (أسماؤها ببصمة ثابتة): من الكاش مباشرة بلا إعادة تنزيل. */
+  if (url.pathname.startsWith("/assets/")) {
     const cacheName = url.pathname.startsWith("/assets/large/") ? LARGE_CACHE : SHELL_CACHE;
-    event.respondWith(staleWhileRevalidate(request, cacheName));
+    event.respondWith(cacheFirst(request, cacheName));
+    return;
+  }
+  if (url.pathname.startsWith("/fonts/")) {
+    event.respondWith(cacheFirst(request, SHELL_CACHE));
     return;
   }
 
@@ -277,19 +268,22 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // مزامنة الحفظ: استجابة خاصة بمفتاح المستخدم (ترويسة) — لا تُخزَّن في كاش عامل الخدمة
+  // (مفتاح الكاش هو الرابط فقط)، ويتركها عامل الخدمة للشبكة مباشرةً ليعمل فشل الاتصال بصدق.
+  if (url.pathname === "/api/hifz/sync") return;
+
   if (url.pathname.startsWith("/api/")) {
     event.respondWith(networkFirst(request, SHELL_CACHE));
     return;
   }
 
-  /* بيانات المصحف والصور والأيقونات مثبَّتة مع التطبيق: تُعرض من الكاش فورًا
-     وتُحدَّث في الخلفية، فلا يُعاد تنزيل المصحف عند كل فتح. */
+  /* بيانات المصحف والأيقونات: من الكاش فورًا بعد أول استخدام بلا إعادة تنزيل في الخلفية. */
   if (
     url.pathname.startsWith("/icons/") ||
     url.pathname.startsWith("/quran/") ||
     url.pathname === "/manifest.webmanifest"
   ) {
-    event.respondWith(staleWhileRevalidate(request, SHELL_CACHE));
+    event.respondWith(cacheFirst(request, SHELL_CACHE));
     return;
   }
 
@@ -390,9 +384,14 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const target = (event.notification.data && event.notification.data.url) || "/";
   event.waitUntil(
-    clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(async (clientList) => {
       for (const client of clientList) {
-        if ("focus" in client) return client.focus();
+        if ("focus" in client) {
+          if ("navigate" in client && target && target !== "/") {
+            try { await client.navigate(target); } catch { /* ignore */ }
+          }
+          return client.focus();
+        }
       }
       if (clients.openWindow) return clients.openWindow(target);
     })
