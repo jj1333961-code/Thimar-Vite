@@ -10,15 +10,18 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.VIBRATE" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <!-- تنزيل تحديث APK داخل التطبيق (خدمة أمامية) وفتح مُثبّت النظام بالموافقة. -->
   <!--
+    أذونات مستخدمة (عرض نافذة الأذان فوق التطبيقات عند وقت الصلاة، بموافقة المستخدم):
+    - SYSTEM_ALERT_WINDOW: عرض نافذة الأذان فوق التطبيقات. يُطلب الإذن صراحة من المستخدم
+      (إعدادات → تطبيقات → ثمار → عرض فوق التطبيقات). بدونه يبقى الأذان إشعارًا فقط.
     أذونات محذوفة عن قصد (سياسة «تطبيق غير ضار»):
-    - SYSTEM_ALERT_WINDOW: لا عرض فوق التطبيقات.
-    - USE_FULL_SCREEN_INTENT: لا شاشة كاملة قسرية؛ شاشة الأذان تُفتح من الإشعار.
+    - USE_FULL_SCREEN_INTENT: لا شاشة كاملة قسرية؛ شاشة الأذان تُفتح من الإشعار/النافذة.
     - REQUEST_INSTALL_PACKAGES: مطلوب فقط لفتح مُثبّت النظام بعد تنزيل APK
       والتحقق من حجمه وبصمة SHA-256. لا يوجد تثبيت صامت ولا تجاوز لحماية أندرويد.
     - REQUEST_IGNORE_BATTERY_OPTIMIZATIONS و USE_EXACT_ALARM: غير مستخدمة.
@@ -69,6 +72,10 @@
       android:exported="false"
       android:foregroundServiceType="mediaPlayback" />
     <service
+      android:name=".FloatingOverlayService"
+      android:exported="false"
+      android:foregroundServiceType="mediaPlayback" />
+    <service
       android:name=".ThimarMessagingService"
       android:exported="false">
       <intent-filter>
@@ -85,6 +92,16 @@
       </intent-filter>
     </receiver>
     <receiver android:name=".AdhanAlarmReceiver" android:exported="false" />
+    <receiver android:name=".HifzBootReceiver" android:exported="false"
+      android:enabled="true">
+      <intent-filter>
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+        <action android:name="android.intent.action.TIME_SET" />
+      </intent-filter>
+    </receiver>
+    <receiver android:name=".HifzAlarmReceiver" android:exported="false" />
     <meta-data
       android:name="com.google.firebase.messaging.default_notification_channel_id"
       android:value="thimar_notifications" />

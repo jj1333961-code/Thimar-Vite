@@ -264,6 +264,17 @@ public class PushBridge {
     NotificationHelper.openSettings(activity);
   }
 
+  /** يعرض إشعارًا محليًا من التطبيق (رسالة جديدة أو رد المساعد الذكي) في الخلفية. */
+  @JavascriptInterface
+  public void showNotification(String title, String body, String url, String tag) {
+    if (!allowed()) return;
+    Activity current = activityRef.get();
+    if (current == null) return;
+    final Context app = current.getApplicationContext();
+    final String safeTag = (tag == null || tag.trim().isEmpty()) ? "thimar-local" : tag.trim();
+    MAIN.post(() -> NotificationHelper.show(app, title, body, url, safeTag));
+  }
+
   @JavascriptInterface
   public void setActiveConversation(String conversationId) {
     if (!allowed()) return;
@@ -301,6 +312,25 @@ public class PushBridge {
         LaunchLog.add(activity, "تعذّر تغيير إبقاء الشاشة مفتوحة: " + error.getMessage());
       }
     });
+  }
+
+  /** يجدول إشعارات الحفظ محليًا (AlarmManager) لتعمل بعد إغلاق التطبيق. */
+  @JavascriptInterface
+  public boolean scheduleHifz(String json) {
+    if (!allowed()) return false;
+    Activity current = activityRef.get();
+    if (current == null) return false;
+    NotificationHelper.ensureChannel(current);
+    return HifzNotificationScheduler.schedule(current.getApplicationContext(), json);
+  }
+
+  /** يلغي كل إشعارات الحفظ المجدولة. */
+  @JavascriptInterface
+  public void cancelHifz() {
+    if (!allowed()) return;
+    Activity current = activityRef.get();
+    if (current == null) return;
+    HifzNotificationScheduler.cancel(current.getApplicationContext());
   }
 
   @JavascriptInterface

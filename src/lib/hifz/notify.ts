@@ -17,15 +17,40 @@ const ID_BASE = 650000;
 const ID_RANGE = 4000;
 const MAX_SCHEDULED = 60;
 
-function isNative(): boolean {
+type ThimarNativeBridge = {
+  permission?: () => string;
+  requestPermission?: () => void;
+  showNotification?: (title: string, body: string, url: string, tag: string) => void;
+  scheduleHifz?: (json: string) => boolean;
+  cancelHifz?: () => void;
+};
+
+/** جسر تطبيق أندرويد المخصص (WebView) — التطبيق ليس Capacitor. */
+function nativeBridge(): ThimarNativeBridge | null {
   try {
-    // استيراد ديناميكي كسول لتفادي تحميل Capacitor عند عدم الحاجة
+    const bridge = (globalThis as unknown as { ThimarNative?: ThimarNativeBridge }).ThimarNative;
+    return bridge && typeof bridge === "object" ? bridge : null;
+  } catch {
+    return null;
+  }
+}
+
+function isCapacitorNative(): boolean {
+  try {
     const scope = globalThis as unknown as { Capacitor?: { isNativePlatform?: () => boolean } };
     if (scope.Capacitor?.isNativePlatform) return scope.Capacitor.isNativePlatform();
   } catch {
     /* ignore */
   }
   return false;
+}
+
+function mapPermission(value: unknown): PermissionState {
+  const text = String(value ?? "");
+  if (text === "granted") return "granted";
+  if (text === "denied") return "denied";
+  if (text === "prompt" || text === "default") return "prompt";
+  return "unsupported";
 }
 
 /** أول 14 موعدًا قادمًا وفق الوقت والأيام المختارة. */
@@ -57,7 +82,15 @@ async function loadLocalNotifications() {
 export type PermissionState = "granted" | "denied" | "prompt" | "unsupported";
 
 export async function hifzNotificationPermission(): Promise<PermissionState> {
-  if (isNative()) {
+  const bridge = nativeBridge();
+  if (bridge && typeof bridge.permission === "function") {
+    try {
+      return mapPermission(bridge.permission());
+    } catch {
+      return "unsupported";
+    }
+  }
+  if (isCapacitorNative()) {
     const LocalNotifications = await loadLocalNotifications();
     if (!LocalNotifications) return "unsupported";
     try {
@@ -76,7 +109,47 @@ export async function hifzNotificationPermission(): Promise<PermissionState> {
 
 /** طلب إذن الإشعارات — يُستدعى من نقرة مباشرة للمستخدم. */
 export async function requestHifzNotificationPermission(): Promise<PermissionState> {
-  if (isNative()) {
+  const bridge = nativeBridge();
+  if (bridge && typeof bridge.requestPermission === "function") {
+    if (typeof bridge.permission === "function" && bridge.permission() === "granted") return "granted";
+    // التطبيق المخصص يرسل حدث thimar:push-permission بنتيجة الإذن (أو نستطلع الحالة).
+    const outcome = await new Promise<boolean | null>((resolve) => {
+      let done = false;
+      const finish = (value: boolean | null) => {
+        if (done) return;
+        done = true;
+        window.removeEventListener("thimar:push-permission", onPermission);
+        window.clearTimeout(timer);
+        window.clearInterval(pollTimer);
+        resolve(value);
+      };
+      const onPermission = (event: Event) => {
+        const granted = Boolean((event as CustomEvent<{ granted?: boolean }>).detail?.granted);
+        finish(granted);
+      };
+      const timer = window.setTimeout(() => finish(null), 30_000);
+      const pollTimer = window.setInterval(() => {
+        try {
+          const state = typeof bridge.permission === "function" ? String(bridge.permission()) : "";
+          if (state === "granted") finish(true);
+          else if (state === "denied") finish(false);
+        } catch {
+          /* ignore */
+        }
+      }, 600);
+      window.addEventListener("thimar:push-permission", onPermission);
+      try {
+        bridge.requestPermission?.();
+      } catch {
+        finish(null);
+      }
+    });
+    const state = await hifzNotificationPermission();
+    if (outcome === true || state === "granted") return "granted";
+    if (outcome === false) return "denied";
+    return state;
+  }
+  if (isCapacitorNative()) {
     const LocalNotifications = await loadLocalNotifications();
     if (!LocalNotifications) return "unsupported";
     try {
@@ -106,7 +179,27 @@ function hashId(value: string): number {
 
 /** يُعيد جدولة إشعارات الحفظ المحلية على الجهاز وفق الإعدادات الحالية. */
 export async function syncHifzNotifications(settings: HifzSettings, accountId: string, now = Date.now()): Promise<boolean> {
-  if (!isNative()) return false;
+  const bridge = nativeBridge();
+  if (bridge && typeof bridge.scheduleHifz === "function") {
+    try {
+      if (typeof bridge.permission === "function" && bridge.permission() !== "granted") return false;
+      if (!settings.notificationsEnabled) {
+        bridge.cancelHifz?.();
+        return true;
+      }
+      const occurrences = nextHifzOccurrences(settings, now, MAX_SCHEDULED);
+      const payload = occurrences.map((at, index) => ({
+        at,
+        title: HIFZ_TITLE,
+        body: HIFZ_BODY,
+        tag: `thimar-hifz-${index}`,
+      }));
+      return bridge.scheduleHifz(JSON.stringify(payload)) !== false;
+    } catch {
+      return false;
+    }
+  }
+  if (!isCapacitorNative()) return false;
   const LocalNotifications = await loadLocalNotifications();
   if (!LocalNotifications) return false;
   try {
@@ -142,7 +235,16 @@ export async function syncHifzNotifications(settings: HifzSettings, accountId: s
 
 /** إلغاء إشعارات الحفظ المجدولة (عند الإيقاف). */
 export async function cancelHifzNotifications(): Promise<void> {
-  if (!isNative()) return;
+  const bridge = nativeBridge();
+  if (bridge && typeof bridge.cancelHifz === "function") {
+    try {
+      bridge.cancelHifz();
+      return;
+    } catch {
+      /* ignore */
+    }
+  }
+  if (!isCapacitorNative()) return;
   const LocalNotifications = await loadLocalNotifications();
   if (!LocalNotifications) return;
   try {
@@ -170,9 +272,13 @@ export async function runHifzReminderCheck(state: HifzState, now = Date.now()): 
   const nowMinutes = new Date(now).getHours() * 60 + new Date(now).getMinutes();
   const allowedDay = !settings.weekdays?.length || settings.weekdays.includes(new Date(now).getDay());
   const permission = await hifzNotificationPermission();
-  const canNotify = permission === "granted" || isNative();
+  const canNotify = permission === "granted" || isCapacitorNative();
+  // إن وُجدت جدولة أصلية (أندرويد) فتتولى هي التذكير اليومي حتى مع إغلاق التطبيق،
+  // فلا نرسل نسخة ثانية أثناء فتح التطبيق لتفادي التكرار.
+  const bridge = nativeBridge();
+  const hasNativeScheduler = Boolean(bridge && typeof bridge.scheduleHifz === "function" && permission === "granted" && settings.notificationsEnabled);
 
-  if (settings.notificationsEnabled && canNotify && allowedDay && nowMinutes >= targetMinutes && nowMinutes - targetMinutes < 180) {
+  if (!hasNativeScheduler && settings.notificationsEnabled && canNotify && allowedDay && nowMinutes >= targetMinutes && nowMinutes - targetMinutes < 180) {
     const key = `${today} ${settings.dailyTime}`;
     if (settings.lastReminderSent !== key) {
       await showSystemNotification(HIFZ_TITLE, HIFZ_BODY, { url: "/", tag: "hifz-daily" });
