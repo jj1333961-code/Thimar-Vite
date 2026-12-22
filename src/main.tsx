@@ -13,13 +13,23 @@ import "./thimar-redesign.css";
 import "./styles-duel.css";
 import "./styles-tasbih.css";
 import "./styles-mushaf-fit.css";
-import "./styles-memo.css";
+import "./styles-hifz.css";
 import "./styles-challenges.css";
 import "./styles-arena.css";
 import "./styles-lighting.css";
+import "./styles-auth-feedback.css";
+import "./styles-adhan.css";
+import "./styles-device-auto.css";
 
 /* مراقبة أخطاء الإنتاج: مستمعات عامة + سياق الحساب عند الدخول. */
 installErrorMonitoring();
+
+/* جدولة تذكيرات الجهاز ومزامنتها مع الخادم عند الإقلاع (تعمل والتطبيق مغلق) — بعد أول رسم. */
+window.setTimeout(() => {
+  void import("./lib/reminderSync")
+    .then((mod) => mod.scheduleReminderSyncOnStart())
+    .catch(() => undefined);
+}, 2500);
 
 /* تطبيق المظهر واللغة فور الإقلاع ومتابعة تغييرات النظام في الوضع التلقائي. */
 applyTheme(loadSettings());
@@ -110,15 +120,7 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
 /* لا نُجهّز محرك التسميع تلقائيًا عند الإقلاع: تحميله يستهلك المعالج والذاكرة
    ويبطئ التطبيق على الأجهزة المتوسطة. يُحمَّل عند فتح التسميع فقط. */
 
-/* Quran ASR Small يظل محليًا ويُجهّز فقط عند الحاجة ومع توفر الذاكرة. */
-const warmQuranAsr = () => {
-  void import("./lib/tasmeeEngines")
-    .then((orchestration) => {
-      if (orchestration.readTasmeeEngineMode() === "tilawa") return undefined;
-      if (orchestration.tasmeeMemoryRisk().level === "high") return undefined;
-      return import("./lib/quranAsrSmall").then((engine) => engine.scheduleQuranAsrPreload());
-    })
-    .catch(() => undefined);
-};
-if (document.readyState === "complete") window.setTimeout(warmQuranAsr, 3000);
-else window.addEventListener("load", () => window.setTimeout(warmQuranAsr, 3000), { once: true });
+/*
+ * لا نُجهّز نموذج التعرّف الصوتي تلقائيًا في الخلفية بعد الإقلاع:
+ * تنزيله الثقيل كان يبطئ التطبيق ويستهلك بيانات المستخدم. يُحمَّل عند فتح التسميع فقط.
+ */

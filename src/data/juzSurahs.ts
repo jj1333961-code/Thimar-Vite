@@ -1,4 +1,4 @@
-import { surahs } from "./surahs";
+import { surahs } from "./surahs.ts";
 
 /** عدد آيات كل سورة، من ١ إلى ١١٤ (المجموع ٦٢٣٦). */
 export const surahAyahCounts: number[] = [

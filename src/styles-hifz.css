@@ -1,0 +1,1236 @@
+/* ============================================================
+   نظام حفظ القرآن الجديد (ثمار) — أنماط مستقلة
+   ذهبي/أخضر دافئ · فاتح/داكن عبر [data-theme="dark"] · RTL/LTR
+   Mobile First · بلا تمرير أفقي · يحترم حجم خط الجهاز (rem)
+   ============================================================ */
+
+.hifz-app {
+  --h-bg: #f8f5ec;
+  --h-card: #fffdf7;
+  --h-card-2: #fbf6e9;
+  --h-text: #1b2a22;
+  --h-muted: #6c7268;
+  --h-border: #e7dcc4;
+  --h-gold: #b8892f;
+  --h-gold-strong: #9a6f1f;
+  --h-gold-soft: #f6e9cb;
+  --h-green: #1d5b3a;
+  --h-green-2: #2a7a4f;
+  --h-green-soft: #e6f2ea;
+  --h-danger: #b3261e;
+  --h-danger-soft: #fdecea;
+  --h-warn: #9a6400;
+  --h-warn-soft: #fff4d6;
+  --h-ok: #1f7a48;
+  --h-shadow: 0 6px 22px rgba(90, 70, 20, 0.08);
+  --h-radius: 16px;
+
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  padding: 0.75rem clamp(0.6rem, 2.5vw, 1.25rem) 2.5rem;
+  color: var(--h-text);
+  background: transparent;
+  font-family: inherit;
+  line-height: 1.65;
+  font-size: 1rem;
+  overflow-x: clip;
+  direction: inherit;
+}
+
+.hifz-app *,
+.hifz-app *::before,
+.hifz-app *::after {
+  box-sizing: border-box;
+}
+
+[data-theme="dark"] .hifz-app {
+  --h-bg: #101713;
+  --h-card: #17211b;
+  --h-card-2: #1d2a22;
+  --h-text: #f1f5ef;
+  --h-muted: #a8b3a9;
+  --h-border: #2c3c32;
+  --h-gold: #e0b45c;
+  --h-gold-strong: #f0c977;
+  --h-gold-soft: #33290f;
+  --h-green: #7ad3a2;
+  --h-green-2: #58bd88;
+  --h-green-soft: #16301f;
+  --h-danger: #ff8f86;
+  --h-danger-soft: #3a1a17;
+  --h-warn: #f2c25e;
+  --h-warn-soft: #33290f;
+  --h-ok: #7ad3a2;
+  --h-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- الترويسة والتبويبات ---------- */
+.hifz-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+.hifz-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.hifz-brand-icon {
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 1.4rem;
+  background: linear-gradient(135deg, var(--h-gold-soft), var(--h-green-soft));
+  border: 1px solid var(--h-border);
+  flex: none;
+}
+.hifz-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--h-green);
+  line-height: 1.3;
+}
+.hifz-top-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.hifz-icon-btn {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 12px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card);
+  color: var(--h-text);
+  font-size: 1.1rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.15s, border-color 0.15s;
+}
+.hifz-icon-btn:hover,
+.hifz-icon-btn.is-active {
+  background: var(--h-gold-soft);
+  border-color: var(--h-gold);
+}
+
+.hifz-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  margin-bottom: 0.9rem;
+  background: var(--h-card);
+  border: 1px solid var(--h-border);
+  border-radius: var(--h-radius);
+  box-shadow: var(--h-shadow);
+}
+.hifz-tab {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 11px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--h-muted);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+.hifz-tab:hover {
+  background: var(--h-card-2);
+  color: var(--h-text);
+}
+.hifz-tab.is-active {
+  background: linear-gradient(135deg, var(--h-gold-soft), var(--h-green-soft));
+  color: var(--h-green);
+  border-color: var(--h-gold);
+}
+
+.hifz-content {
+  display: block;
+  min-width: 0;
+}
+
+/* ---------- البطاقات والعناوين ---------- */
+.hifz-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  min-width: 0;
+  max-width: 1120px;
+  margin: 0 auto;
+}
+.hifz-card {
+  background: var(--h-card);
+  border: 1px solid var(--h-border);
+  border-radius: var(--h-radius);
+  padding: clamp(0.8rem, 2.5vw, 1.2rem);
+  box-shadow: var(--h-shadow);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hifz-hero-card {
+  background: linear-gradient(140deg, var(--h-card) 0%, var(--h-card-2) 100%);
+  border-color: var(--h-gold);
+}
+.hifz-card h3,
+.hifz-card h4 {
+  margin: 0 0 0.5rem;
+  color: var(--h-green);
+  font-weight: 800;
+  line-height: 1.4;
+}
+.hifz-card h3 { font-size: 1.08rem; }
+.hifz-card h4 { font-size: 0.98rem; margin-top: 0.8rem; }
+.hifz-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+.hifz-card-head > div { min-width: 0; flex: 1 1 220px; }
+.hifz-card-head h3 { margin-top: 0; }
+.hifz-h2 {
+  margin: 0 0 0.3rem;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--h-green);
+  line-height: 1.35;
+}
+.hifz-muted { color: var(--h-muted); margin: 0.25rem 0; }
+.hifz-small { font-size: 0.82rem; line-height: 1.6; }
+.hifz-note {
+  margin: 0.5rem 0;
+  padding: 0.55rem 0.75rem;
+  border-inline-start: 4px solid var(--h-gold);
+  background: var(--h-card-2);
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+.hifz-success { color: var(--h-ok); font-weight: 700; margin: 0.5rem 0; }
+.hifz-ok { color: var(--h-ok); }
+.hifz-warn { color: var(--h-warn); font-weight: 600; }
+.hifz-bad { color: var(--h-danger); font-weight: 700; }
+.hifz-error {
+  color: var(--h-danger);
+  background: var(--h-danger-soft);
+  border-radius: 10px;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.9rem;
+  margin: 0.5rem 0;
+}
+.hifz-empty {
+  text-align: center;
+  padding: 2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+}
+.hifz-empty p { margin: 0; color: var(--h-muted); max-width: 460px; }
+
+/* ---------- الأزرار ---------- */
+.hifz-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.95rem;
+  border-radius: 12px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card);
+  color: var(--h-text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.12s, background 0.15s, border-color 0.15s, opacity 0.15s;
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
+.hifz-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.hifz-btn:active:not(:disabled) { transform: translateY(0); }
+.hifz-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.hifz-btn:focus-visible,
+.hifz-tab:focus-visible,
+.hifz-chip:focus-visible,
+.hifz-step:focus-visible,
+.hifz-icon-btn:focus-visible,
+.hifz-option:focus-visible {
+  outline: 2px solid var(--h-gold);
+  outline-offset: 2px;
+}
+.hifz-btn-primary {
+  background: linear-gradient(135deg, var(--h-green), var(--h-green-2));
+  border-color: transparent;
+  color: #fff;
+}
+[data-theme="dark"] .hifz-btn-primary { color: #0c1a12; }
+.hifz-btn-gold {
+  background: linear-gradient(135deg, var(--h-gold), var(--h-gold-strong));
+  border-color: transparent;
+  color: #fff;
+}
+[data-theme="dark"] .hifz-btn-gold { color: #1b1405; }
+.hifz-btn-ghost {
+  background: transparent;
+  color: var(--h-text);
+}
+.hifz-btn-ghost:hover:not(:disabled) { background: var(--h-card-2); border-color: var(--h-gold); }
+.hifz-btn-danger {
+  background: var(--h-danger);
+  border-color: transparent;
+  color: #fff;
+}
+[data-theme="dark"] .hifz-btn-danger { color: #2a0d0b; }
+.hifz-danger { color: var(--h-danger); }
+.hifz-btn.hifz-danger { border-color: var(--h-danger); }
+
+.hifz-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.65rem;
+}
+.hifz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+  margin-top: 0.4rem;
+}
+.hifz-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--h-green);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ---------- الشرائح والوسوم ---------- */
+.hifz-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background: var(--h-green-soft);
+  color: var(--h-green);
+  border: 1px solid var(--h-border);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  max-width: 100%;
+}
+.hifz-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--h-card-2);
+  border: 1px solid var(--h-border);
+}
+.hifz-badge.is-active { background: var(--h-green-soft); color: var(--h-ok); border-color: var(--h-ok); }
+.hifz-badge.is-paused { background: var(--h-warn-soft); color: var(--h-warn); border-color: var(--h-warn); }
+.hifz-level-badge {
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--h-gold), var(--h-gold-strong));
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+[data-theme="dark"] .hifz-level-badge { color: #1b1405; }
+
+.hifz-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.5rem 0;
+}
+.hifz-chip {
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card-2);
+  color: var(--h-text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+  max-width: 100%;
+  text-align: start;
+}
+.hifz-chip:hover:not(:disabled) { border-color: var(--h-gold); }
+.hifz-chip.is-active {
+  background: linear-gradient(135deg, var(--h-green-soft), var(--h-gold-soft));
+  border-color: var(--h-gold);
+  color: var(--h-green);
+  font-weight: 800;
+}
+.hifz-chip:disabled { opacity: 0.55; cursor: not-allowed; }
+.hifz-tab-count {
+  font-size: 0.72rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: var(--h-gold-soft);
+  color: var(--h-gold-strong);
+}
+
+/* ---------- الشبكات والنماذج ---------- */
+.hifz-grid2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 0.85rem;
+}
+.hifz-grid4 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(45%, 130px), 1fr));
+  gap: 0.55rem;
+  margin-top: 0.6rem;
+}
+.hifz-grid4 > div {
+  background: var(--h-card);
+  border: 1px solid var(--h-border);
+  border-radius: 12px;
+  padding: 0.55rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+.hifz-grid4 strong {
+  font-size: 1.2rem;
+  color: var(--h-green);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.hifz-grid4 span {
+  font-size: 0.78rem;
+  color: var(--h-muted);
+}
+.hifz-form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0.65rem;
+  align-items: end;
+}
+.hifz-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--h-muted);
+  min-width: 0;
+}
+.hifz-field-btn { justify-content: flex-end; }
+.hifz-input,
+.hifz-textarea,
+.hifz-field select,
+.hifz-field input[type="text"],
+.hifz-field input[type="time"],
+.hifz-field input[type="number"],
+.hifz-field input[type="date"],
+.hifz-field input:not([type]),
+.hifz-chat-form input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0.55rem 0.7rem;
+  border-radius: 11px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card);
+  color: var(--h-text);
+  font: inherit;
+  font-size: 0.95rem;
+}
+.hifz-textarea {
+  resize: vertical;
+  min-height: 5.5rem;
+  line-height: 2;
+  font-size: 1.05rem;
+  margin-top: 0.5rem;
+}
+.hifz-field input:focus,
+.hifz-field select:focus,
+.hifz-input:focus,
+.hifz-textarea:focus,
+.hifz-chat-form input:focus {
+  outline: 2px solid var(--h-gold);
+  outline-offset: 1px;
+}
+.hifz-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0.65rem 0;
+}
+.hifz-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.hifz-check input {
+  width: 1.1rem;
+  height: 1.1rem;
+  margin-top: 0.2rem;
+  accent-color: var(--h-green);
+  flex: none;
+}
+
+/* ---------- شريط التقدم ---------- */
+.hifz-progress {
+  height: 0.6rem;
+  border-radius: 999px;
+  background: var(--h-card-2);
+  border: 1px solid var(--h-border);
+  overflow: hidden;
+  margin: 0.55rem 0;
+}
+.hifz-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--h-green), var(--h-gold));
+  transition: width 0.3s ease;
+}
+
+/* ---------- القوائم ---------- */
+.hifz-simple-list {
+  margin: 0.4rem 0;
+  padding-inline-start: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.92rem;
+}
+.hifz-simple-list li { overflow-wrap: anywhere; }
+
+/* ---------- جلسة اليوم ---------- */
+.hifz-session .hifz-success-card {
+  border-color: var(--h-gold);
+  background: linear-gradient(140deg, var(--h-green-soft), var(--h-card));
+}
+.hifz-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 0.4rem;
+}
+.hifz-step {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.5rem 0.55rem;
+  border-radius: 12px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card);
+  color: var(--h-text);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: start;
+  min-width: 0;
+  transition: border-color 0.15s, background 0.15s;
+}
+.hifz-step span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.hifz-step-dot {
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  background: var(--h-card-2);
+  border: 1px solid var(--h-border);
+  font-size: 0.78rem;
+  color: var(--h-muted);
+}
+.hifz-step.is-active {
+  border-color: var(--h-gold);
+  background: linear-gradient(135deg, var(--h-gold-soft), var(--h-green-soft));
+}
+.hifz-step.is-active .hifz-step-dot { background: var(--h-gold); color: #fff; border-color: transparent; }
+.hifz-step.is-done .hifz-step-dot { background: var(--h-green); color: #fff; border-color: transparent; }
+[data-theme="dark"] .hifz-step.is-done .hifz-step-dot,
+[data-theme="dark"] .hifz-step.is-active .hifz-step-dot { color: #102016; }
+.hifz-step.is-done { border-color: var(--h-green); }
+.hifz-step-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  border-color: var(--h-gold);
+}
+.hifz-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.hifz-step-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+  padding-top: 0.65rem;
+  border-top: 1px dashed var(--h-border);
+}
+
+/* ---------- الآيات والنصوص القرآنية ---------- */
+.hifz-reference {
+  margin-top: 0.55rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 12px;
+  background: var(--h-card-2);
+  border: 1px solid var(--h-border);
+  font-family: "Noto Naskh Arabic", "Amiri", "Scheherazade New", "Traditional Arabic", serif;
+  font-size: 1.3rem;
+  line-height: 2.4;
+  color: var(--h-text);
+  overflow-wrap: anywhere;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.hifz-reference p { margin: 0 0 0.4rem; }
+.hifz-ayat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.5rem;
+  min-width: 0;
+}
+.hifz-ayah,
+.hifz-ayah-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 12px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card-2);
+  text-align: start;
+  min-width: 0;
+}
+.hifz-ayah { cursor: pointer; font: inherit; color: inherit; }
+.hifz-ayah:hover { border-color: var(--h-gold); }
+.hifz-ayah.is-playing { border-color: var(--h-gold); background: var(--h-gold-soft); }
+.hifz-ayah.is-current { box-shadow: 0 0 0 2px var(--h-gold) inset; }
+.hifz-ayah-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem;
+  align-items: center;
+}
+.hifz-ayah-ref {
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--h-gold-strong);
+  background: var(--h-gold-soft);
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  display: inline-block;
+  align-self: flex-start;
+}
+.hifz-ayah-count { font-size: 0.8rem; color: var(--h-muted); font-weight: 700; }
+.hifz-ayah-text {
+  font-family: "Noto Naskh Arabic", "Amiri", "Scheherazade New", "Traditional Arabic", serif;
+  font-size: 1.35rem;
+  line-height: 2.3;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.hifz-segments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+.hifz-segment {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.5rem 0.7rem;
+  border-radius: 12px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card-2);
+  color: var(--h-text);
+  font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif;
+  font-size: 1.15rem;
+  line-height: 1.9;
+  cursor: pointer;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.hifz-segment small { font-family: inherit; font-size: 0.68rem; color: var(--h-muted); font-family: system-ui, sans-serif; }
+.hifz-segment:hover { border-color: var(--h-gold); }
+.hifz-segment.is-done { border-color: var(--h-green); background: var(--h-green-soft); }
+
+.hifz-question {
+  margin: 0.5rem 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 12px;
+  background: var(--h-card-2);
+  border: 1px solid var(--h-border);
+  font-weight: 700;
+  font-size: 0.98rem;
+  overflow-wrap: anywhere;
+}
+.hifz-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+  gap: 0.5rem;
+  margin: 0.5rem 0;
+}
+.hifz-option {
+  padding: 0.65rem 0.6rem;
+  border-radius: 12px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card);
+  color: var(--h-text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: border-color 0.15s, background 0.15s;
+}
+.hifz-option:hover:not(:disabled) { border-color: var(--h-gold); background: var(--h-card-2); }
+.hifz-option.is-right { border-color: var(--h-ok); background: var(--h-green-soft); color: var(--h-ok); }
+.hifz-option.is-wrong { border-color: var(--h-danger); background: var(--h-danger-soft); color: var(--h-danger); }
+.hifz-option:disabled { cursor: default; opacity: 1; }
+
+/* ---------- التسميع ---------- */
+.hifz-tasmee { max-width: 860px; }
+.hifz-record-card { text-align: center; }
+.hifz-record-time {
+  font-size: 2.2rem;
+  font-weight: 800;
+  color: var(--h-danger);
+  font-variant-numeric: tabular-nums;
+  margin: 0.5rem 0;
+}
+.hifz-mic {
+  width: 4.6rem;
+  height: 4.6rem;
+  border-radius: 999px;
+  border: none;
+  background: linear-gradient(135deg, var(--h-green), var(--h-gold));
+  color: #fff;
+  font-size: 1.8rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  margin: 0.4rem auto;
+  box-shadow: 0 8px 24px rgba(29, 91, 58, 0.3);
+}
+.hifz-wave {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 4px;
+  height: 2rem;
+  margin: 0.4rem 0;
+}
+.hifz-wave span {
+  width: 5px;
+  border-radius: 4px;
+  background: var(--h-gold);
+  animation: hifz-wave 0.9s ease-in-out infinite;
+}
+.hifz-wave span:nth-child(2) { animation-delay: 0.15s; }
+.hifz-wave span:nth-child(3) { animation-delay: 0.3s; }
+.hifz-wave span:nth-child(4) { animation-delay: 0.45s; }
+.hifz-wave span:nth-child(5) { animation-delay: 0.6s; }
+@keyframes hifz-wave {
+  0%, 100% { height: 25%; opacity: 0.6; }
+  50% { height: 100%; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hifz-wave span { animation: none; height: 60%; }
+  .hifz-btn, .hifz-progress span { transition: none; }
+}
+.hifz-result-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.8rem;
+  margin-bottom: 0.5rem;
+  border-radius: 14px;
+  background: var(--h-card-2);
+  border: 1px solid var(--h-border);
+}
+.hifz-result-score strong {
+  font-size: 2rem;
+  color: var(--h-green);
+  line-height: 1.2;
+}
+.hifz-result-actions { justify-content: center; }
+.hifz-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  direction: rtl;
+  margin: 0.6rem 0;
+  padding: 0.6rem;
+  border-radius: 12px;
+  background: var(--h-card-2);
+  border: 1px solid var(--h-border);
+}
+.hifz-word {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.45rem;
+  border-radius: 8px;
+  font-family: "Noto Naskh Arabic", "Amiri", "Traditional Arabic", serif;
+  font-size: 1.2rem;
+  line-height: 1.9;
+  border: 1px solid transparent;
+  background: var(--h-card);
+  color: var(--h-text);
+  cursor: pointer;
+}
+.hifz-word.is-ok { color: var(--h-ok); }
+.hifz-word.is-wrong { background: var(--h-danger-soft); border-color: var(--h-danger); color: var(--h-danger); }
+.hifz-word.is-missing { background: var(--h-warn-soft); border-color: var(--h-warn); color: var(--h-warn); text-decoration: line-through; }
+.hifz-word.is-extra { background: var(--h-warn-soft); border-color: var(--h-warn); color: var(--h-warn); text-decoration: underline wavy; }
+.hifz-word.is-uncertain { border-style: dashed; border-color: var(--h-gold); color: var(--h-gold-strong); }
+.hifz-correction { border-color: var(--h-gold); }
+.hifz-dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.3rem 0.7rem;
+  margin: 0.5rem 0;
+  font-size: 0.9rem;
+}
+.hifz-dl dt { color: var(--h-muted); font-weight: 700; }
+.hifz-dl dd { margin: 0; overflow-wrap: anywhere; }
+.hifz-ticks { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+
+/* ---------- المراجعة والآيات الصعبة ---------- */
+.hifz-review-list,
+.hifz-hard-list,
+.hifz-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.hifz-review-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card-2);
+  min-width: 0;
+}
+.hifz-review-item > div { min-width: 0; flex: 1 1 160px; }
+.hifz-hard-card { border-color: var(--h-gold); }
+.hifz-plan-card { border-color: var(--h-border); }
+.hifz-plan-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.8rem;
+  font-size: 0.84rem;
+  color: var(--h-muted);
+}
+.hifz-plan-list .hifz-card.is-paused { opacity: 0.88; border-style: dashed; }
+.hifz-inline-edit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 0.55rem;
+  margin-top: 0.6rem;
+  padding: 0.65rem;
+  border-radius: 12px;
+  border: 1px dashed var(--h-gold);
+  background: var(--h-card-2);
+}
+
+/* ---------- رفيق الحفظ ---------- */
+.hifz-absence-card {
+  border-color: var(--h-gold);
+  background: linear-gradient(140deg, var(--h-gold-soft), var(--h-card));
+}
+.hifz-chat-card { display: flex; flex-direction: column; gap: 0.5rem; }
+.hifz-chat-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  max-height: 440px;
+  min-height: 180px;
+  overflow-y: auto;
+  padding: 0.5rem;
+  border-radius: 12px;
+  background: var(--h-card-2);
+  border: 1px solid var(--h-border);
+}
+.hifz-bubble {
+  max-width: 88%;
+  padding: 0.55rem 0.8rem;
+  border-radius: 14px;
+  font-size: 0.94rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.hifz-bubble p { margin: 0; white-space: pre-wrap; }
+.hifz-bubble small { display: block; margin-top: 0.2rem; font-size: 0.7rem; opacity: 0.75; }
+.hifz-bubble.is-user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, var(--h-green), var(--h-green-2));
+  color: #fff;
+  border-end-end-radius: 4px;
+}
+[data-theme="dark"] .hifz-bubble.is-user { color: #0c1a12; }
+.hifz-bubble.is-assistant {
+  align-self: flex-start;
+  background: var(--h-card);
+  border: 1px solid var(--h-border);
+  border-end-start-radius: 4px;
+}
+.hifz-chat-chips { margin: 0; }
+.hifz-chat-form {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.hifz-chat-form input { flex: 1 1 auto; }
+.hifz-chat-form .hifz-btn { flex: none; padding-inline: 0.7rem; }
+
+/* ---------- الإنجازات والمستويات والشارات ---------- */
+.hifz-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.hifz-level-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 12px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card-2);
+  min-width: 0;
+}
+.hifz-level-row > div:last-child { min-width: 0; }
+.hifz-level-row p { margin: 0; }
+.hifz-level-num {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  font-weight: 800;
+  background: var(--h-card);
+  border: 1px solid var(--h-border);
+  color: var(--h-muted);
+}
+.hifz-level-row.is-reached { border-color: var(--h-green); }
+.hifz-level-row.is-reached .hifz-level-num { background: var(--h-green-soft); color: var(--h-ok); border-color: var(--h-ok); }
+.hifz-level-row.is-current {
+  border-color: var(--h-gold);
+  background: linear-gradient(135deg, var(--h-gold-soft), var(--h-green-soft));
+}
+.hifz-level-row.is-current .hifz-level-num { background: var(--h-gold); color: #fff; border-color: transparent; }
+
+.hifz-badges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px), 1fr));
+  gap: 0.55rem;
+}
+.hifz-badge-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  text-align: center;
+  padding: 0.7rem 0.5rem;
+  border-radius: 12px;
+  border: 1px dashed var(--h-border);
+  background: var(--h-card-2);
+  opacity: 0.72;
+  min-width: 0;
+}
+.hifz-badge-card.is-earned {
+  opacity: 1;
+  border-style: solid;
+  border-color: var(--h-gold);
+  background: linear-gradient(150deg, var(--h-gold-soft), var(--h-card));
+}
+.hifz-badge-icon { font-size: 1.6rem; line-height: 1.2; }
+.hifz-badge-card strong { font-size: 0.86rem; color: var(--h-green); }
+.hifz-badge-card small { font-size: 0.74rem; color: var(--h-muted); line-height: 1.45; }
+
+.hifz-juz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 135px), 1fr));
+  gap: 0.45rem;
+  margin-top: 0.5rem;
+}
+.hifz-juz-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.5rem 0.4rem;
+  border-radius: 12px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card-2);
+  color: var(--h-text);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+  min-width: 0;
+  transition: border-color 0.15s, transform 0.12s;
+}
+.hifz-juz-cell small { font-size: 0.7rem; font-weight: 600; color: var(--h-muted); }
+.hifz-juz-cell:hover { border-color: var(--h-gold); transform: translateY(-1px); }
+.hifz-juz-cell.is-passed { border-color: var(--h-ok); background: var(--h-green-soft); }
+.hifz-juz-cell.is-passed small { color: var(--h-ok); }
+.hifz-juz-cell.is-failed { border-color: var(--h-danger); background: var(--h-danger-soft); }
+.hifz-juz-cell.is-failed small { color: var(--h-danger); }
+.hifz-juz-cell.is-ready { border-color: var(--h-gold); background: var(--h-gold-soft); }
+.hifz-juz-cell.is-locked { opacity: 0.6; }
+
+.hifz-cert {
+  padding: 0.75rem;
+  border-radius: 12px;
+  border: 1px solid var(--h-gold);
+  background: linear-gradient(140deg, var(--h-gold-soft), var(--h-card));
+}
+.hifz-cert p { margin: 0.3rem 0; }
+.hifz-verify {
+  margin-top: 0.9rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed var(--h-border);
+}
+
+/* ---------- التقارير ---------- */
+.hifz-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3rem;
+  height: 150px;
+  padding: 0.5rem 0.4rem 0;
+  border-radius: 12px;
+  background: var(--h-card-2);
+  border: 1px solid var(--h-border);
+  overflow: hidden;
+}
+.hifz-bar-col {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2rem;
+}
+.hifz-bar {
+  width: 70%;
+  max-width: 26px;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, var(--h-gold), var(--h-green));
+  min-height: 3px;
+}
+.hifz-bar-col small {
+  font-size: 0.62rem;
+  color: var(--h-muted);
+  white-space: nowrap;
+  transform: rotate(0deg);
+}
+.hifz-saved-reports { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
+.hifz-saved-report {
+  border: 1px solid var(--h-border);
+  border-radius: 12px;
+  padding: 0.55rem 0.75rem;
+  background: var(--h-card-2);
+}
+.hifz-saved-report summary { cursor: pointer; font-weight: 700; font-size: 0.9rem; }
+.hifz-saved-report p { margin: 0.5rem 0 0; font-size: 0.92rem; }
+
+/* ---------- النوافذ والمشغّل والمصحف ---------- */
+.hifz-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(10, 20, 14, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  overflow-y: auto;
+}
+.hifz-modal {
+  width: min(100%, 560px);
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--h-card);
+  color: var(--h-text);
+  border: 1px solid var(--h-gold);
+  border-radius: var(--h-radius);
+  padding: clamp(0.9rem, 3vw, 1.3rem);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+  overflow-wrap: anywhere;
+}
+.hifz-modal h3 { margin-top: 0; }
+.hifz-drill-modal { width: min(100%, 620px); }
+
+.hifz-runner-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1150;
+  background: var(--h-bg);
+  color: var(--h-text);
+  overflow-y: auto;
+  overflow-x: clip;
+  padding-bottom: 2rem;
+}
+.hifz-runner-layer > .hifz-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 0.6rem clamp(0.6rem, 2.5vw, 1.25rem);
+  margin: 0;
+  background: var(--h-card);
+  border-bottom: 1px solid var(--h-border);
+}
+.hifz-runner-layer > .hifz-panel {
+  padding: 0.8rem clamp(0.6rem, 2.5vw, 1.25rem) 0;
+}
+
+.hifz-mushaf-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1180;
+  background: var(--h-bg);
+  overflow-y: auto;
+  overflow-x: clip;
+}
+.hifz-mushaf-bar {
+  position: fixed;
+  z-index: 2;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem clamp(0.6rem, 2.5vw, 1.2rem);
+  background: var(--h-card);
+  border-top: 1px solid var(--h-gold);
+  box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.08);
+}
+.hifz-mushaf-ref { font-size: 0.88rem; font-weight: 700; color: var(--h-green); }
+
+/* ---------- التنبيهات ---------- */
+.hifz-toasts {
+  position: fixed;
+  z-index: 1300;
+  inset-inline: 0;
+  bottom: 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0 0.75rem;
+  pointer-events: none;
+}
+.hifz-toast {
+  max-width: min(100%, 460px);
+  padding: 0.6rem 0.95rem;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--h-green);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+  animation: hifz-toast-in 0.2s ease-out;
+  overflow-wrap: anywhere;
+}
+.hifz-toast.is-error { background: var(--h-danger); }
+.hifz-toast.is-info { background: var(--h-gold-strong); }
+[data-theme="dark"] .hifz-toast { color: #0e1a13; }
+@keyframes hifz-toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hifz-toast { animation: none; }
+}
+
+/* ---------- استجابة الشاشات ---------- */
+@media (max-width: 640px) {
+  .hifz-tab {
+    flex: 1 1 calc(50% - 0.35rem);
+    font-size: 0.82rem;
+    white-space: normal;
+  }
+  .hifz-actions .hifz-btn { flex: 1 1 auto; }
+  .hifz-step-nav .hifz-btn { flex: 1 1 calc(50% - 0.45rem); }
+  .hifz-bubble { max-width: 94%; }
+  .hifz-chat-form { flex-wrap: wrap; }
+  .hifz-chat-form input { flex: 1 1 100%; order: -1; }
+  .hifz-chat-form .hifz-btn { flex: 1 1 auto; }
+  .hifz-reference { font-size: 1.18rem; line-height: 2.25; }
+  .hifz-ayah-text { font-size: 1.22rem; line-height: 2.15; }
+  .hifz-words .hifz-word { font-size: 1.1rem; }
+}
+
+/* دعم LTR لواجهة التطبيق إنجليزية */
+[dir="ltr"] .hifz-app { text-align: left; }
+[dir="ltr"] .hifz-reference,
+[dir="ltr"] .hifz-ayah-text,
+[dir="ltr"] .hifz-word { direction: rtl; text-align: right; }
+[dir="ltr"] .hifz-word { unicode-bidi: plaintext; }
