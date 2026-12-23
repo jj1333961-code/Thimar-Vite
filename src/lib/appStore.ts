@@ -108,6 +108,13 @@ export function applyTheme(settings: Settings): void {
   root.dataset.theme = resolved;
   root.dataset.themePreference = settings.theme;
   root.dataset.motion = settings.reduceMotion ? "reduced" : "full";
+  /* شريط حالة المتصفح/الهاتف يتبع الإضاءة الفعلية. */
+  try {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", resolved === "dark" ? "#1c1a17" : "#f6f1e7");
+  } catch {
+    /* ignore */
+  }
   root.style.setProperty("--app-font-size", `${settings.appFontSize}px`);
   /* أكبر قليلًا من السابق مع تكبير أوضح للنصوص الصغيرة. */
   const nativeFontScale =
@@ -159,6 +166,17 @@ export function applyLanguage(settings: Settings): void {
         ? '"Tajawal", "Reem Kufi", system-ui, -apple-system, "Segoe UI", sans-serif'
         : 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
     root.style.setProperty("--font-ui", fontStack);
+    /* عنوان الصفحة والوصف يتبعان لغة الجهاز أيضًا. */
+    document.title = resolved === "en" ? "Thimar — Your Quran memorization companion" : "ثمار — رفيقك لحفظ القرآن الكريم";
+    const desc = document.querySelector('meta[name="description"]');
+    if (desc) {
+      desc.setAttribute(
+        "content",
+        resolved === "en"
+          ? "Thimar — your companion for Quran memorization: mushaf, recitation, daily progress, and Quran challenges with friends."
+          : "ثمار — رفيقك لحفظ القرآن الكريم: مصحف وتسميع ومتابعة وردك، وتحديات قرآنية مع أصدقائك.",
+      );
+    }
   } catch {
     /* ignore */
   }

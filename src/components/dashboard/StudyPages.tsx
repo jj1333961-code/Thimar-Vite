@@ -247,11 +247,15 @@ export function TuhfaPage({ onBack, onOpenSettings }: { onBack: () => void; onOp
 export function HadithPage({ onBack }: { onBack: () => void }) {
   return (
     <div className="page standalone-page hadith-page">
-      <PageHead
-        title="الأحاديث"
-        subtitle="ابحث في مجموعة من الأحاديث الموثّقة، مع الشرح ومساعدة الذكاء الاصطناعي"
-        onBack={onBack}
-      />
+      <button type="button" className="standalone-close hadith-close" onClick={onBack} aria-label="إغلاق" title="إغلاق">
+        ×
+      </button>
+      <div className="page-head standalone-head hadith-head">
+        <div>
+          <h2>الأحاديث</h2>
+          <p className="muted">ابحث في مجموعة من الأحاديث الموثّقة، مع الشرح ومساعدة الذكاء الاصطناعي</p>
+        </div>
+      </div>
       <HadithWidget />
       <HadithSearchPage />
     </div>

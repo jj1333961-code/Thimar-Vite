@@ -1,10 +1,10 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.22",
-  "versionCode": 45,
-  "resourceVersionName": "1.11.22",
-  "resourceVersionCode": 45,
+  "versionName": "1.11.23",
+  "versionCode": 46,
+  "resourceVersionName": "1.11.23",
+  "resourceVersionCode": 46,
   "minSupportedVersionCode": 1,
   "available": true,
   "apkRequired": true,
@@ -110,55 +110,63 @@
     {
       "versionName": "1.11.22",
       "versionCode": 45
+    },
+    {
+      "versionName": "1.11.23",
+      "versionCode": 46
     }
   ],
-  "releaseDate": "2026-12-16",
-  "publishedAt": "2026-12-16",
+  "releaseDate": "2026-12-23",
+  "publishedAt": "2026-12-23",
   "releaseNotes": {
     "ar": {
       "features": [
-        "مزامنة حجم خط التطبيق مع إعدادات أندرويد: خط أكبر أو أصغر من إعدادات الجهاز يظهر داخل ثمار فورًا.",
-        "المظهر واللغة يتبعان نظام الجهاز تلقائيًا بلا إعداد يدوي، مع إمكانية التثبيت اليدوي عند الحاجة.",
-        "فحص التحديثات يعمل من مصدرين: الموقع الرسمي ثم نسخة احتياطية، فلا يتوقف بسبب مسار غير منشور."
+        "هوية بصرية جديدة متكاملة: أخضر داكن وعاجي دافئ ولمسة ذهبية، بخطوط عربية احترافية (IBM Plex Sans Arabic للواجهة وReem Kufi للعناوين) موحّدة في جميع الصفحات.",
+        "نظام حفظ جديد بالكامل: خطط حفظ، جلسة حفظ من عشر خطوات، تسميع محلي، مراجعات، آيات صعبة، رفيق حفظ، إنجازات وتقارير.",
+        "التطبيق يفتح مباشرة بجلسة زائر محلية دون الحاجة إلى تسجيل دخول، مع صفحات الخصوصية والشروط وحذف البيانات."
       ],
       "improvements": [
-        "خانة «المظهر والإضاءة» عادت إلى الإعدادات بخيار «تلقائي (حسب الجهاز)» إلى جانب فاتح وداكن وسيبيا.",
-        "تحديث إشعار «تحديث جديد» تلقائيًا عند نشر أي إصدار على المتجر أو GitHub."
+        "تحسينات شاملة في القراءة والوضوح: مظهر فاتح وداكن، اتجاه عربي/إنجليزي، دعم أحجام الخطوط، وحالات تحميل وفراغ وأخطاء موحّدة.",
+        "إزالة الرموز التعبيرية من الأزرار والعناوين واستبدالها بأيقونات موحّدة.",
+        "تحديث صفحات الإعدادات والأذكار والتسبيح والمصحف والتحديات بمظهر متّسق."
       ],
       "bugFixes": [
-        "إصلاح رسالة «تعذر التحقق من وجود تحديث (metadata)» التي كانت تظهر مع وجود إنترنت.",
-        "إصلاح عدم تطبيق التغييرات على تطبيق أندرويد بسبب حزمة ويب قديمة داخل التطبيق."
+        "إصلاح إرسال إشعار «تحديث جديد» تلقائيًا عند نشر أي إصدار على GitHub.",
+        "إصلاحات في سلوك التحديث الذاتي للأصول والتقليب في المصحف."
       ],
       "securityUpdates": [
-        "يبقى التحقق من سلامة الحزمة وتوقيعها قبل التثبيت، ولا تثبيت صامت."
+        "معالجة ثغرات الاعتماديات عالية الخطورة في أدوات البناء (plist) وتحديث قفل الاعتماديات.",
+        "التحقق من بصمات SHA-256 لأصول نسخة المصحف، والتحقق من حجم الحزمة وبصمتها قبل التحديث."
       ]
     },
     "en": {
       "features": [
-        "App font size now follows the Android font scale setting immediately.",
-        "Theme and language follow the device system automatically, with manual override when needed.",
-        "Update checks try two sources: the official site and a backup copy, so an unpublished path no longer blocks them."
+        "A complete new visual identity: deep green, warm ivory and a gold accent, with professional Arabic fonts (IBM Plex Sans Arabic for the interface and Reem Kufi for headings) unified across every page.",
+        "A fully rebuilt memorization system: plans, a 10-step session, local recitation practice, reviews, hard verses, a companion, achievements and reports.",
+        "The app opens directly with a local guest session without sign-in, with privacy, terms and data-deletion pages."
       ],
       "improvements": [
-        "The Appearance & theme card is back in Settings with an “Auto (system)” option beside Light, Dark and Sepia.",
-        "The new-update notification is sent automatically whenever a release is published."
+        "Broad readability improvements: light and dark themes, Arabic/English direction, font-size support, and unified loading, empty and error states.",
+        "Emojis are removed from buttons and headings and replaced with a unified icon set.",
+        "Settings, Adhkar, Tasbih, Mushaf and challenges pages now share the same visual language."
       ],
       "bugFixes": [
-        "Fixed “Could not check for updates (metadata)” appearing while the device was online.",
-        "Fixed web changes not reaching the Android app because of a stale bundled web build."
+        "Fixed the automatic “new update” notification when a release is published on GitHub.",
+        "Fixes for asset self-update behavior and Mushaf page flipping."
       ],
       "securityUpdates": [
-        "Archive and signature verification before install is unchanged; no silent install."
+        "Fixed high-severity dependency vulnerabilities in the build tooling (plist) and refreshed the lockfile.",
+        "Quran edition assets are verified with SHA-256 checksums, and APK size and hash are verified before updating."
       ]
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.14 — حجم الخط والمظهر واللغة تتبع الجهاز، وإصلاح فحص التحديثات، وإشعار تلقائي بكل إصدار جديد.",
-    "en": "Update 1.11.14 — font size, theme and language follow the device, update checks fixed, and automatic new-release notifications."
+    "ar": "تحديث 1.11.23 — هوية بصرية جديدة بخطوط عربية احترافية، نظام حفظ متكامل، تباين أوضح، وإشعار تلقائي بكل تحديث.",
+    "en": "Update 1.11.23 — a new visual identity with professional Arabic fonts, a full memorization system, clearer contrast, and automatic update notifications."
   },
   "resourceSize": 4480018,
   "fileName": "app-release.apk",
-  "fileSize": 67830056,
-  "sha256": "83427c2b58c7334fa20877c75315cae691b5b12f2880ac7199a4a6fdde28dcfe",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.22/app-release.apk"
+  "fileSize": 73666213,
+  "sha256": "18ad210b1715f12f45de260d0b5a123b3092432d4dd681c7aebb77e05c86ae95",
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.23/app-release.apk"
 }

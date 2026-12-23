@@ -32,7 +32,7 @@ const worker = read("worker.js");
 check("worker: push send requires auth", worker.includes('"/api/push/send"') && worker.includes("AUTH_REQUIRED") && worker.includes("verifySession(request, env)"), "أضف تحقق جلسة/سر قبل handlePush.");
 check("worker: push recipient restricted", worker.includes("RECIPIENT_NOT_ALLOWED"), "اقصر الإرسال بجلسة المستخدم على حسابه.");
 check("worker: push health requires secret", worker.includes('"/api/push/health"') && worker.includes("x-push-secret"), "احمِ /api/push/health بالسر.");
-check("worker: AI system prompt fixed server-side", worker.includes("FIXED_SYSTEM_PROMPT") && worker.includes('m.role === "user" || m.role === "assistant"'), "لا تقبل رسائل system من العميل.");
+check("worker: AI system prompt fixed server-side", worker.includes("aiSystemPrompt") && worker.includes('m.role === "user" || m.role === "assistant"'), "لا تقبل رسائل system من العميل.");
 
 // 3) قاعدة البيانات: ترحيل التقوية موجود ويغطي البنود.
 const mig = "supabase/migrations/20261215_01_security_hardening.sql";

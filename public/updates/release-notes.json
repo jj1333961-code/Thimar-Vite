@@ -565,6 +565,57 @@
           ]
         }
       }
+    },
+    {
+      "versionName": "1.11.23",
+      "versionCode": 46,
+      "releaseDate": "2026-12-23",
+      "shortDescription": {
+        "ar": "تحديث 1.11.23 — هوية بصرية جديدة بخطوط عربية احترافية، نظام حفظ متكامل، تباين أوضح، وإشعار تلقائي بكل تحديث.",
+        "en": "Update 1.11.23 — a new visual identity with professional Arabic fonts, a full memorization system, clearer contrast, and automatic update notifications."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "هوية بصرية جديدة متكاملة: أخضر داكن وعاجي دافئ ولمسة ذهبية، بخطوط عربية احترافية (IBM Plex Sans Arabic للواجهة وReem Kufi للعناوين) موحّدة في جميع الصفحات.",
+            "نظام حفظ جديد بالكامل: خطط حفظ، جلسة حفظ من عشر خطوات، تسميع محلي، مراجعات، آيات صعبة، رفيق حفظ، إنجازات وتقارير.",
+            "التطبيق يفتح مباشرة بجلسة زائر محلية دون الحاجة إلى تسجيل دخول، مع صفحات الخصوصية والشروط وحذف البيانات."
+          ],
+          "improvements": [
+            "تحسينات شاملة في القراءة والوضوح: مظهر فاتح وداكن، اتجاه عربي/إنجليزي، دعم أحجام الخطوط، وحالات تحميل وفراغ وأخطاء موحّدة.",
+            "إزالة الرموز التعبيرية من الأزرار والعناوين واستبدالها بأيقونات موحّدة.",
+            "تحديث صفحات الإعدادات والأذكار والتسبيح والمصحف والتحديات بمظهر متّسق."
+          ],
+          "bugFixes": [
+            "إصلاح إرسال إشعار «تحديث جديد» تلقائيًا عند نشر أي إصدار على GitHub.",
+            "إصلاحات في سلوك التحديث الذاتي للأصول والتقليب في المصحف."
+          ],
+          "securityUpdates": [
+            "معالجة ثغرات الاعتماديات عالية الخطورة في أدوات البناء (plist) وتحديث قفل الاعتماديات.",
+            "التحقق من بصمات SHA-256 لأصول نسخة المصحف، والتحقق من حجم الحزمة وبصمتها قبل التحديث."
+          ]
+        },
+        "en": {
+          "features": [
+            "A complete new visual identity: deep green, warm ivory and a gold accent, with professional Arabic fonts (IBM Plex Sans Arabic for the interface and Reem Kufi for headings) unified across every page.",
+            "A fully rebuilt memorization system: plans, a 10-step session, local recitation practice, reviews, hard verses, a companion, achievements and reports.",
+            "The app opens directly with a local guest session without sign-in, with privacy, terms and data-deletion pages."
+          ],
+          "improvements": [
+            "Broad readability improvements: light and dark themes, Arabic/English direction, font-size support, and unified loading, empty and error states.",
+            "Emojis are removed from buttons and headings and replaced with a unified icon set.",
+            "Settings, Adhkar, Tasbih, Mushaf and challenges pages now share the same visual language."
+          ],
+          "bugFixes": [
+            "Fixed the automatic “new update” notification when a release is published on GitHub.",
+            "Fixes for asset self-update behavior and Mushaf page flipping."
+          ],
+          "securityUpdates": [
+            "Fixed high-severity dependency vulnerabilities in the build tooling (plist) and refreshed the lockfile.",
+            "Quran edition assets are verified with SHA-256 checksums, and APK size and hash are verified before updating."
+          ]
+        }
+      }
     }
   ]
 }

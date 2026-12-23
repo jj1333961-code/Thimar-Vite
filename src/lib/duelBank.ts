@@ -27,6 +27,8 @@ type BankItem = {
   /** سجل المتشابهات الذي وُلد منه السؤال. */
   mutashabih_id?: string;
   confidence?: number;
+  /** نوع سؤال المتشابهات الآلي: guard/order/word/cross/diff/complete/position. */
+  kind?: string;
 };
 
 type BankFile = { s: number; name: string; items: BankItem[] };
@@ -210,6 +212,90 @@ function levelOwnsItem(item: BankItem, level: number): boolean {
   return ((hash >>> 0) % 3) + 1 === level;
 }
 
+function bankType(item: BankItem): string {
+  if (item.mutashabih_id || item.kind) return "mutashabihat";
+  return item.t ?? "mcq";
+}
+
+function hashText(value: string): number {
+  let hash = 2166136261;
+  for (let index = 0; index < value.length; index += 1) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function surahFromReference(ref: string): string {
+  const match = String(ref ?? "").match(/سورة\s+(.+?)(?:\s*·|\s*—|\s*$)/);
+  return match ? match[1].trim() : "";
+}
+
+function quotedParts(text: string): string[] {
+  return [...String(text ?? "").matchAll(/«([^»]+)»/g)].map((match) => match[1].trim()).filter(Boolean);
+}
+
+/**
+ * إعادة صياغة أسئلة المتشابهات: إظهار الآية المتشابهة وطلب كتابة/اختيار اسم السورة،
+ * أو عرض جزء من الآية وطلب إكماله باختيار التكملة الصحيحة. لا يُكشف اسم السورة في السؤال.
+ */
+function rewriteMutashabih(item: BankItem, question: DuelQuestion): void {
+  const kind = item.kind ?? "";
+  if (!item.mutashabih_id && !kind) return;
+  const hash = hashText(item.id);
+  const surah = surahFromReference(item.r);
+  const quotes = quotedParts(item.q);
+
+  /* الإكمال والكلمة الناقصة: بعضها يصير سؤال اسم سورة (كتابة أو اختيار). */
+  if (surah && (kind === "complete" || kind === "word") && hash % 3 === 0) {
+    const quote = quotes[0] ?? "";
+    const full =
+      kind === "complete"
+        ? `${quote.replace(/\s*…\s*$/, "").trim()} ${item.a}`.trim()
+        : quote.replace(/_{2,}/g, item.a).trim();
+    if (full.length > 6 && full.includes(item.a)) {
+      if ((hash >> 3) % 2 === 0) {
+        question.type = "write";
+        question.qtype = "mutashabihat";
+        question.options = [];
+        question.prompt = `اكتب اسم السورة التي وردت فيها هذه الآية المتشابهة:\n«${full}»`;
+      } else {
+        const names = surahs.map((entry) => entry.name);
+        const picked = similarOptions(surah, names, seeded(hash ^ 0xabc), 5);
+        question.type = "choice";
+        question.qtype = "mutashabihat";
+        question.options = picked.includes(surah) ? picked : [surah, ...picked.filter((name) => name !== surah)].slice(0, 5);
+        question.prompt = `اختر اسم السورة التي وردت فيها هذه الآية المتشابهة:\n«${full}»`;
+      }
+      question.answer = surah;
+      question.words = undefined;
+      question.fixed = true;
+      return;
+    }
+  }
+
+  if (kind === "complete") {
+    question.prompt = question.prompt.replace(/^أكمل الآية من سورة [^:]+:/, "أكمل الآية المتشابهة:");
+  } else if (kind === "word") {
+    question.prompt = question.prompt.replace(/^أكمل الكلمة الناقصة في الآية من سورة [^:]+:/, "أكمل الكلمة الناقصة في الآية المتشابهة:");
+  } else if (kind === "order") {
+    question.prompt = "رتّب الكلمات لتكوين المقطع المتشابه.";
+    return;
+  } else if (kind === "guard" || kind === "diff") {
+    const phrase = quotes[0] ?? "";
+    if (phrase) question.prompt = `أكمل الفراغ قبل المقطع في الآية المتشابهة:\n«__ ${phrase}»`;
+  } else if (kind === "cross" || kind === "position") {
+    const phrase = quotes[0] ?? "";
+    const ayahText = quotes[quotes.length - 1] ?? "";
+    if (phrase && ayahText && phrase !== ayahText) {
+      question.prompt = `أي آية تشابه هذه الآية في المقطع «${phrase}»؟\n«${ayahText}»`;
+    } else if (ayahText) {
+      question.prompt = `اختر الآية المشابهة:\n«${ayahText}»`;
+    }
+  }
+  if (question.type === "choice") question.qtype = "mutashabihat";
+}
+
 function toQuestion(item: BankItem): DuelQuestion {
   const question: DuelQuestion = {
     id: item.id,
@@ -236,6 +322,7 @@ function toQuestion(item: BankItem): DuelQuestion {
   if (item.t === "order" && question.prompt.startsWith("رتّب الكلمات")) {
     question.prompt = "رتّب الكلمات لتكوين الآية.";
   }
+  rewriteMutashabih(item, question);
   return question;
 }
 
@@ -250,7 +337,7 @@ function selectQuestions(items: BankItem[], count: number, seed: number, expert 
   /* إجابات النوع نفسه، لاختيار خيارات قريبة من الإجابة. */
   const answersByType = new Map<string, string[]>();
   for (const item of items) {
-    const key = item.t ?? "mcq";
+    const key = bankType(item);
     const list = answersByType.get(key);
     if (list) list.push(item.a);
     else answersByType.set(key, [item.a]);
@@ -260,6 +347,7 @@ function selectQuestions(items: BankItem[], count: number, seed: number, expert 
   const selected: DuelQuestion[] = [];
   const usedIds = new Set<string>();
   const usedAyahs = new Set<string>();
+  const usedContent = new Set<string>();
   const ayahKey = (item: BankItem) => item.id.split("-").slice(0, 2).join("-");
 
   /* اختيار متوازن على الأنواع داخل مجموعة واحدة. */
@@ -267,7 +355,7 @@ function selectQuestions(items: BankItem[], count: number, seed: number, expert 
     if (!pool.length || selected.length >= limit) return;
     const byType = new Map<string, BankItem[]>();
     for (const item of pool) {
-      const key = item.t ?? "mcq";
+      const key = bankType(item);
       const list = byType.get(key);
       if (list) list.push(item);
       else byType.set(key, [item]);
@@ -282,10 +370,13 @@ function selectQuestions(items: BankItem[], count: number, seed: number, expert 
         const list = byType.get(type)!;
         const index = indices.get(type)!;
         if (index >= list.length) continue;
+        const contentKey = (entry: BankItem) => `${entry.t}|${entry.q}|${entry.a}`;
         let pick = index;
         while (
           pick < list.length &&
-          (usedIds.has(list[pick].id) || usedAyahs.has(ayahKey(list[pick])))
+          (usedIds.has(list[pick].id) ||
+            usedAyahs.has(ayahKey(list[pick])) ||
+            usedContent.has(contentKey(list[pick])))
         ) {
           pick += 1;
         }
@@ -293,10 +384,14 @@ function selectQuestions(items: BankItem[], count: number, seed: number, expert 
         const item = list[pick];
         indices.set(type, pick + 1);
         progress = true;
-        if (usedIds.has(item.id)) continue;
-        selected.push(toQuestion(item));
+        if (usedIds.has(item.id) || usedContent.has(contentKey(item))) continue;
+        const question = toQuestion(item);
+        /* لا نكرر نص السؤال نفسه مرتين في المباراة. */
+        if (selected.some((existing) => existing.prompt === question.prompt)) continue;
+        selected.push(question);
         usedIds.add(item.id);
         usedAyahs.add(ayahKey(item));
+        usedContent.add(contentKey(item));
       }
     }
   };
@@ -397,7 +492,7 @@ export async function loadBankQuestions(
         if (!file) continue;
         for (const item of file) {
           /* نوع السؤال المختار في الغرفة، ومنع أسئلة الآية السابقة في غير المحترف. */
-          if (item.l === level && inScope(item, job.scope) && typeAllowed(item.t ?? "mcq", settings)) {
+          if (item.l === level && inScope(item, job.scope) && typeAllowed(bankType(item), settings)) {
             scoped.push(item);
           }
         }

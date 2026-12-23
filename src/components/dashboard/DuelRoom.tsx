@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Icon } from "./ui";
 import { allBots, botChatLine, randomBot, type DuelBot } from "../../lib/duelBots";
 import DuelTrophy from "./DuelTrophy";
-import { ChatPanel, PlayersRail, type ChatMessage } from "./DuelParts";
+import { ChatPanel, PlayersRail, groupColorMap, type ChatMessage } from "./DuelParts";
+import { aiChat } from "../../lib/ai";
 import { useDuelChannel, type DuelMessage } from "../../lib/duelNet";
 import { vibrate } from "../../lib/sound";
-import { clearPendingAbandon, markPendingAbandon, setDuelGuard } from "../../lib/duelGuard";
+import { clearPendingAbandon, setDuelGuard } from "../../lib/duelGuard";
 import {
   buildQuestionSet,
+  isDuelAnswerCorrect,
   isFibRoom,
   loadAyahPool,
   normalizeDuelAnswer,
@@ -132,9 +134,20 @@ export default function DuelRoom({
   const [botLimit, setBotLimit] = useState(40);
   const [chosenBot, setChosenBot] = useState<DuelBot | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
+  /* انسحاب الخصم: من انسحب، وإعلان فوز من بقي وحده. */
+  const [forfeited, setForfeited] = useState<Record<string, string>>({});
+  const [forfeitNotice, setForfeitNotice] = useState("");
+  const forfeitedRef = useRef<Record<string, string>>({});
+  const knownPeersRef = useRef<Map<string, string>>(new Map());
+  const withdrawnRef = useRef(false);
+  /* جهوز الخصم في التحدي عبر الإنترنت قبل بدء العد. */
+  const [peerReady, setPeerReady] = useState(false);
   /* مجموعات الغرفة: اسم المجموعة لكل لاعب. */
   const [groups, setGroups] = useState<Record<string, string>>({});
   const [groupDraft, setGroupDraft] = useState("");
+  /* اللاعبون الذين اخترتهم لإنشاء مجموعة جديدة معهم (قبل كتابة الاسم). */
+  const [groupPicks, setGroupPicks] = useState<string[]>([]);
+  const [groupNotice, setGroupNotice] = useState("");
   const rebuildKey = 0;
   /* إجابة محيرة: إجابات اللاعبين الخاطئة، ثم خيارات التصويت، ثم الأصوات والنقاط. */
   const [fibLies, setFibLies] = useState<Record<number, Record<string, FibLie>>>({});
@@ -158,6 +171,12 @@ export default function DuelRoom({
   questionsRef.current = questions;
   const botsRef = useRef(bots);
   botsRef.current = bots;
+  const chatRef = useRef(chat);
+  chatRef.current = chat;
+  /* ردود البوتات بالذكاء الاصطناعي: مؤقتات الردود ومنع تراكم الطلبات. */
+  const replyTimersRef = useRef<number[]>([]);
+  const aiBusyRef = useRef(0);
+  const autoReplyRef = useRef<((fromName: string, text: string) => void) | null>(null);
   const infoRef = useRef(info);
   infoRef.current = info;
   const fibMode = isFibRoom(info.tricky ?? []);
@@ -229,6 +248,15 @@ export default function DuelRoom({
   const remaining = endsAt > 0 ? Math.max(0, Math.ceil((endsAt - now) / 1000)) : 0;
   const startCount = startAt ? Math.max(0, Math.ceil((startAt - now) / 1000)) : 0;
 
+  /* ملء الشاشة أثناء اللعب: إخفاء الشريط السفلي حتى تنتهي المباراة أو يخرج اللاعب. */
+  useEffect(() => {
+    const playing = status === "playing";
+    document.body.classList.toggle("challenge-playing", playing);
+    return () => {
+      if (playing) document.body.classList.remove("challenge-playing");
+    };
+  }, [status]);
+
   /* تنبيه صوتي عند بدء السؤال وعند دخول آخر ٣ ثوانٍ. */
   const startSoundKeyRef = useRef("");
   useEffect(() => {
@@ -250,67 +278,102 @@ export default function DuelRoom({
     playTimeWarningSound();
   }, [soundAlert, status, remaining, index, phase]);
 
-  /** يحفظ انسحابًا مؤجلًا لو غادر اللاعب الموقع ولم يعد في وقت السؤال. */
-  const rememberLeave = () => {
-    if (!startedRef.current || finishedRef.current) return;
-    markPendingAbandon({
-      lastSeen: Date.now(),
-      limitMs: (infoRef.current.settings.seconds > 0 ? infoRef.current.settings.seconds : 120) * 1000,
-      rated: infoRef.current.rated && infoRef.current.mode === "online",
-      human: infoRef.current.rated && infoRef.current.mode === "online",
-      players: playersRef.current.length,
-      correct: playersRef.current.find((player) => player.id === account.id)?.correct ?? 0,
-      total: questionsRef.current.length,
-      code: setup.code,
-    });
-  };
-
   /** قدرة الانسحاب الحالية: عبر الإنترنت وبعد بدء المباراة. */
   const canWithdraw =
     info.mode === "online" && status === "playing" && startedRef.current && !finishedRef.current;
 
-  /* تأكيد قبل إغلاق النافذة أو الانتقال إلى صفحة أخرى أثناء المباراة. */
+  /** انسحاب مؤكد أو تلقائي: يخبر الخصم، ويسجّل خصم النقاط، ويخرج من المباراة. */
+  const withdrawSelf = () => {
+    if (withdrawnRef.current || finishedRef.current) return;
+    if (!startedRef.current) return;
+    withdrawnRef.current = true;
+    if (infoRef.current.mode === "online") {
+      channel.send({ t: "withdraw", id: account.id, name: me.name });
+    }
+    clearPendingAbandon();
+    onAbandon?.({
+      players: playersRef.current.length,
+      correct: playersRef.current.find((player) => player.id === account.id)?.correct ?? 0,
+      total: questionsRef.current.length,
+      human: infoRef.current.rated,
+    });
+    onExit();
+  };
+
+  /* الخروج من التطبيق أو الموقع أثناء مباراة إنترنت = انسحاب تلقائي فوري. */
+  useEffect(() => {
+    if (!canWithdraw) return undefined;
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") withdrawSelf();
+    };
+    const onPageHide = () => withdrawSelf();
+    const onBeforeUnload = () => withdrawSelf();
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", onPageHide);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", onPageHide);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [canWithdraw]);
+
+  /* تأكيد قبل الانتقال إلى صفحة أخرى داخل التطبيق أثناء المباراة. */
   useEffect(() => {
     if (!canWithdraw) return undefined;
     const message = info.rated
       ? "أنت داخل تحدٍّ عبر الإنترنت. إن خرجت ستُسجّل انسحابًا وتُخصم ٢٠ نقطة. هل تريد الانسحاب؟"
       : "أنت داخل مباراة. إن خرجت ستُسجّل انسحابًا. هل تريد الانسحاب؟";
     setDuelGuard({ message });
-    const onBeforeUnload = (event: BeforeUnloadEvent) => {
-      rememberLeave();
-      event.preventDefault();
-      event.returnValue = message;
-    };
-    const onPageHide = () => rememberLeave();
-    window.addEventListener("beforeunload", onBeforeUnload);
-    window.addEventListener("pagehide", onPageHide);
-    return () => {
-      setDuelGuard(null);
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      window.removeEventListener("pagehide", onPageHide);
-    };
+    return () => setDuelGuard(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [canWithdraw, info.rated]);
 
-  /* خرج من الشاشة إلى تطبيق أو صفحة أخرى: عند عودته نسأله هل يريد الانسحاب. */
+  /** يعلن انسحاب لاعبين: الباقي وحده هو الفائز. */
+  const declareForfeit = (entries: Array<{ id: string; name: string }>) => {
+    if (statusRef.current !== "playing" || finishedRef.current) return;
+    const fresh = entries.filter(
+      (entry) => entry.id && entry.id !== account.id && !forfeitedRef.current[entry.id],
+    );
+    if (!fresh.length) return;
+    const next = { ...forfeitedRef.current };
+    fresh.forEach((entry) => {
+      next[entry.id] = entry.name || "لاعب";
+    });
+    forfeitedRef.current = next;
+    setForfeited(next);
+    setForfeitNotice(fresh.map((entry) => entry.name || "لاعب").join("، "));
+  };
+
+  /* لم يبقَ إلا أنا بعد انسحاب الخصم: أنتهي فورًا ويُعلن فوزي. */
   useEffect(() => {
-    if (!canWithdraw) return undefined;
-    let hiddenAt = 0;
-    const onVisibility = () => {
-      if (document.visibilityState === "hidden") {
-        hiddenAt = Date.now();
-        rememberLeave();
-        return;
-      }
-      if (hiddenAt && !finishedRef.current && Date.now() - hiddenAt > 3000) {
-        setConfirmExit(true);
-      }
-      hiddenAt = 0;
-    };
-    document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+    if (info.mode !== "online" || status !== "playing" || finishedRef.current) return;
+    if (!Object.keys(forfeited).length) return;
+    const active = players.filter((player) => !forfeited[player.id]);
+    if (active.length === 1 && active[0]?.id === account.id) finish();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canWithdraw]);
+  }, [forfeited, players, info.mode, status, account.id]);
+
+  /* اختفاء الخصم من الغرفة فجأة (إغلاق التطبيق) يُعدّ انسحابًا. */
+  useEffect(() => {
+    if (info.mode !== "online" || status !== "playing" || chosenBot || finishedRef.current) return undefined;
+    const others = channel.players.filter((player) => player.id !== account.id);
+    if (others.length) {
+      others.forEach((player) => knownPeersRef.current.set(player.id, player.name));
+      return undefined;
+    }
+    if (!knownPeersRef.current.size) return undefined;
+    const timer = window.setTimeout(() => {
+      if (statusRef.current !== "playing" || finishedRef.current) return;
+      if (channel.players.some((player) => player.id !== account.id)) return;
+      declareForfeit(
+        Array.from(knownPeersRef.current.entries()).map(([id, name]) => ({ id, name })),
+      );
+    }, 4500);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [info.mode, status, channel.players, chosenBot, account.id, forfeited]);
 
   useEffect(() => {
     acceleratedRef.current = false;
@@ -447,7 +510,8 @@ export default function DuelRoom({
   ].join("|");
 
   useEffect(() => {
-    if (isHost || !info.hostId || questions.length || buildingRef.current) return undefined;
+    /* عبر الإنترنت: نبني فورًا ببذرة رمز الغرفة المشتركة، بلا انتظار رسالة المضيف. */
+    if (isHost || (!info.hostId && info.mode !== "online") || questions.length || buildingRef.current) return undefined;
     let cancelled = false;
     const prepare = async () => {
       buildingRef.current = true;
@@ -716,7 +780,12 @@ export default function DuelRoom({
 
   const beginMatch = () => {
     if (!questionsRef.current.length || startedRef.current) return;
-    if (infoRef.current.mode === "online" && channel.players.length < 2 && botsRef.current.length === 0) return;
+    /* لا يبدأ التحدي في الغرفة الخاصة إلا إذا دخل أكثر من لاعب (لاعب حقيقي أو بوت). */
+    const totalPlayers = new Set([
+      ...channel.players.map((player) => player.id),
+      ...botsRef.current.map((bot) => bot.id),
+    ]).size;
+    if (totalPlayers < 2) return;
     startedRef.current = true;
     channel.send({ t: "begin", at: Date.now() });
     setStartAt(0);
@@ -787,12 +856,29 @@ export default function DuelRoom({
           setBots((message.bots as DuelPlayerState[]) ?? []);
           break;
         }
+        case "ready": {
+          if (String(message.id ?? "") !== account.id) setPeerReady(true);
+          break;
+        }
+        case "withdraw": {
+          declareForfeit([
+            { id: String(message.id ?? ""), name: String(message.name ?? "لاعب") },
+          ]);
+          break;
+        }
         case "begin": {
-          setStatus((value) => (value === "result" ? value : "playing"));
+          if (!finishedRef.current) {
+            startedRef.current = true;
+            setStatus((value) => (value === "result" ? value : "playing"));
+          }
           break;
         }
         case "q": {
           const position = Number(message.i) || 0;
+          if (!finishedRef.current) {
+            startedRef.current = true;
+            setStatus((value) => (value === "result" ? value : "playing"));
+          }
           setIndex(position);
           setEndsAt(Number(message.endsAt) || Date.now());
           const firstPhase: DuelPhase = message.fib ? "fib-write" : "question";
@@ -881,11 +967,13 @@ export default function DuelRoom({
         case "chat": {
           const text = String(message.text ?? "").trim();
           if (!text) break;
+          const fromName = String(message.name ?? "لاعب");
           setChat((prev) => [
             ...prev,
-            { id: String(message.id ?? `${Date.now()}`), name: String(message.name ?? "لاعب"), text, at: Date.now() },
+            { id: String(message.id ?? `${Date.now()}`), name: fromName, text, at: Date.now() },
           ]);
           setUnread((value) => value + 1);
+          if (infoRef.current.mode === "room") autoReplyRef.current?.(fromName, text);
           break;
         }
         case "group": {
@@ -894,8 +982,11 @@ export default function DuelRoom({
           const name = String(message.name ?? "");
           setGroups((prev) => {
             const next = { ...prev };
-            if (name) next[id] = name;
-            else delete next[id];
+            if (name) {
+              /* لا يدخل لاعب في مجموعة ثانية: عضويته الأولى تبقى. */
+              if (next[id] && next[id] !== name) return prev;
+              next[id] = name;
+            } else delete next[id];
             return next;
           });
           break;
@@ -907,8 +998,11 @@ export default function DuelRoom({
           setGroups((prev) => {
             const next = { ...prev };
             ids.forEach((id) => {
-              if (name) next[id] = name;
-              else delete next[id];
+              if (name) {
+                /* لا يُضم لاعب موجود في مجموعة أخرى إلى مجموعة جديدة. */
+                if (next[id] && next[id] !== name) return;
+                next[id] = name;
+              } else delete next[id];
             });
             return next;
           });
@@ -934,15 +1028,33 @@ export default function DuelRoom({
   });
 
   /* ---------- التحدي عبر الإنترنت ---------- */
-  /* وصل المنافس: عدّ تنازلي قصير، والأسئلة تُحضّر في الوقت نفسه. */
+  /* الخصم جاهز: يخبر المضيف لتبدأ المباراة للطرفين في اللحظة نفسها. */
+  useEffect(() => {
+    if (info.mode !== "online" || isHost || status !== "lobby" || !questions.length) return undefined;
+    const announce = () => channel.send({ t: "ready", id: account.id, name: me.name });
+    announce();
+    const timer = window.setInterval(announce, 800);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [info.mode, isHost, status, questions.length, account.id, me.name]);
+
+  /* وصل المنافس وجهّز أسئلته: موعد بدء موحّد للطرفين. */
   useEffect(() => {
     if (info.mode !== "online" || status !== "lobby" || !isHost || startedRef.current) return;
-    if (channel.players.length < 2 || startAt) return;
-    const at = Date.now() + 3500;
+    if (channel.players.length < 2 || !peerReady || !questions.length || startAt) return;
+    const at = Date.now() + 2500;
     setStartAt(at);
     channel.send({ t: "start-in", at });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [info.mode, status, isHost, channel.players.length, startAt]);
+  }, [info.mode, status, isHost, channel.players.length, peerReady, questions.length, startAt]);
+
+  /* إعادة إرسال موعد البدء دوريًا حتى لا تفوت الخصم. */
+  useEffect(() => {
+    if (info.mode !== "online" || status !== "lobby" || !isHost || !startAt || startedRef.current) return undefined;
+    const timer = window.setInterval(() => channel.send({ t: "start-in", at: startAt }), 500);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [info.mode, status, isHost, startAt]);
 
   /* ينتهي العد التنازلي والأسئلة جاهزة: نبدأ تلقائيًا. */
   useEffect(() => {
@@ -1035,8 +1147,11 @@ export default function DuelRoom({
   }, [isHost, fibMode, status, phase, index]);
 
   const ranking = useMemo(
-    () => [...players].sort((a, b) => b.score - a.score || b.correct - a.correct),
-    [players],
+    () =>
+      players
+        .filter((player) => !forfeited[player.id])
+        .sort((a, b) => b.score - a.score || b.correct - a.correct),
+    [players, forfeited],
   );
   /*
    * المجموعة تُنافس كشخص واحد: مجموع نقاطها في سطر واحد،
@@ -1109,14 +1224,19 @@ export default function DuelRoom({
 
   const sendChat = (text: string) => {
     const id = `${account.id}-${Date.now()}`;
-    setChat((prev) => [...prev, { id, name: me.name, text, at: Date.now(), mine: true }]);
+    const message: ChatMessage = { id, name: me.name, text, at: Date.now(), mine: true };
+    chatRef.current = [...chatRef.current, message];
+    setChat((prev) => [...prev, message]);
     channel.send({ t: "chat", id, name: me.name, text });
+    autoReplyRef.current?.(me.name, text);
   };
 
   /** رسالة من بوت: تظهر عند المضيف وتُبثّ لكل من في الغرفة. */
   const sendBotChat = (name: string, botId: string, text: string) => {
     const id = `${botId}-${Date.now()}`;
-    setChat((prev) => [...prev, { id, name, text, at: Date.now() }]);
+    const message: ChatMessage = { id, name, text, at: Date.now() };
+    chatRef.current = [...chatRef.current, message];
+    setChat((prev) => [...prev, message]);
     channel.send({ t: "chat", id, name, text });
   };
 
@@ -1161,29 +1281,154 @@ export default function DuelRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info.mode, isHost, bots]);
 
-  /* البوتات تتحدث في الدردشة كل فترة، برسائل متنوعة، في اللوبي وأثناء اللعب. */
+  /* ---------------- دردشة البوتات بالذكاء الاصطناعي ---------------- */
+
+  /* تنظيف مؤقتات ردود البوتات عند الخروج من الغرفة. */
+  useEffect(() => {
+    return () => {
+      replyTimersRef.current.forEach((id) => window.clearTimeout(id));
+      replyTimersRef.current = [];
+    };
+  }, []);
+
+  const buildBotPrompt = (botName: string, kind: "idle" | "message", text: string, fromBot: boolean) => {
+    const playing = statusRef.current === "playing";
+    const transcript = chatRef.current
+      .slice(-10)
+      .map((item) => `${item.name}: ${item.text}`)
+      .join("\n");
+    const lastFromBot = chatRef.current[chatRef.current.length - 1]?.name ?? "";
+    const stateLine = playing
+      ? "الحالة: التحدي جارٍ الآن؛ لذلك قلّل الكلام جدًا، اجعل الرد كلمة أو جملة خاطفة، أو اكتفِ بالسكوت إن لم يكن هناك ما يستدعي الكلام."
+      : "الحالة: أنتم في غرفة الانتظار قبل التحدي؛ يمكنك الكلام والتودد والتشجيع بحرية.";
+    let request = "";
+    if (kind === "idle") {
+      request = `بادر أنت الآن برسالة قصيرة مناسبة للسياق (سؤال خفيف، تعليق، أو تشجيع).`;
+    } else if (fromBot || botsRef.current.some((b) => b.name === lastFromBot)) {
+      request = `الرسالة الأخيرة من بوت آخر: «${text}». علّق عليها أو جاوبها بأسلوبك باسمك «${botName}».`;
+    } else {
+      request = `الرسالة الأخيرة في الدردشة: «${text}». إن ناداك أحد باسم «${botName}» أو أشار إليك باسمك فأجب عليه مباشرة. وإلا فتفاعل مع صيغة الرسالة (سؤال أو خبر أو تعليق) وسياق الكلام كأنك مشارك في المحادثة.`;
+    }
+    return [
+      `أنت الآن بوت دردشة داخل غرفة تحديات في تطبيق «ثمار» (مسابقات قرآنية). اسمك «${botName}» فقط، وهذا الاسم يميّزك عن البوتات واللاعبين الآخرين.`,
+      "شخصيتك: ودود، خفيف الظل، تحب القرآن والمسابقات، وتتكلم العربية بأسلوب طبيعي.",
+      stateLine,
+      `آخر رسائل الدردشة:\n${transcript || "(لا توجد رسائل بعد)"}`,
+      request,
+      "اكتب نص الرسالة فقط دون اسمك ودون علامات اقتباس، جملة أو جملتان قصيرتان (أقل من 22 كلمة)، لا تكرر رسالة سابقة، ولا تستخدم تنسيقًا أو رموزًا.",
+    ].join("\n");
+  };
+
+  /** يرسل ردًا لبوت بعد مهلة قصيرة، ثم قد يفتح ردًا لبوت آخر (سلسلة محدودة). */
+  const queueBotReply = (
+    bot: DuelPlayerState,
+    kind: "idle" | "message",
+    text: string,
+    fromBot: boolean,
+    delay: number,
+    depth: number,
+  ) => {
+    const timer = window.setTimeout(async () => {
+      if (!botsRef.current.some((item) => item.id === bot.id)) return;
+      if (statusRef.current === "result" || statusRef.current === "loading") return;
+      const playing = statusRef.current === "playing";
+      if (kind === "idle" && playing && Math.random() < 0.6) return;
+      if (aiBusyRef.current >= 2) return;
+      aiBusyRef.current += 1;
+      try {
+        const prompt = buildBotPrompt(bot.name, kind, text, fromBot);
+        const raw = await aiChat([{ role: "user", content: prompt }], {
+          task: "general",
+          temperature: 0.95,
+          maxTokens: 80,
+        });
+        let reply = raw
+          .replace(/[\r\n]+/g, " ")
+          .replace(/^["«»“”\s]+|["«»“”\s]+$/g, "")
+          .replace(new RegExp(`^${bot.name}\\s*[:：-]\\s*`), "")
+          .trim();
+        if (reply.length > 140) reply = `${reply.slice(0, 137).trim()}…`;
+        if (!reply) return;
+        if (chatRef.current.some((item) => item.name === bot.name && item.text === reply)) return;
+        if ((statusRef.current as string) === "result") return;
+        sendBotChat(bot.name, bot.id, reply);
+        /* بوت آخر يعلّق على رد البوت أحيانًا (ذكاء يتحدث مع ذكاء). */
+        const others = botsRef.current.filter((item) => item.id !== bot.id);
+        const chainChance = playing ? 0.08 : 0.4;
+        if (depth < 2 && others.length && Math.random() < chainChance) {
+          const nextBot = others[Math.floor(Math.random() * others.length)];
+          if (nextBot) {
+            queueBotReply(nextBot, "message", `${bot.name}: ${reply}`, true, 2200 + Math.floor(Math.random() * 2600), depth + 1);
+          }
+        }
+      } catch {
+        /* فشل الذكاء الاصطناعي: البوت يسكت بدل إزعاج الدردشة. */
+        if (kind === "idle" && !playing) {
+          const fallback = botChatLine();
+          if (fallback && (statusRef.current as string) !== "result") sendBotChat(bot.name, bot.id, fallback);
+        }
+      } finally {
+        aiBusyRef.current = Math.max(0, aiBusyRef.current - 1);
+      }
+    }, delay);
+    replyTimersRef.current.push(timer);
+  };
+
+  /** يقرر هل يرد أحد البوتات على رسالة بشرية، ومن هو (بالاسم إن ذُكر). */
+  const maybeReplyToChat = (fromName: string, text: string) => {
+    if (info.mode !== "room" || !isHost) return;
+    const bots = botsRef.current;
+    if (!bots.length) return;
+    if (bots.some((bot) => bot.name === fromName)) return;
+    const playing = statusRef.current === "playing";
+    if (statusRef.current === "result" || statusRef.current === "loading") return;
+    const mentioned = bots.find((bot) => text.includes(bot.name));
+    if (mentioned) {
+      /* ناداه باسمه: يستجيب فورًا (إلا أثناء التحدي فيبقى الاحتمال عاليًا لكنه قصير). */
+      if (playing && Math.random() < 0.15) return;
+      queueBotReply(mentioned, "message", text, false, 700 + Math.floor(Math.random() * 1100), 0);
+      return;
+    }
+    const chance = playing ? 0.26 : 0.72;
+    if (Math.random() > chance) return;
+    const bot = bots[Math.floor(Math.random() * bots.length)];
+    if (!bot) return;
+    queueBotReply(bot, "message", text, false, 1300 + Math.floor(Math.random() * 2400), 0);
+  };
+  autoReplyRef.current = maybeReplyToChat;
+
+  /* البوتات تبادر أحيانًا بفتح الكلام: في الانتظار أكثر، وأثناء التحدي تقل أو تسكت. */
   useEffect(() => {
     if (info.mode !== "room" || !isHost || !bots.length) return undefined;
     let timer = 0;
+    let cancelled = false;
     const schedule = () => {
-      timer = window.setTimeout(
-        () => {
-          const bot = bots[Math.floor(Math.random() * bots.length)];
-          if (!bot || statusRef.current === "result") return;
-          sendBotChat(bot.name, bot.id, botChatLine());
+      const playing = statusRef.current === "playing";
+      const delay = playing ? 32000 + Math.floor(Math.random() * 30000) : 14000 + Math.floor(Math.random() * 15000);
+      timer = window.setTimeout(() => {
+        if (cancelled) return;
+        if (statusRef.current !== "result" && statusRef.current !== "playing" && statusRef.current !== "lobby") {
           schedule();
-        },
-        9000 + Math.floor(Math.random() * 12000),
-      );
+          return;
+        }
+        const list = botsRef.current;
+        const bot = list[Math.floor(Math.random() * list.length)];
+        if (bot) queueBotReply(bot, "idle", "", false, 0, 0);
+        schedule();
+      }, delay);
     };
     schedule();
-    return () => window.clearTimeout(timer);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info.mode, isHost, bots]);
 
   /* ------------------------------ المجموعات ------------------------------ */
 
   const myGroup = groups[account.id] ?? "";
+  const roomGroupColors = useMemo(() => groupColorMap(groups), [groups]);
 
   useEffect(() => {
     setGroupDraft(myGroup);
@@ -1199,35 +1444,85 @@ export default function DuelRoom({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [info.mode, myGroup]);
 
-  /** ضغطة على لاعب: مجموعة معه، وضغطة أخرى: انفصال. */
+  const nameOfPlayer = (playerId: string) =>
+    players.find((player) => player.id === playerId)?.name ??
+    botsRef.current.find((bot) => bot.id === playerId)?.name ??
+    "اللاعب";
+
+  /**
+   * ضغطة على لاعب:
+   * - إن كان في مجموعتي: يخرج منها.
+   * - إن كان في مجموعة أخرى: لا يُضم (كل لاعب في مجموعة واحدة فقط).
+   * - إن لم يكن في مجموعة وأنا في مجموعة: يُضاف إليها.
+   * - إن لم أكن في مجموعة: تُفتح خانة كتابة اسم مجموعة جديدة معه (أول ضاغط يسمّيها).
+   */
   const toggleGroupWith = (playerId: string) => {
     if (!playerId || playerId === account.id) return;
+    setGroupNotice("");
     const theirGroup = groups[playerId] ?? "";
     const mine = groups[account.id] ?? "";
-    if (theirGroup && theirGroup === mine) {
+    if (theirGroup && mine && theirGroup === mine) {
       setGroups((prev) => {
         const next = { ...prev };
-        delete next[account.id];
+        delete next[playerId];
         return next;
       });
-      channel.send({ t: "group-many", ids: [account.id], name: "" });
+      channel.send({ t: "group-many", ids: [playerId], name: "" });
       return;
     }
-    const name = theirGroup || mine || nextGroupName(groups);
-    const ids = theirGroup ? [account.id] : [account.id, playerId];
+    if (theirGroup) {
+      setGroupNotice(`${nameOfPlayer(playerId)} موجود بالفعل في مجموعة «${theirGroup}». لا يمكن ضمّه إلى مجموعة ثانية.`);
+      return;
+    }
+    if (mine) {
+      setGroups((prev) => {
+        if (prev[playerId]) return prev;
+        return { ...prev, [playerId]: mine };
+      });
+      channel.send({ t: "group-many", ids: [playerId], name: mine });
+      return;
+    }
+    /* قبل إنشاء المجموعة: نسمح باختيار أكثر من لاعب ثم إنشاء مجموعة بهم جميعًا. */
+    setGroupPicks((prev) => {
+      if (prev.includes(playerId)) return prev.filter((id) => id !== playerId);
+      if (prev.length === 0) setGroupDraft(nextGroupName(groups));
+      return [...prev, playerId];
+    });
+  };
+
+  /** إنشاء مجموعة جديدة تضمّني مع كل اللاعبين الذين اخترتهم (واحد أو أكثر). */
+  const createGroupFromPicks = () => {
+    if (myGroup) return;
+    const picked = groupPicks.filter(
+      (id) => id !== account.id && players.some((player) => player.id === id) && !groups[id],
+    );
+    if (!picked.length) {
+      setGroupNotice("لا يمكن الضم: اللاعبون المختارون أصبحوا في مجموعات أخرى.");
+      setGroupPicks([]);
+      return;
+    }
+    const wanted = groupDraft.trim().slice(0, 24) || nextGroupName(groups);
+    const name = uniqueGroupName(groups, wanted);
+    const ids = [account.id, ...picked];
     setGroups((prev) => {
       const next = { ...prev };
       ids.forEach((id) => {
-        next[id] = name;
+        if (!next[id]) next[id] = name;
       });
       return next;
     });
     channel.send({ t: "group-many", ids, name });
+    setGroupPicks([]);
+    setGroupDraft("");
   };
 
   const renameMyGroup = () => {
-    const clean = groupDraft.trim().slice(0, 24);
-    if (!myGroup || !clean || clean === myGroup) return;
+    if (!myGroup) return;
+    const clean = uniqueGroupName(groups, groupDraft.trim().slice(0, 24), myGroup);
+    if (!clean || clean === myGroup) {
+      setGroupDraft(myGroup);
+      return;
+    }
     setGroups((prev) => {
       const next: Record<string, string> = {};
       Object.entries(prev).forEach(([id, name]) => {
@@ -1264,18 +1559,10 @@ export default function DuelRoom({
     if (status !== "playing" || phase !== "question" || !question) return;
     if (myAnswer) return;
     if (info.settings.speed && lockedBy) return;
-    const normalizeWrite = (value: string) =>
-      String(value ?? "")
-        .trim()
-        .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
-        .replace(/[أإآٱ]/g, "ا")
-        .replace(/ى/g, "ي")
-        .replace(/ة/g, "ه")
-        .replace(/^سوره\s+/, "")
-        .replace(/^ال\s+/, "ال")
-        .replace(/\s+/g, " ");
     const correct =
-      question.type === "write" ? normalizeWrite(choice) === normalizeWrite(answerOf(question)) : choice === answerOf(question);
+      question.type === "write"
+        ? isDuelAnswerCorrect(question, choice, answerOf(question))
+        : choice === answerOf(question);
     registerAnswer(index, account.id, me.name, choice, correct);
     channel.send({ t: "a", i: index, pid: account.id, name: me.name, choice, correct });
     playAnswerSound(correct);
@@ -1318,15 +1605,13 @@ export default function DuelRoom({
           <button type="button" className="duel-icon-button" onClick={onExit} aria-label="رجوع">
             <Icon name="arrow-right" size={18} />
           </button>
+          <button type="button" className="duel-icon-button duel-chat-trigger" onClick={() => setChatOpen(true)} aria-label="الدردشة">
+            <Icon name="chat" size={18} />
+            {unread ? <i className="duel-dot" /> : null}
+          </button>
           <div>
             <strong>{info.mode === "online" ? "تحدٍ عبر الإنترنت" : "غرفة الأصدقاء"}</strong>
             <small>{info.mode === "online" ? `${info.settings.count} سؤال` : setup.code} </small>
-          </div>
-          <div className="duel-topbar-actions">
-            <button type="button" className="duel-icon-button" onClick={() => setChatOpen(true)} aria-label="الدردشة">
-              <Icon name="chat" size={18} />
-              {unread ? <i className="duel-dot" /> : null}
-            </button>
           </div>
         </div>
 
@@ -1459,7 +1744,7 @@ export default function DuelRoom({
           <div className="duel-card">
             <h3>المجموعات</h3>
             <p className="duel-hint">
-              اضغط اسم لاعب لتكوين مجموعة معه، واضغطه مرة أخرى للانفصال. يمكن أكثر من مجموعة في الغرفة نفسها.
+              اضغط على لاعب أو أكثر لتكوين مجموعة معك وكتابة اسمها. كل لاعب في مجموعة واحدة فقط، ولا يمكن ضمّه إلى مجموعة أخرى، ولكل مجموعة لون خاص بها.
             </p>
             <div className="duel-group-list">
               {players
@@ -1467,25 +1752,43 @@ export default function DuelRoom({
                 .map((player) => {
                   const group = groups[player.id] ?? "";
                   const together = Boolean(group && group === myGroup);
+                  const takenByOther = Boolean(group && group !== myGroup);
+                  const picked = groupPicks.includes(player.id);
                   return (
                     <button
                       key={player.id}
                       type="button"
-                      className={together ? "is-on" : ""}
+                      className={together ? "is-on" : takenByOther ? "is-taken" : picked ? "is-picking" : ""}
+                      style={group ? ({ "--group-color": roomGroupColors[group] } as CSSProperties) : undefined}
                       onClick={() => toggleGroupWith(player.id)}
                     >
-                      <span>{player.name}</span>
-                      <small>{together ? "اضغط للانفصال" : group || "بدون مجموعة"}</small>
+                      <span>
+                        {group ? <i className="duel-group-dot" aria-hidden="true" /> : null}
+                        {player.name}
+                      </span>
+                      <small>
+                        {together
+                          ? "في مجموعتك · اضغط للإخراج"
+                          : group
+                            ? `في مجموعة «${group}» · لا يمكن ضمّه لمجموعة أخرى`
+                            : picked
+                              ? "مختار للمجموعة · اضغط للإلغاء"
+                              : myGroup
+                                ? "بدون مجموعة · اضغط للانضمام إليك"
+                                : "بدون مجموعة · اضغط للاختيار"}
+                      </small>
                     </button>
                   );
                 })}
             </div>
+            {groupNotice ? <p className="duel-group-notice" role="status">{groupNotice}</p> : null}
             {myGroup ? (
               <div className="duel-group-name">
                 <input
                   value={groupDraft}
                   onChange={(event) => setGroupDraft(event.target.value)}
                   onBlur={renameMyGroup}
+                  onKeyDown={(event) => { if (event.key === "Enter") renameMyGroup(); }}
                   placeholder="اسم المجموعة"
                   aria-label="اسم المجموعة"
                 />
@@ -1493,16 +1796,47 @@ export default function DuelRoom({
                   احفظ الاسم
                 </button>
               </div>
+            ) : groupPicks.length ? (
+              <div className="duel-group-new">
+                <p className="duel-muted">
+                  ستُنشئ مجموعة مع: <strong>{groupPicks.map(nameOfPlayer).join("، ")}</strong>. يمكنك اختيار المزيد قبل الإنشاء:
+                </p>
+                <div className="duel-group-name">
+                  <input
+                    autoFocus
+                    value={groupDraft}
+                    maxLength={24}
+                    onChange={(event) => setGroupDraft(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") createGroupFromPicks();
+                      if (event.key === "Escape") { setGroupPicks([]); setGroupDraft(""); }
+                    }}
+                    placeholder="اسم المجموعة"
+                    aria-label="اسم المجموعة"
+                  />
+                  <button type="button" className="duel-gold-button" onClick={createGroupFromPicks}>
+                    إنشاء المجموعة ({groupPicks.length + 1})
+                  </button>
+                  <button type="button" className="duel-ghost-button" onClick={() => { setGroupPicks([]); setGroupDraft(""); }}>
+                    إلغاء
+                  </button>
+                </div>
+              </div>
             ) : (
-              <p className="duel-muted">لم تنضم إلى مجموعة بعد.</p>
+              <p className="duel-muted">لم تنضم إلى مجموعة بعد. اضغط على لاعب أو أكثر لاختيارهم، ثم أنشئ مجموعة تضمّك معهم.</p>
             )}
           </div>
         ) : null}
 
         {info.mode === "room" && isHost ? (
-          <button type="button" className="duel-gold-button is-wide" onClick={beginMatch} disabled={!questions.length}>
-            ابدأ التحدي
-          </button>
+          <>
+            <button type="button" className="duel-gold-button is-wide" onClick={beginMatch} disabled={!questions.length || players.length < 2}>
+              ابدأ التحدي
+            </button>
+            {players.length < 2 ? (
+              <p className="duel-hint">لا يبدأ التحدي إلا بعد دخول لاعب آخر (أو إضافة بوت) إلى الغرفة.</p>
+            ) : null}
+          </>
         ) : null}
         {info.mode === "room" && !isHost ? <p className="duel-hint">انتظر المضيف ليبدأ التحدي.</p> : null}
 
@@ -1543,6 +1877,14 @@ export default function DuelRoom({
           </div>
           <span className="duel-place">مركزك {myPlace}</span>
         </div>
+
+        {forfeitNotice ? (
+          <div className="duel-card duel-notice-card" role="status">
+            <p className="duel-hint">
+              انسحب {forfeitNotice}. الفائز: {winner?.name ?? "أنت"}.
+            </p>
+          </div>
+        ) : null}
 
         {groupNames.length ? (
           <div className="duel-card">
@@ -1626,17 +1968,15 @@ export default function DuelRoom({
         <button type="button" className="duel-icon-button" onClick={leave} aria-label="خروج">
           <Icon name="x" size={18} />
         </button>
+        <button type="button" className="duel-icon-button duel-chat-trigger" onClick={() => setChatOpen(true)} aria-label="الدردشة">
+          <Icon name="chat" size={18} />
+          {unread ? <i className="duel-dot" /> : null}
+        </button>
         <div>
           <strong>سؤال {index + 1} من {questions.length}</strong>
           <small>
             {info.settings.speed ? "وضع الأسرع" : info.settings.seconds > 0 ? "وقت موحّد" : "بلا وقت"} · {setup.code}
           </small>
-        </div>
-        <div className="duel-topbar-actions">
-          <button type="button" className="duel-icon-button" onClick={() => setChatOpen(true)} aria-label="الدردشة">
-            <Icon name="chat" size={18} />
-            {unread ? <i className="duel-dot" /> : null}
-          </button>
         </div>
       </div>
 
@@ -1886,13 +2226,8 @@ export default function DuelRoom({
                   type="button"
                   className="duel-gold-button"
                   onClick={() => {
-                    onAbandon?.({
-                      players: channel.players.length + bots.length,
-                      correct: players.find((player) => player.id === account.id)?.correct ?? 0,
-                      total: questions.length,
-                      human: info.rated,
-                    });
-                    onExit();
+                    setConfirmExit(false);
+                    withdrawSelf();
                   }}
                 >
                   تأكيد الانسحاب
@@ -1938,6 +2273,16 @@ function nextGroupName(groups: Record<string, string>): string {
   let index = 1;
   while (names.has(`مجموعة ${index}`)) index += 1;
   return `مجموعة ${index}`;
+}
+
+/** اسم مجموعة غير مكرر في الغرفة (يُضاف رقم عند التشابه). */
+function uniqueGroupName(groups: Record<string, string>, wanted: string, ignore = ""): string {
+  const names = new Set(Object.values(groups).filter((name) => name !== ignore));
+  const base = wanted || nextGroupName(groups);
+  if (!names.has(base)) return base;
+  let index = 2;
+  while (names.has(`${base} ${index}`)) index += 1;
+  return `${base} ${index}`;
 }
 
 function pickHostId(players: DuelPlayerState[], myId: string): string {

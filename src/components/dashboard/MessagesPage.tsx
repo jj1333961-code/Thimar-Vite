@@ -26,7 +26,10 @@ import {
 import { uploadChatMedia, pullCloud } from "../../lib/cloud";
 import { useMediaSrc } from "../../lib/mediaRef";
 import { setActiveConversation } from "../../lib/nativePush";
-import { aiChat, buildCompanionMessages, offlineCompanionReply } from "../../lib/ai";
+import { aiChatStream, buildCompanionMessages, AiError } from "../../lib/ai";
+import { showSystemNotification } from "../../lib/notify";
+import { AI_UNREAD_EVENT, bumpAiUnread, loadAiUnread, setAiUnread } from "../../lib/aiUnread";
+import { handleReminderCommand, createReminderFromText, describeReminder, loadReminders, processDueReminders, removeReminder, updateReminder, type ScheduledReminder } from "../../lib/aiReminder";
 import { loadChatPeers, openPeerChat, type ChatPeer } from "../../lib/chatPeers";
 import { Icon, EmptyState } from "./ui";
 
@@ -37,10 +40,13 @@ const AI_CHAT_KEY = "thimar.ai.thread.v1";
 export default function MessagesPage({
   account,
   initialConversationId,
+  initialAiOpen,
 }: {
   account: Account;
   /** محادثة مطلوبة من ضغط إشعار. */
   initialConversationId?: string;
+  /** فتح دردشة المساعد الذكي من إشعار. */
+  initialAiOpen?: boolean;
 }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(initialConversationId ?? null);
@@ -57,7 +63,61 @@ export default function MessagesPage({
   const [showAddMember, setShowAddMember] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   const [addMemberName, setAddMemberName] = useState("");
-  const [aiOpen, setAiOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(Boolean(initialAiOpen));
+  const aiOpenRef = useRef(Boolean(initialAiOpen));
+  const [aiUnread, setAiUnreadState] = useState(() => loadAiUnread());
+  const [remindersOpen, setRemindersOpen] = useState(false);
+  const [reminders, setReminders] = useState<ScheduledReminder[]>(() => loadReminders());
+  const [editingReminderId, setEditingReminderId] = useState<string | null>(null);
+  const [editingAt, setEditingAt] = useState("");
+
+  useEffect(() => {
+    aiOpenRef.current = aiOpen;
+  }, [aiOpen]);
+
+  /* عدّاد غير المقروء من المساعد الذكي: يظهر دائرة بجوار اسمه وعلى أيقونة الرسائل. */
+  useEffect(() => {
+    const sync = () => setAiUnreadState(loadAiUnread());
+    window.addEventListener(AI_UNREAD_EVENT, sync);
+    window.addEventListener("thimar:ai-unread", sync);
+    return () => {
+      window.removeEventListener(AI_UNREAD_EVENT, sync);
+      window.removeEventListener("thimar:ai-unread", sync);
+    };
+  }, []);
+
+  /* قراءة رسائل المساعد: عند فتح الدردشة أو العودة للتطبيق وهي ظاهرة. */
+  useEffect(() => {
+    const markRead = () => {
+      if (aiOpenRef.current && document.visibilityState === "visible") {
+        if (loadAiUnread() !== 0) setAiUnread(0);
+      }
+    };
+    markRead();
+    if (aiOpen) {
+      window.setTimeout(markRead, 300);
+      window.setTimeout(markRead, 1200);
+    }
+    document.addEventListener("visibilitychange", markRead);
+    return () => document.removeEventListener("visibilitychange", markRead);
+  }, [aiOpen]);
+
+  /* فتح دردشة المساعد من إشعار. */
+  useEffect(() => {
+    const openAi = () => {
+      setSelectedId(null);
+      setAiOpen(true);
+    };
+    window.addEventListener("thimar:open-ai", openAi);
+    return () => window.removeEventListener("thimar:open-ai", openAi);
+  }, []);
+
+  /* عندما تكون دردشة المساعد مفتوحة: شاشة كاملة + إخفاء الشريط السفلي. */
+  useEffect(() => {
+    if (aiOpen) document.body.classList.add("ai-chat-open");
+    else document.body.classList.remove("ai-chat-open");
+    return () => document.body.classList.remove("ai-chat-open");
+  }, [aiOpen]);
   const [aiInput, setAiInput] = useState("");
   const [aiBusy, setAiBusy] = useState(false);
   const [aiTurns, setAiTurns] = useState<AiTurn[]>(() => {
@@ -78,6 +138,16 @@ export default function MessagesPage({
   useEffect(() => {
     aiTurnsRef.current = aiTurns;
   }, [aiTurns]);
+  const persistAiTurns = (turns: AiTurn[]) => {
+    try {
+      localStorage.setItem(AI_CHAT_KEY, JSON.stringify(turns.slice(-60)));
+    } catch { /* ignore */ }
+  };
+  useEffect(() => {
+    return () => {
+      persistAiTurns(aiTurnsRef.current);
+    };
+  }, []);
   const listRef = useRef<HTMLDivElement | null>(null);
   const recorder = useRecorder();
   const refresh = () => {
@@ -107,32 +177,190 @@ export default function MessagesPage({
   /* استقبال المكالمات الواردة تم نقله إلى IncomingCallHost على مستوى التطبيق
      حتى يعمل في كل الشاشات، لا في هذه الصفحة وحدها. */
 
+  /* ينفّذ التذكيرات المستحقة: يضيف رسالة من المساعد ويُظهر إشعارًا. */
+  const deliverReminder = (reminder: ScheduledReminder) => {
+    const turns = [
+      ...aiTurnsRef.current,
+      { role: "assistant" as const, content: `⏰ تذكير: ${reminder.text}`, at: Date.now() },
+    ];
+    aiTurnsRef.current = turns;
+    setAiTurns(turns);
+    persistAiTurns(turns);
+    const text = `⏰ تذكير: ${reminder.text}`;
+    if (!(aiOpenRef.current && document.visibilityState === "visible")) {
+      bumpAiUnread();
+    }
+    void showSystemNotification("مساعد ثمار", text, { url: "/messages?ai=1", tag: "ai-reminder" });
+  };
+
+  /* يراقب التذكيرات المجدولة (تعمل في الخلفية ما دام التطبيق مفتوحًا، وتُستأنف بعد إعادة التحميل). */
+  useEffect(() => {
+    const check = () => {
+      const due = processDueReminders(Date.now());
+      if (!due.length) return;
+      due.forEach(deliverReminder);
+      setReminders(loadReminders());
+    };
+    check();
+    const timer = window.setInterval(check, 2000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const reminderLocalValue = (timestamp: number) => {
+    const d = new Date(timestamp);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  };
+  const toggleReminderPaused = (item: ScheduledReminder) => {
+    updateReminder(item.id, { paused: !item.paused });
+    setReminders(loadReminders());
+  };
+  const cancelReminder = (item: ScheduledReminder) => {
+    removeReminder(item.id);
+    setReminders(loadReminders());
+  };
+  const saveReminderTime = (item: ScheduledReminder) => {
+    const parsed = new Date(editingAt);
+    if (!Number.isFinite(parsed.getTime())) return;
+    updateReminder(item.id, { at: parsed.getTime(), done: false, paused: false });
+    setEditingReminderId(null);
+    setEditingAt("");
+    setReminders(loadReminders());
+  };
+  const reminderRow = (item: ScheduledReminder) => (
+    <div key={item.id} className={`smart-reminder-row${item.paused ? " is-paused" : ""}${item.done ? " is-done" : ""}`}>
+      <div className="smart-reminder-info">
+        <strong>{item.text}</strong>
+        <small>
+          {new Date(item.at).toLocaleString("ar-SA", { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+          {" · "}
+          {item.repeat === "daily" ? "يومي" : item.repeat === "weekly" ? "أسبوعي" : item.repeat === "monthly" ? "شهري" : "مرة واحدة"}
+          {item.paused ? " · موقوف مؤقتًا" : item.done ? " · منتهٍ" : " · قادم"}
+        </small>
+      </div>
+      {!item.done ? (
+        <div className="smart-reminder-actions">
+          {editingReminderId === item.id ? (
+            <span className="smart-reminder-edit">
+              <input type="datetime-local" value={editingAt} onChange={(event) => setEditingAt(event.target.value)} aria-label="موعد التذكير" />
+              <button type="button" onClick={() => saveReminderTime(item)}>حفظ</button>
+              <button type="button" onClick={() => setEditingReminderId(null)}>إلغاء</button>
+            </span>
+          ) : (
+            <>
+              <button type="button" onClick={() => { setEditingReminderId(item.id); setEditingAt(reminderLocalValue(item.at)); }}>تعديل</button>
+              <button type="button" onClick={() => toggleReminderPaused(item)}>{item.paused ? "استئناف" : "إيقاف مؤقت"}</button>
+              <button type="button" onClick={() => cancelReminder(item)}>حذف</button>
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+
   const askAi = async () => {
     const question = aiInput.trim();
     if (!question || aiBusy) return;
-    const history = aiTurns.map((turn) => ({ role: turn.role, content: turn.content }));
-    setAiTurns((prev) => [...prev, { role: "user", content: question, at: Date.now() }]);
+    /* أوامر إدارة التذكيرات: عرض، إلغاء، تأجيل، تعديل، إيقاف مؤقت، استئناف. */
+    const command = handleReminderCommand(question, Date.now());
+    if (command) {
+      const userTurn = { role: "user" as const, content: question, at: Date.now() };
+      const replyTurn = { role: "assistant" as const, content: command.reply, at: Date.now() };
+      const next = [...aiTurnsRef.current, userTurn, replyTurn];
+      aiTurnsRef.current = next;
+      setAiTurns(next);
+      setAiInput("");
+      persistAiTurns(next);
+      setReminders(loadReminders());
+      setRemindersOpen(true);
+      return;
+    }
+    /* إنشاء تذكير جديد بموعد واحد أو متكرر من اللغة الطبيعية. */
+    const created = createReminderFromText(question, Date.now());
+    if (created) {
+      const userTurn = { role: "user" as const, content: question, at: Date.now() };
+      const reply = created.ok
+        ? describeReminder(created.reminder)
+        : `ما الموعد الذي تريد أن أذكّرك فيه بـ«${created.text}»؟ اكتب مثلًا: «ذكرني بكرة الساعة 8 صباحًا بـ${created.text}».`;
+      const confirmTurn = { role: "assistant" as const, content: reply, at: Date.now() };
+      const next = [...aiTurnsRef.current, userTurn, confirmTurn];
+      aiTurnsRef.current = next;
+      setAiTurns(next);
+      setAiInput("");
+      persistAiTurns(next);
+      if (created.ok) {
+        setReminders(loadReminders());
+        setRemindersOpen(true);
+      }
+      return;
+    }
+    const history = aiTurnsRef.current.map((turn) => ({ role: turn.role, content: turn.content }));
+    const userTurn = { role: "user" as const, content: question, at: Date.now() };
+    const assistantTurn = { role: "assistant" as const, content: "", at: Date.now() };
+    const initialTurns = [...aiTurnsRef.current, userTurn, assistantTurn];
+    aiTurnsRef.current = initialTurns;
+    setAiTurns(initialTurns);
     setAiInput("");
     setAiBusy(true);
+    persistAiTurns(initialTurns);
+
+    let answer = "";
     try {
-      const fallback = offlineCompanionReply(question, account.type);
-      /* رد سريع: إن تأخر الخادم نعرض ردًا محليًا مفيدًا بدل أن ينتظر المستخدم. */
-      const answer = await Promise.race([
-        aiChat(buildCompanionMessages(account, history, question), {
-          temperature: 0.55,
-          maxTokens: 320,
-        }),
-        new Promise<string>((resolve) => window.setTimeout(() => resolve(fallback), 6000)),
-      ]).catch(() => fallback);
-      /* نحفظ الرد مباشرة حتى لو غادر المستخدم صفحة الدردشة قبل وصوله. */
-      const next = [...aiTurnsRef.current, { role: "assistant" as const, content: answer, at: Date.now() }];
+      answer = await aiChatStream(
+        buildCompanionMessages(account, history, question),
+        { temperature: 0.55, maxTokens: 520, role: account.type },
+        (_delta, full) => {
+          answer = full;
+          const turns = aiTurnsRef.current;
+          const lastIdx = turns.length - 1;
+          if (lastIdx >= 0 && turns[lastIdx].role === "assistant") {
+            const next = turns.slice();
+            next[lastIdx] = { ...next[lastIdx], content: full };
+            aiTurnsRef.current = next;
+            setAiTurns(next);
+            persistAiTurns(next);
+          }
+        },
+      );
+      /* تأكيد حفظ الرد النهائي (حتى لو لم يُطلق onDelta أخيرًا). */
+      if (answer) {
+        const turns = aiTurnsRef.current;
+        const lastIdx = turns.length - 1;
+        if (lastIdx >= 0 && turns[lastIdx].role === "assistant" && turns[lastIdx].content !== answer) {
+          const next = turns.slice();
+          next[lastIdx] = { ...next[lastIdx], content: answer };
+          aiTurnsRef.current = next;
+          setAiTurns(next);
+          persistAiTurns(next);
+        }
+      }
+    } catch (error) {
+      answer =
+        error instanceof AiError
+          ? error.message
+          : "تعذّر الوصول إلى الذكاء الاصطناعي الآن. حاول مرة أخرى.";
+      const turns = aiTurnsRef.current;
+      const lastIdx = turns.length - 1;
+      let next: AiTurn[];
+      if (lastIdx >= 0 && turns[lastIdx].role === "assistant") {
+        next = turns.slice();
+        next[lastIdx] = { ...next[lastIdx], content: answer };
+      } else {
+        next = [...turns, { role: "assistant" as const, content: answer, at: Date.now() }];
+      }
       aiTurnsRef.current = next;
-      try {
-        localStorage.setItem(AI_CHAT_KEY, JSON.stringify(next.slice(-60)));
-      } catch { /* ignore */ }
       setAiTurns(next);
+      persistAiTurns(next);
     } finally {
       setAiBusy(false);
+      persistAiTurns(aiTurnsRef.current);
+      const reply = (answer || "تم الرد").slice(0, 160);
+      const watching = aiOpenRef.current && document.visibilityState === "visible";
+      if (!watching) {
+        bumpAiUnread();
+        void showSystemNotification("مساعد ثمار", reply, { url: "/messages?ai=1", tag: "ai-chat" });
+      }
     }
   };
 
@@ -191,9 +419,45 @@ export default function MessagesPage({
     try { (window as any).__thimarActiveConversation = selectedId; } catch { /* ignore */ }
   }, [selectedId]);
 
+  /* عند فتح أي محادثة: ننتقل فورًا إلى آخر رسالة، مع إعادة المحاولة بعد رسم الرسائل. */
+  const scrollListToEnd = () => {
+    const el = listRef.current;
+    if (!el) return;
+    el.scrollTop = el.scrollHeight;
+  };
+
+  /* عند فتح محادثة عادية: انتقل إلى آخر رسالة. */
+  useEffect(() => {
+    if (aiOpen) return;
+    scrollListToEnd();
+    const frame = window.requestAnimationFrame(scrollListToEnd);
+    const first = window.setTimeout(scrollListToEnd, 80);
+    const second = window.setTimeout(scrollListToEnd, 300);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(first);
+      window.clearTimeout(second);
+    };
+  }, [selectedId, conversations, aiOpen]);
+
+  /* عند الدخول على دردشة الذكاء الاصطناعي: اعرض آخر رسالة، وابقَ حرًا في السحب لأعلى. */
+  useEffect(() => {
+    if (!aiOpen) return;
+    scrollListToEnd();
+    const frame = window.requestAnimationFrame(scrollListToEnd);
+    const first = window.setTimeout(scrollListToEnd, 80);
+    const second = window.setTimeout(scrollListToEnd, 300);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.clearTimeout(first);
+      window.clearTimeout(second);
+    };
+  }, [aiOpen]);
+
+  /* سحب تلقائي إلى آخر رسالة عند إرسال/استقبال (AI والمحادثات). */
   useEffect(() => {
     if (listRef.current) listRef.current.scrollTop = listRef.current.scrollHeight;
-  }, [selectedId, conversations]);
+  }, [aiTurns, aiBusy]);
 
   const selected = conversations.find((conversation) => conversation.id === selectedId) ?? null;
   const accounts = loadAccounts();
@@ -401,10 +665,28 @@ export default function MessagesPage({
               className={`conversation-item pinned ${aiOpen ? "active" : ""}`}
               onClick={() => { setAiOpen(true); setSelectedId(null); }}
             >
-              <div className="conversation-avatar ai">🤖</div>
+              <div className="conversation-avatar ai" style={{ position: "relative" }}>
+                🤖
+                {aiUnread > 0 ? (
+                  <span className="unread-count-circle" aria-label={`${aiUnread} رسائل جديدة من المساعد الذكي`}>
+                    {aiUnread > 99 ? "99+" : aiUnread}
+                  </span>
+                ) : null}
+              </div>
               <div className="conversation-meta">
-                <strong>مساعد ثمار الذكي</strong>
-                <span>اسأل عن أي شيء: الحفظ، الخطط، الأذكار، التطبيق…</span>
+                <strong className="conversation-name-row">
+                  <span>مساعد ثمار الذكي</span>
+                  {aiUnread > 0 ? (
+                    <span className="unread-count-badge" aria-label={`${aiUnread} رسائل جديدة`}>
+                      {aiUnread > 99 ? "99+" : aiUnread}
+                    </span>
+                  ) : null}
+                </strong>
+                <span>
+                  {aiTurns.length
+                    ? aiTurns[aiTurns.length - 1].content.replace(/\s+/g, " ").slice(0, 80) || "لا رسائل"
+                    : "اسأل عن أي شيء: الحفظ، الخطط، الأذكار، التطبيق…"}
+                </span>
               </div>
             </button>
           </div>
@@ -477,7 +759,18 @@ export default function MessagesPage({
                       })()}
                     </div>
                     <div className="conversation-meta">
-                      <strong>{conversationTitle(conversation)}</strong>
+                      <strong className="conversation-name-row">
+                        <span>{conversationTitle(conversation)}</span>
+                        {(() => {
+                          const unread = unreadMessagesForConversation(conversation, account.id);
+                          if (unread <= 0) return null;
+                          return (
+                            <span className="unread-count-badge" aria-label={`${unread} رسائل غير مقروءة`}>
+                              {unread > 99 ? "99+" : unread}
+                            </span>
+                          );
+                        })()}
+                      </strong>
                       <span>{last ? (last.kind === "audio" ? "🎤 رسالة صوتية" : last.text) : "لا رسائل"}</span>
                     </div>
                     {conversation.isGroup ? <Icon name="group" size={14} /> : null}
@@ -511,30 +804,76 @@ export default function MessagesPage({
         <section className="chat-thread">
           {aiOpen ? (
             <>
-              <header className="thread-head">
-                <div>
-                  <strong>مساعد ثمار الذكي</strong>
-                  <span>أجيبك في أقل من لحظة ⚡ وأساعدك في الحفظ والتطبيق</span>
-                </div>
-                <div className="thread-actions">
-                  <button type="button" className="icon-button chat-back" onClick={() => setAiOpen(false)} aria-label="إغلاق المحادثة">
-                    ×
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    onClick={() => { if (confirm("مسح محادثة المساعد؟")) setAiTurns([]); }}
-                    aria-label="مسح المحادثة"
-                  >
-                    <Icon name="trash" size={18} />
-                  </button>
+              <header className="thread-head ai-thread-head">
+                <div className="thread-head-start">
+                  <div className="thread-avatar">🤖</div>
+                  <strong className="thread-title">مساعد ثمار الذكي</strong>
+                  <div className="thread-actions">
+                    <button
+                      type="button"
+                      className={`icon-button${remindersOpen ? " active" : ""}`}
+                      onClick={() => { setRemindersOpen((value) => !value); setReminders(loadReminders()); }}
+                      aria-label="التذكيرات الذكية"
+                      title="التذكيرات الذكية"
+                    >
+                      ⏰
+                    </button>
+                    <button
+                      type="button"
+                      className="icon-button"
+                      onClick={() => { if (confirm("مسح محادثة المساعد؟")) setAiTurns([]); }}
+                      aria-label="مسح المحادثة"
+                    >
+                      <Icon name="trash" size={18} />
+                    </button>
+                    <button type="button" className="icon-button chat-back" onClick={() => setAiOpen(false)} aria-label="إغلاق المحادثة">
+                      ×
+                    </button>
+                  </div>
                 </div>
               </header>
+              {remindersOpen ? (
+                <div className="smart-reminders-panel">
+                  <div className="smart-reminders-head">
+                    <strong>التذكيرات الذكية</strong>
+                    <button type="button" className="icon-button" onClick={() => setRemindersOpen(false)} aria-label="إغلاق">×</button>
+                  </div>
+                  {(() => {
+                    const active = reminders.filter((item) => !item.done && !item.paused);
+                    const paused = reminders.filter((item) => !item.done && item.paused);
+                    const ended = reminders.filter((item) => item.done);
+                    const upcoming = active.filter((item) => (item.repeat ?? "once") === "once").sort((a, b) => a.at - b.at);
+                    const recurring = active.filter((item) => (item.repeat ?? "once") !== "once").sort((a, b) => a.at - b.at);
+                    return (
+                      <>
+                        <p className="smart-reminders-section">التذكيرات القادمة ({upcoming.length})</p>
+                        {upcoming.length ? upcoming.map(reminderRow) : <p className="smart-reminders-empty">لا توجد.</p>}
+                        <p className="smart-reminders-section">التذكيرات المتكررة ({recurring.length})</p>
+                        {recurring.length ? recurring.map(reminderRow) : <p className="smart-reminders-empty">لا توجد.</p>}
+                        {paused.length ? (
+                          <>
+                            <p className="smart-reminders-section">موقوفة مؤقتًا ({paused.length})</p>
+                            {paused.map(reminderRow)}
+                          </>
+                        ) : null}
+                        {ended.length ? (
+                          <>
+                            <p className="smart-reminders-section">التذكيرات المنتهية ({ended.length})</p>
+                            {ended.slice(-8).reverse().map(reminderRow)}
+                          </>
+                        ) : null}
+                      </>
+                    );
+                  })()}
+                  <p className="smart-reminders-hint">
+                    اكتب مثلًا: «ذكرني كل يوم الساعة 9 مساءً بمراجعة القرآن» أو «ألغِ تذكير مراجعة القرآن».
+                  </p>
+                </div>
+              ) : null}
               <div className="thread-messages" ref={listRef}>
                 {aiTurns.length === 0 ? (
                   <div className="ai-chat-intro">
-                    <p>السلام عليكم ورحمة الله وبركاته {account.fullName} … هل ستتركني دون رد السلام 😊</p>
-                    <p>أنا رفيقك في ثمار 🤖✨ اسألني عن خطة حفظ، معنى آية، واجب، مصحف، أو أي ميزة في التطبيق — أنفّذ وأجيب بسرعة، وحتى لو خرجت من الدردشة سأكون قد كتبت ردّي هنا.</p>
+                    <p>السلام عليكم ورحمه الله وبركاته 🥰 ما هو رايك في تطبيق ثمار ؟ 🤔</p>
                   </div>
                 ) : null}
                 {aiTurns.map((turn, index) => (

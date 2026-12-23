@@ -1,13 +1,13 @@
 {
   "platform": "web",
-  "versionName": "1.11.13",
-  "versionCode": 35,
-  "resourceVersion": "1.11.13",
-  "resourceVersionCode": 35,
-  "nativeVersionCode": 35,
-  "nativeVersionName": "1.11.13",
+  "versionName": "1.11.22",
+  "versionCode": 45,
+  "resourceVersion": "1.11.22",
+  "resourceVersionCode": 45,
+  "nativeVersionCode": 45,
+  "nativeVersionName": "1.11.22",
   "baseUrl": "/",
-  "generatedAt": "2026-11-29T20:34:34.214Z",
+  "generatedAt": "2026-12-17T22:48:26.736Z",
   "files": [
     {
       "path": "adhan/afasy-fajr.mp3",
@@ -70,19 +70,159 @@
       "sha256": "b4b3c75cfe65a93dd56ead63dae638fb84bdfb1ced5193c7b78431281c919513"
     },
     {
-      "path": "assets/MushafTasmeeSheet-D2NS_u7h.js",
-      "bytes": 25132,
-      "sha256": "77689f2304a8c83e39ad4bdcc494ffa72438c618966d1aea21440248e04cb432"
+      "path": "assets/AdhanLogPage-jAIIjxRE.js",
+      "bytes": 7687,
+      "sha256": "93c3a5834122d7bcd58c7bf622572c03ae02de6e59e907ab1b3076231e53ea45"
     },
     {
-      "path": "assets/TasmeeReader-CSQ0vfLi.js",
-      "bytes": 29037,
-      "sha256": "aab308cf1d09123eac9ac65448b4d04a5c07c7be0f949eb3aea96f5192825a3d"
+      "path": "assets/AdhanNotifier-BGgmWVSx.js",
+      "bytes": 11399,
+      "sha256": "84893c7a6fc91a75162ce246e7863921c13df86c2cb2c811d9ec25b4d5b270f4"
     },
     {
-      "path": "assets/TuhfaTasmeeReader-Va_9Ntje.js",
-      "bytes": 25258,
-      "sha256": "da6dd43be61040942b339dedb1fb33481dc3096ccc7f26af2d785ed437cc6a72"
+      "path": "assets/AdhkarPage-BkyGrSgi.js",
+      "bytes": 27869,
+      "sha256": "d346f69fb33fbf4497939638b2495c1041fb9d9cd3887f4638008e623f17cff5"
+    },
+    {
+      "path": "assets/ChallengeHub-BiYMai44.js",
+      "bytes": 298144,
+      "sha256": "dd47d2be7cc99eff19965d8bc9ed358871ac31cb32957bc2256db1e5f2893417"
+    },
+    {
+      "path": "assets/ChildrenPage-Bo3kTbPq.js",
+      "bytes": 3411,
+      "sha256": "b52bfe4c4057aac7d38818d1a67906f3b018bbe5d15f5362511bdc0845b837ca"
+    },
+    {
+      "path": "assets/DailyReminder-Buy9Wfj1.js",
+      "bytes": 1166,
+      "sha256": "e777ebdb1009e01ab67d138fd3d985baf6c456beab087c8e2ace7e0accd0f4d3"
+    },
+    {
+      "path": "assets/Exam-S0DIOC5a.js",
+      "bytes": 16741,
+      "sha256": "e9ef7d310dd2867b753d195f3aa3358483b762719a81d2be6d2ddfcc0f4545e4"
+    },
+    {
+      "path": "assets/FatwaPage-WAkczX6s.js",
+      "bytes": 11821,
+      "sha256": "aaae356e6798477525134ad9bb28b7fcb26509d7d83c45b7980bff726d4e62ff"
+    },
+    {
+      "path": "assets/GameProgressCard-BmTLTjGA.js",
+      "bytes": 2124,
+      "sha256": "64556a5fa844824a98d53d43757c0128ace5e3b204eb881d48644c4c61e7c703"
+    },
+    {
+      "path": "assets/HomePage-C1xtayJx.js",
+      "bytes": 12311,
+      "sha256": "18903382b3171575d2e94d6af6b21a121972aed2d6e3c9fbb024c5bb5ed1a33e"
+    },
+    {
+      "path": "assets/HomeworkPage-Da1dcCEA.js",
+      "bytes": 30307,
+      "sha256": "e9bdad4d1879c75938e6f14c4009314369cbebf74f3dd464e05cdcca4ec5af63"
+    },
+    {
+      "path": "assets/IncomingCallHost-CTGR8NZA.js",
+      "bytes": 42731,
+      "sha256": "3f86b9e8e11cd50940ed680a6ddfdb62b51b17aa6467ce1f123028aa083f693f"
+    },
+    {
+      "path": "assets/IncomingCallHost-D0Ba6Vw9.css",
+      "bytes": 6824,
+      "sha256": "7224579561843da0bf3a57f41f43eec3bec98a084ae7d5aaaf9d8fd5085e1e8a"
+    },
+    {
+      "path": "assets/MemoHome-3sbIKsUd.js",
+      "bytes": 41456,
+      "sha256": "5971c1d2fddf8cda6faf49eb11ede288325dfbe42cd53aa562d2c803cf010e89"
+    },
+    {
+      "path": "assets/MessagesPage-CGC39g6o.js",
+      "bytes": 27913,
+      "sha256": "787332f8f429e063dd1c2309cc2d4b1ec654e84ae90e26552a46eac0785e0217"
+    },
+    {
+      "path": "assets/MushafTasmeeSheet-jqurzqBL.js",
+      "bytes": 25531,
+      "sha256": "26964b5a924e995ed766023aa99737663c3ffcaa2b4f34aab71b1911b9aafd86"
+    },
+    {
+      "path": "assets/NotificationsPage-BApHlp5M.js",
+      "bytes": 5861,
+      "sha256": "7fb4157859ba2f59fbfb1914521478fe299fb61f3b59dc1384c66329cf55e09c"
+    },
+    {
+      "path": "assets/QuranReadingEntry-Cy33Jk_c.js",
+      "bytes": 85666,
+      "sha256": "7799ad6403a4dd74677879bfe42b53e86cb144ed383a9b67997cdbb2b3da2dd6"
+    },
+    {
+      "path": "assets/RecitationCoach-CnRcjMvj.js",
+      "bytes": 8726,
+      "sha256": "1b0a590e3bcaf430fcb0d4bdec9ddcd4b71f0c9e3830dbe361cf2c0755d7c860"
+    },
+    {
+      "path": "assets/ReportsPage-DTqPrLG1.js",
+      "bytes": 5964,
+      "sha256": "b67a6212e2d5c57e32ca6c804df8d1edd96acb0852821adf71027307610c5449"
+    },
+    {
+      "path": "assets/SettingsPage-eE5tNHus.js",
+      "bytes": 68649,
+      "sha256": "5de6e12e70500b7af2655962ef9ff97299bd16ed01ea9c36fae3688759dbb3f5"
+    },
+    {
+      "path": "assets/StudyPages-DPCNGdgD.js",
+      "bytes": 57111,
+      "sha256": "c8133a5d79ad908e33d4b36b157987e9481f892ab4e3f95640c84e3b37b5860b"
+    },
+    {
+      "path": "assets/TasbihPage-CXf5_jbu.js",
+      "bytes": 10313,
+      "sha256": "107b8bc54c380bc67c487832584771701c9b820ea8f690ad2decfaf8823f8f29"
+    },
+    {
+      "path": "assets/TasmeeReader-W2CEHhI1.js",
+      "bytes": 29152,
+      "sha256": "51d88c6ba84321736405cb6d21acbc62fde856ac360f24db25aad6a14ae83c1f"
+    },
+    {
+      "path": "assets/TuhfaTasmeeReader-DtfGXn0-.js",
+      "bytes": 25622,
+      "sha256": "dddacd7075265bcd6897c8d4aba91f35a91a5218a88a5c0efe044d52fa516cde"
+    },
+    {
+      "path": "assets/adhanBridge-BhtKpVvu.js",
+      "bytes": 23319,
+      "sha256": "c92004bb015ff980820d41994b655f1bc844421bc78aff9c1f2d57b2c14f27cb"
+    },
+    {
+      "path": "assets/adhanLog-BFf6AZzZ.js",
+      "bytes": 623,
+      "sha256": "52a8eaa8b36b19135ddf16099d8c79dee47aeefb59ad18c27b8a659bc7b4c70b"
+    },
+    {
+      "path": "assets/adhkarLibrary-DcpYDa2P.js",
+      "bytes": 144584,
+      "sha256": "c3c943dba71c4a1962341aa5907944a402d38861a779b72e93947edae3fd75dc"
+    },
+    {
+      "path": "assets/ai-BU6FAv87.js",
+      "bytes": 7801,
+      "sha256": "04fa03cd3cc80aa03fb31e616e3e604183ef8d2014e4a05a733655811648ee4e"
+    },
+    {
+      "path": "assets/aiReminder-DTi4Z7zk.js",
+      "bytes": 13608,
+      "sha256": "99ab08dfd8ab54b4c0a9c9806b0da3942ab2887f6063af1d0674544d539d6e93"
+    },
+    {
+      "path": "assets/chatPeers-pnIYHfXU.js",
+      "bytes": 4008,
+      "sha256": "c9dee96d86797a9008453e65860dbd6453557fb64c7dfa366231fffa79097c84"
     },
     {
       "path": "assets/dialect-4WXjo_u_.js",
@@ -90,39 +230,719 @@
       "sha256": "e8aff53f78f5ad63707ef5bbd910d298b27199d229f7fb7c97f1a26ed3b52503"
     },
     {
-      "path": "assets/esm-Bz3P9aET.js",
-      "bytes": 599,
-      "sha256": "e80617c18305f9ca8fdbf34202a2d886e265699b58033845299b27dc0853dea5"
+      "path": "assets/duelBank-BtOk-BwN.js",
+      "bytes": 7511,
+      "sha256": "1fa7d7c425d3a7b9bd1b6894138e167cbcf316dbc689d02caebd0ba77e1cbf24"
     },
     {
-      "path": "assets/index-BMOG2ZTe.css",
-      "bytes": 290707,
-      "sha256": "e5c2d40f3e040e616602222c7fcb63300837afc565be51fb2656f9738236a682"
+      "path": "assets/esm-whKZSSlP.js",
+      "bytes": 602,
+      "sha256": "f5ad69296be50327de4c01644d9829d26497818a795d27eb480f546eb5c488bb"
     },
     {
-      "path": "assets/index-BjYCQmzH.js",
-      "bytes": 1539271,
-      "sha256": "e73d3be32ef7f11d10dfa88ac16f6d56fe9df3adbbe894ba9093b97f1334e97e"
+      "path": "assets/fatwaOffline-DqhTvWNx.js",
+      "bytes": 3867,
+      "sha256": "e87ef3ba2eb281be175edf9e4ebc1d93045ea0c85f8bbf5df5cf93a535c99b74"
     },
     {
-      "path": "assets/quranAsrSmall-DfqfptTf.js",
+      "path": "assets/index-C34oBFXe.js",
+      "bytes": 547476,
+      "sha256": "2c8dbd707ff8c1239f3de8a2fe66f7413710d705b1039902503a6568acc6f757"
+    },
+    {
+      "path": "assets/index-jeR3R4Oy.js",
+      "bytes": 8288,
+      "sha256": "2619521ae9bb3e3c2e19050b30968e1c337917b383f0c7a0458abb66d9746882"
+    },
+    {
+      "path": "assets/index-pho1zbqH.css",
+      "bytes": 437548,
+      "sha256": "73bf2e2b356c2235ebf659aa7214ecef78ff1c513eb096d4677ecc948b37805c"
+    },
+    {
+      "path": "assets/juzSurahs-4iZv1MV2.js",
+      "bytes": 1491,
+      "sha256": "b69b6e1c53cdc0599cef61e372837732fbb04d54c1e9c22507d01f7da9f4ba2d"
+    },
+    {
+      "path": "assets/mediaRef-CGYTZ29_.js",
+      "bytes": 261,
+      "sha256": "06b8e485a42d9b14c5a70365d55a1939e23edb44caf09a3641166bba4c3d30fa"
+    },
+    {
+      "path": "assets/mushafTasmee-DL7N_z_n.js",
+      "bytes": 4735,
+      "sha256": "69e54a412dff31e6d9f8590c8bc7b5e96a663c53db61d932263e4fb2559277cb"
+    },
+    {
+      "path": "assets/quran-DF-mspMl.js",
+      "bytes": 4454,
+      "sha256": "a363df944fe03eaf0975d2a59cb546b19c8720d42295fbd45b421a2ea5326365"
+    },
+    {
+      "path": "assets/quranAsrAssessment-HWgH57Z7.js",
+      "bytes": 5859,
+      "sha256": "f5760bb3259fca2414f1955a0587230697c724ed0c665e55a62dcdd83fa5cb15"
+    },
+    {
+      "path": "assets/quranAsrSmall-BuFLFpsE.js",
       "bytes": 8912,
-      "sha256": "224b94499d153ba6f5fc38dda29d696697c3632f794bc30b7541d66849bf38a4"
+      "sha256": "70d751074a69c9ee411df30590ade3ef7bd22272324edfa9d80497f17c1174ef"
     },
     {
-      "path": "assets/tasmeeEngines-BrYFhO83.js",
-      "bytes": 13674,
-      "sha256": "51a132a2161b9c1773fd6d75c394e51089455242e200cf74e87013442237655b"
+      "path": "assets/recitation-CssqOjEf.js",
+      "bytes": 825,
+      "sha256": "d182a214dfc712b5835a56320547da13beb4c80799ae2f1e248e6610a35fbe2b"
     },
     {
-      "path": "assets/tilawaRecitation-BpjSFqmK.js",
-      "bytes": 1054122,
-      "sha256": "bb6883ea55bca5cbca50e7ccbab86d2d0d212eaa8a446e3a0f341efa3040d38a"
+      "path": "assets/recitationMatch-CyyMbDjE.js",
+      "bytes": 1186,
+      "sha256": "012a6ea5b879b54779952f4a927542ddd6ca6d024bf7f717c5ddf7272d151499"
     },
     {
-      "path": "assets/web-CBn_OJq3.js",
+      "path": "assets/reciters-D8-Rm1dY.js",
+      "bytes": 1382,
+      "sha256": "3ada578d798bade27026aa3341995636c7c277259ddd26c32075fcc3b1b17fbd"
+    },
+    {
+      "path": "assets/recorder-B0VCAYI6.js",
+      "bytes": 2127,
+      "sha256": "15b93882b31175a032dfcfed0c80ad79f43af4500d13d1c32b2f6a6d4deafe14"
+    },
+    {
+      "path": "assets/reminderSync-cVXv-SjZ.js",
+      "bytes": 2476,
+      "sha256": "efe58a2a215dd1a79e753124813857fe6b2c3d655da05b00556d513837ba2ad5"
+    },
+    {
+      "path": "assets/speech-DIPOVn_c.js",
+      "bytes": 2602,
+      "sha256": "d07215927dcfb53acb4c50c10f6465afa45f29dd9dbabf5dcc6d031e27c61d17"
+    },
+    {
+      "path": "assets/tasmeeEngines-DjIGpdQU.js",
+      "bytes": 7895,
+      "sha256": "d2a38f05063c96ce48a86666ed95d65050eb86a12f51111cbe1ebc61ca099e5e"
+    },
+    {
+      "path": "assets/tilawaRecitation-C7YOqvn6.js",
+      "bytes": 1055741,
+      "sha256": "24fdd1a2a4c2ee2d164d0817adaee2123c547124f79038bb2cb6a5b8c424bcca"
+    },
+    {
+      "path": "assets/tuhfa-D1xhbkSp.js",
+      "bytes": 12455,
+      "sha256": "e139f8e1fef720dca194e094acfe8b2f1ff3ca04dabd89414319760e4f32edd2"
+    },
+    {
+      "path": "assets/tuhfaVerseAudio-4GdHSw4h.js",
+      "bytes": 1426,
+      "sha256": "24f8bcc3d1fdf88f2f5ae0ec8954845872085b9adcdcb07dffc8a3797a114f18"
+    },
+    {
+      "path": "assets/ui-B0DSlw-x.js",
+      "bytes": 1161,
+      "sha256": "9eacae5a96e6701974db80d06862334d1f3ad87871cc0f00e095caaec5ac1619"
+    },
+    {
+      "path": "assets/web-VdgHyJP3.js",
       "bytes": 4591,
-      "sha256": "4dad57917b4136eda5b6066869c06401f16e6839024283eee05d3369da016a63"
+      "sha256": "c334c1b48311f5811b840b3acf5aff8f8b1a575db49aedd43aab2de93ab8914a"
+    },
+    {
+      "path": "data/duas-encyclopedia.json",
+      "bytes": 769451,
+      "sha256": "18568bd4dedf7e9d1f1b26e26084745e604a77597dc4a2e202755d40a9df54a4"
+    },
+    {
+      "path": "duel-bank/manifest.json",
+      "bytes": 6280,
+      "sha256": "8879b32b74967634a80107c4968a1c78edf4004cd46d07abd2665aaafe6d0e33"
+    },
+    {
+      "path": "duel-bank/mutashabihat-expert.json.gz",
+      "bytes": 509469,
+      "sha256": "11d73c26f4aefa3b1c115cf2f99df43dd8ad69602be2b75e045ecf16c35e971c"
+    },
+    {
+      "path": "duel-bank/mutashabihat-expert.previous.json.gz",
+      "bytes": 509388,
+      "sha256": "3c59b8da5f9c24f1fd9fb9cd84bcf6f522a241ec4b86ba2d83df34368c9bbb15"
+    },
+    {
+      "path": "duel-bank/mutashabihat-manifest.json",
+      "bytes": 621,
+      "sha256": "10a4310f8d4af05c3b5e42d19104390c7a15989cf89c8a655c94e28889972d9e"
+    },
+    {
+      "path": "duel-bank/surah-001.json.gz",
+      "bytes": 8435,
+      "sha256": "ccfa06e00d275fd67613744f5ad27b8847e097e80fc76c5d5abff16b914f0ff1"
+    },
+    {
+      "path": "duel-bank/surah-002.json.gz",
+      "bytes": 66802,
+      "sha256": "3ab2da07086811c599e7a0ad9c40dd04349b0baf9aee77f352c2d6accf3f7573"
+    },
+    {
+      "path": "duel-bank/surah-003.json.gz",
+      "bytes": 71588,
+      "sha256": "d3e907d603006f087f420c379c20b9ff4dd9152ed77ad8da6908d52a58d83a1d"
+    },
+    {
+      "path": "duel-bank/surah-004.json.gz",
+      "bytes": 78619,
+      "sha256": "9da1af15f165d9744697b17bc807151a495788bdbd119c60aede6682ca051a89"
+    },
+    {
+      "path": "duel-bank/surah-005.json.gz",
+      "bytes": 76831,
+      "sha256": "b19eda7ac9590644187f192c5d333ce6683340b87609f51486953d7336b07856"
+    },
+    {
+      "path": "duel-bank/surah-006.json.gz",
+      "bytes": 68133,
+      "sha256": "43ac90de539c0690a04d2fbd3937a56a550b2d458b021beaef9fe46c8b980993"
+    },
+    {
+      "path": "duel-bank/surah-007.json.gz",
+      "bytes": 70772,
+      "sha256": "f01c31dd58ab15cb185257ae9482d385b63d521ab6f504dd224c71050edd399d"
+    },
+    {
+      "path": "duel-bank/surah-008.json.gz",
+      "bytes": 43196,
+      "sha256": "3879222ce9041eea1b8ee465996c2f8732fd14ade0106427ce1fda01add51cb4"
+    },
+    {
+      "path": "duel-bank/surah-009.json.gz",
+      "bytes": 73138,
+      "sha256": "401c2091a656a8212386d3be140daf0c2e35705f7c6ae32d07048b4fa4b79366"
+    },
+    {
+      "path": "duel-bank/surah-010.json.gz",
+      "bytes": 65084,
+      "sha256": "01482bd4aaa9eedd6233c0cae19f8a3dbb2e68053e41938d04d294a8946ad6e8"
+    },
+    {
+      "path": "duel-bank/surah-011.json.gz",
+      "bytes": 70238,
+      "sha256": "036ab43486750497dac9edebe96e5ca7df7fa072567aa1c09a3189809447e4f9"
+    },
+    {
+      "path": "duel-bank/surah-012.json.gz",
+      "bytes": 67053,
+      "sha256": "3deaddfca6b24bbdd921772cfb007a603388e4ce0beca82f304b7931660f4062"
+    },
+    {
+      "path": "duel-bank/surah-013.json.gz",
+      "bytes": 31181,
+      "sha256": "081c35bfbc1a7b9f1433d0048f4ce82abea7ad9cf77c344408dd194b80e36611"
+    },
+    {
+      "path": "duel-bank/surah-014.json.gz",
+      "bytes": 34886,
+      "sha256": "65993707076bbc3e8e62b6b59f53f19960aba40894ad7156536199aa6526ce16"
+    },
+    {
+      "path": "duel-bank/surah-015.json.gz",
+      "bytes": 58259,
+      "sha256": "67bcc776c90186969a60a09e5f82e3a32facb536ba26eee1f6c6460ae59fb721"
+    },
+    {
+      "path": "duel-bank/surah-016.json.gz",
+      "bytes": 68192,
+      "sha256": "48fafd0d9c1cf0888fc8a4ddac5ea37879c3941e61b521c6914fdbcbefda95bf"
+    },
+    {
+      "path": "duel-bank/surah-017.json.gz",
+      "bytes": 63212,
+      "sha256": "474a5860259b411dc598a319416e9045ad55817fd41f99bdc4bf4fc47c465f00"
+    },
+    {
+      "path": "duel-bank/surah-018.json.gz",
+      "bytes": 65202,
+      "sha256": "1f8718841e0b80d78e48baaaff2598f3f259af5cea0f00da6889fbcff7cd471c"
+    },
+    {
+      "path": "duel-bank/surah-019.json.gz",
+      "bytes": 57076,
+      "sha256": "b8d9993243be60182ab6d44348a996119798b2e46ce7235f17254fa69812adf0"
+    },
+    {
+      "path": "duel-bank/surah-020.json.gz",
+      "bytes": 66151,
+      "sha256": "e5e2066c9e55ab7bb9982b6c32875e0bb2e8ce9f6310750ee49975f08031a5de"
+    },
+    {
+      "path": "duel-bank/surah-021.json.gz",
+      "bytes": 66363,
+      "sha256": "f46fbf8657919e8ebed3f5a951c03802674ba306273583efc045fc973aff03dd"
+    },
+    {
+      "path": "duel-bank/surah-022.json.gz",
+      "bytes": 48911,
+      "sha256": "aa5705ba1bc1d072dbc4652179ad0552753c15bc95e6679c4d7b10329f56b6fa"
+    },
+    {
+      "path": "duel-bank/surah-023.json.gz",
+      "bytes": 68157,
+      "sha256": "9589a12f8f6f7ac16aba8672ddd0af21bfb179e234c4319e7b976b3ac81a1f0e"
+    },
+    {
+      "path": "duel-bank/surah-024.json.gz",
+      "bytes": 38515,
+      "sha256": "8d340f7f855e78a350ca85f064eabda7fd1b6d76ef2e0b6b14cec0e2afe223ac"
+    },
+    {
+      "path": "duel-bank/surah-025.json.gz",
+      "bytes": 47997,
+      "sha256": "2135f91f8a906b5a9726c00fcd1f8cc3e6eeb9ec9cc3cc7cffb6a2cfca9786b8"
+    },
+    {
+      "path": "duel-bank/surah-026.json.gz",
+      "bytes": 64823,
+      "sha256": "71833052cd1070072c4cb21f07e9e7532ef4d755691409dd499c996a9143db0f"
+    },
+    {
+      "path": "duel-bank/surah-027.json.gz",
+      "bytes": 54211,
+      "sha256": "0446ace0431e4ae2384f7a9848a312c6f2e3dedd8b27d974f53c23bb0f31af9a"
+    },
+    {
+      "path": "duel-bank/surah-028.json.gz",
+      "bytes": 52359,
+      "sha256": "ed61c484da3414e17d76ce79945b9c3c8bdef70359e795a0dea22905a3c21b18"
+    },
+    {
+      "path": "duel-bank/surah-029.json.gz",
+      "bytes": 40215,
+      "sha256": "518ada3a0dfa0a9dfb5f3d940121c22e2cee5f290dd674c2d32c014eae8c3cd5"
+    },
+    {
+      "path": "duel-bank/surah-030.json.gz",
+      "bytes": 35915,
+      "sha256": "7c51545c1f017da15565169cad6861317d4f1451dfbc6d7505882b391db1f439"
+    },
+    {
+      "path": "duel-bank/surah-031.json.gz",
+      "bytes": 22036,
+      "sha256": "a1bed1cf0ff3a64686a6ca3ac8c2d4fab967ea2e9928162459629d9efe7d9ce7"
+    },
+    {
+      "path": "duel-bank/surah-032.json.gz",
+      "bytes": 19857,
+      "sha256": "edd27df15fcb5d8038ef71a5ac7ddc00774fd871158874998ef7ea625310bf42"
+    },
+    {
+      "path": "duel-bank/surah-033.json.gz",
+      "bytes": 43935,
+      "sha256": "5cb7b410f3debb39a5e307be16f399d8cdbdc9c3ec43e5c7b4d570b3833a64fe"
+    },
+    {
+      "path": "duel-bank/surah-034.json.gz",
+      "bytes": 34701,
+      "sha256": "a44e89144fb8f9e9ec2732a1073ced577aae9c03e52adf59347ff014b6ece0ee"
+    },
+    {
+      "path": "duel-bank/surah-035.json.gz",
+      "bytes": 30046,
+      "sha256": "b4d98d69dea30943f33de0e2c48fabdab0198a75f3e26f26c488cb2fb4d75578"
+    },
+    {
+      "path": "duel-bank/surah-036.json.gz",
+      "bytes": 47653,
+      "sha256": "2ad92889a3fa614cad02fa2dd03322006257e04cb05c182a0a5224d72fb8537e"
+    },
+    {
+      "path": "duel-bank/surah-037.json.gz",
+      "bytes": 64904,
+      "sha256": "8b08fb4a7676ef8e1872da77e8b21581b043cc27b67a25616ebbf5492b48f308"
+    },
+    {
+      "path": "duel-bank/surah-038.json.gz",
+      "bytes": 53646,
+      "sha256": "8f1139aa3de009fe9b17269c3bb7550983e0736edbea59fc28645cd5edc385cd"
+    },
+    {
+      "path": "duel-bank/surah-039.json.gz",
+      "bytes": 47008,
+      "sha256": "82ce7b982112adf98979b45303a7333dfe118ad5436ddccc2d6fd7bc6d217b6a"
+    },
+    {
+      "path": "duel-bank/surah-040.json.gz",
+      "bytes": 49582,
+      "sha256": "4f1f6f76adc5b90243960d01c715b6cf0be7b9eb0107cc9c4156feb79d7ede87"
+    },
+    {
+      "path": "duel-bank/surah-041.json.gz",
+      "bytes": 33643,
+      "sha256": "9815d41d93d9903875336ac9ae2c78da409a1b2d7de3c79507382050a1e4a28b"
+    },
+    {
+      "path": "duel-bank/surah-042.json.gz",
+      "bytes": 34077,
+      "sha256": "02949556730f4544146ad62b2fe9ac50dc9b3928a3da3df612a1edf347fe9314"
+    },
+    {
+      "path": "duel-bank/surah-043.json.gz",
+      "bytes": 53626,
+      "sha256": "819b80a6e4b1b0480a4ac0f74f35e2f9b16b1c970766df243ec11bf7b4862bc0"
+    },
+    {
+      "path": "duel-bank/surah-044.json.gz",
+      "bytes": 35432,
+      "sha256": "a4a6b40e8468849c505958a4077806f915578937701ce1a578e4acf24b2f8083"
+    },
+    {
+      "path": "duel-bank/surah-045.json.gz",
+      "bytes": 21894,
+      "sha256": "507b68f11520d7cc3cb6f5d01e59e4ef329dd00dddf6e7a346fdef41248ca27d"
+    },
+    {
+      "path": "duel-bank/surah-046.json.gz",
+      "bytes": 23404,
+      "sha256": "71e24fa958c4623718899885877c797113ce4aac1260acfaf4e2c57372a250c2"
+    },
+    {
+      "path": "duel-bank/surah-047.json.gz",
+      "bytes": 26523,
+      "sha256": "025b0cc06b5f37950c42ca5a8dd603ebb2056679f31de75dcca15221be26c510"
+    },
+    {
+      "path": "duel-bank/surah-048.json.gz",
+      "bytes": 21457,
+      "sha256": "75999723235b5d6b822f406442105424860287e6239174936c2d57f9a5f251c1"
+    },
+    {
+      "path": "duel-bank/surah-049.json.gz",
+      "bytes": 14543,
+      "sha256": "7925e172c85fd50e6c93801fa01f705a59cc149498b3f77a6a340dc848196286"
+    },
+    {
+      "path": "duel-bank/surah-050.json.gz",
+      "bytes": 30022,
+      "sha256": "aec59cc4c52e82b34dd5ea1e7103bedc8e0563a31d207be54f05961279c9478f"
+    },
+    {
+      "path": "duel-bank/surah-051.json.gz",
+      "bytes": 35168,
+      "sha256": "3e69b121ad6d3bce437917e09fa7097dae22225230b22d473f04a5d242453259"
+    },
+    {
+      "path": "duel-bank/surah-052.json.gz",
+      "bytes": 28816,
+      "sha256": "aaf6abcc080dd72209944ddee7ebe8dc74727be2cdb57e9a98e04cfb2006324f"
+    },
+    {
+      "path": "duel-bank/surah-053.json.gz",
+      "bytes": 35148,
+      "sha256": "1c082cb99f607b0671812aa1345dc3184450037f0acb3947e9a5507472ff9394"
+    },
+    {
+      "path": "duel-bank/surah-054.json.gz",
+      "bytes": 34146,
+      "sha256": "a42288c7cdd00b733e048f8e44d147e8e16096f8ecde82ec5e4290524e0c9e09"
+    },
+    {
+      "path": "duel-bank/surah-055.json.gz",
+      "bytes": 34455,
+      "sha256": "a98a06b04613a38859b495b7c8a2262d781da412821daadb3fedf9ac18af0f81"
+    },
+    {
+      "path": "duel-bank/surah-056.json.gz",
+      "bytes": 44271,
+      "sha256": "f9471b07134e139dc9504116fdfcfe8745a31c3b764fd678dcd4a0590e7ff30b"
+    },
+    {
+      "path": "duel-bank/surah-057.json.gz",
+      "bytes": 19992,
+      "sha256": "efcaa214842c3a33926b8e02894b9c38b50da69155b862ef66f7e321d8ce4625"
+    },
+    {
+      "path": "duel-bank/surah-058.json.gz",
+      "bytes": 18776,
+      "sha256": "dbefcdbc64d5b39473a1cabdd3f3ecb3071ba82f9e1338a2d5882cb92fd5b117"
+    },
+    {
+      "path": "duel-bank/surah-059.json.gz",
+      "bytes": 20392,
+      "sha256": "cbc2525148e73d86d74f01b6fa28719dfd61b061c2e42538f152603889d51826"
+    },
+    {
+      "path": "duel-bank/surah-060.json.gz",
+      "bytes": 15544,
+      "sha256": "2b5e915054331846f66c3437f3caa3eee31b6210fa405ac331f5e65284509302"
+    },
+    {
+      "path": "duel-bank/surah-061.json.gz",
+      "bytes": 11890,
+      "sha256": "5f53cb9284f9f7b3b83847578c8781142c7ca7d47bf2a2bf5bba3580a5ce6961"
+    },
+    {
+      "path": "duel-bank/surah-062.json.gz",
+      "bytes": 10593,
+      "sha256": "9c59312005d031122419ebaadc25db72c076991a7b613ecc0bcd923e6331adfa"
+    },
+    {
+      "path": "duel-bank/surah-063.json.gz",
+      "bytes": 13069,
+      "sha256": "5c9faa519730128551983b6b323f5e935c650b8a639e4aac0e94da16be894792"
+    },
+    {
+      "path": "duel-bank/surah-064.json.gz",
+      "bytes": 13459,
+      "sha256": "ed4a2a24133a0d24a197cc300fd567adfff6879b73e404cb1beefc6aa681e7ed"
+    },
+    {
+      "path": "duel-bank/surah-065.json.gz",
+      "bytes": 13409,
+      "sha256": "c24ab14640be173fceb3f8fde1b64d4baf33a40179033a88422323bc955fe60e"
+    },
+    {
+      "path": "duel-bank/surah-066.json.gz",
+      "bytes": 13297,
+      "sha256": "28719711952f9d3c917d14de274f3b31413f5cce98baa8622b9240e7a33e327a"
+    },
+    {
+      "path": "duel-bank/surah-067.json.gz",
+      "bytes": 20615,
+      "sha256": "51bf7c0660164344da3353906e0dd3a3668dd53bcd890560065a4c504fe3cab4"
+    },
+    {
+      "path": "duel-bank/surah-068.json.gz",
+      "bytes": 28725,
+      "sha256": "f8675b0b5c084020792a028dce2756d3e8981e8a583d62500e92b63d13e6c0df"
+    },
+    {
+      "path": "duel-bank/surah-069.json.gz",
+      "bytes": 31422,
+      "sha256": "052e0d8edd81c84773fb503bb4eadc69944a113c689e7d61d642709ef78de55f"
+    },
+    {
+      "path": "duel-bank/surah-070.json.gz",
+      "bytes": 23560,
+      "sha256": "dfc05cf72c8c7f36a3a953dbb449f94fc9933891042b76cdaf527c111264d1fc"
+    },
+    {
+      "path": "duel-bank/surah-071.json.gz",
+      "bytes": 19862,
+      "sha256": "cfe5809ec6bff16f50e36ed643a41cd6bee8c7962db2dd9e6d087ea7fd5cec7b"
+    },
+    {
+      "path": "duel-bank/surah-072.json.gz",
+      "bytes": 19525,
+      "sha256": "77787f0e3ad15b00eb024710eb7ae376cc0cf58dc932808bebc16e0626856542"
+    },
+    {
+      "path": "duel-bank/surah-073.json.gz",
+      "bytes": 14969,
+      "sha256": "8e92d99f7d38eefa92462b5d3f5e38002c2c48b1a0c020c6ad506117ffae9c7e"
+    },
+    {
+      "path": "duel-bank/surah-074.json.gz",
+      "bytes": 25297,
+      "sha256": "d900be7cd5b23b22f4ccc907756d84ce90ac1ccc43715fa62c15b07ddc4eb06f"
+    },
+    {
+      "path": "duel-bank/surah-075.json.gz",
+      "bytes": 24322,
+      "sha256": "0569b79549b7308b42293cb9f73ecfb4cde8a9fc969a881106b5517515c30ad4"
+    },
+    {
+      "path": "duel-bank/surah-076.json.gz",
+      "bytes": 22804,
+      "sha256": "1eac9a0be1df4b61168feca038f1b47af027d6fc80840d8a9164371b494bd87e"
+    },
+    {
+      "path": "duel-bank/surah-077.json.gz",
+      "bytes": 22965,
+      "sha256": "36b0854133fa1c7991e638e5e833ede38e96bd3fa0b9cf3b64c70169b237b560"
+    },
+    {
+      "path": "duel-bank/surah-078.json.gz",
+      "bytes": 19147,
+      "sha256": "b4c2911c0052664ef9f4a7e5d20633149fd6a69b4e0f00b57bb7e420d1b06476"
+    },
+    {
+      "path": "duel-bank/surah-079.json.gz",
+      "bytes": 23047,
+      "sha256": "74dfe4b9de1764c8166254c24947c1225da8dabadb75adec1014e0e344b37e63"
+    },
+    {
+      "path": "duel-bank/surah-080.json.gz",
+      "bytes": 17941,
+      "sha256": "74afa80555ef706cc0f063d79061cc620a0620f8ee580dd285bed1d1e2d0a6e2"
+    },
+    {
+      "path": "duel-bank/surah-081.json.gz",
+      "bytes": 16903,
+      "sha256": "76c7645a4523b5d95563a2878cce047280e72b59792a8129d28c3d1656b651a5"
+    },
+    {
+      "path": "duel-bank/surah-082.json.gz",
+      "bytes": 13173,
+      "sha256": "add662493eaf0c2afe7e171be28fa8b96a511e59ca6d1014aa879d625efa08ae"
+    },
+    {
+      "path": "duel-bank/surah-083.json.gz",
+      "bytes": 20669,
+      "sha256": "d25f783f752709991ad056cdd077fb4712309246e9cdda9d41b605f5b862755d"
+    },
+    {
+      "path": "duel-bank/surah-084.json.gz",
+      "bytes": 16305,
+      "sha256": "1d7bc94848c5003dc6e4a9c0fdd3115fe55d2de68fad4603938c3b20417254e3"
+    },
+    {
+      "path": "duel-bank/surah-085.json.gz",
+      "bytes": 14667,
+      "sha256": "98fa3f77069d8ba8791b9e76741dcfea05c7717d2b52ab29aef5a3db3aec5551"
+    },
+    {
+      "path": "duel-bank/surah-086.json.gz",
+      "bytes": 11155,
+      "sha256": "b0ec10fdf3a4f93cd63d6cf3393f36a6e1219e02eec409149d3da0d206fc9ed5"
+    },
+    {
+      "path": "duel-bank/surah-087.json.gz",
+      "bytes": 12640,
+      "sha256": "8bdda9e683629553a7a28db59677c275ad8977ab81478fa84a98c0cbe00c7d85"
+    },
+    {
+      "path": "duel-bank/surah-088.json.gz",
+      "bytes": 14090,
+      "sha256": "c6bf638b75afc1826885018800726ae7f25147a1b8f4afa6888c8c7d4fc2d3b9"
+    },
+    {
+      "path": "duel-bank/surah-089.json.gz",
+      "bytes": 18274,
+      "sha256": "b06d3ba8c67cdfc8e9f192429bbbafc44c3be3c514d9cb652aa0f2194c0207ae"
+    },
+    {
+      "path": "duel-bank/surah-090.json.gz",
+      "bytes": 12605,
+      "sha256": "1b5cb6943c3414870a35c4cad271fba880891f3c2d4c7c8dff76ac432bba03dc"
+    },
+    {
+      "path": "duel-bank/surah-091.json.gz",
+      "bytes": 11028,
+      "sha256": "0911babdf26235902e44851ae3c552a97f541cc5951b354e25a81a63c0e03760"
+    },
+    {
+      "path": "duel-bank/surah-092.json.gz",
+      "bytes": 10868,
+      "sha256": "09202a8b0bdd56b8462dc9003281e6c1a326ab27976a3a2e031c4c2805a3715c"
+    },
+    {
+      "path": "duel-bank/surah-093.json.gz",
+      "bytes": 8585,
+      "sha256": "60db7362690c6e528f120d61234035d96890df6a9529799a16d2741f1ca2ee0f"
+    },
+    {
+      "path": "duel-bank/surah-094.json.gz",
+      "bytes": 11345,
+      "sha256": "0e67507bf26d6ca2a37ac744ded1de7e17e0eddc240e4d1a0846eb81687bbfe5"
+    },
+    {
+      "path": "duel-bank/surah-095.json.gz",
+      "bytes": 9810,
+      "sha256": "462d8b1db33daa0ec50f3e11bdfc49cdef588057a8500bb3af3bffc4cf7de71e"
+    },
+    {
+      "path": "duel-bank/surah-096.json.gz",
+      "bytes": 12074,
+      "sha256": "31d4d08381b564b102985b12b22262f44a016a68798224ba152def0cd1b7e014"
+    },
+    {
+      "path": "duel-bank/surah-097.json.gz",
+      "bytes": 7765,
+      "sha256": "ae9bf6991c8772002c96ae102a10181e3eeb1b89e63bb66858952c6991fc529f"
+    },
+    {
+      "path": "duel-bank/surah-098.json.gz",
+      "bytes": 12769,
+      "sha256": "b8ba56a9b6e2826f45d29ec1d2f145be3d1bbc89b92eb2ee182ed9ba568e3760"
+    },
+    {
+      "path": "duel-bank/surah-099.json.gz",
+      "bytes": 12150,
+      "sha256": "4cbaf76401825f25e4acba1a1fe8e60f8a8a162d4303313a1d4d9807ae1578f3"
+    },
+    {
+      "path": "duel-bank/surah-100.json.gz",
+      "bytes": 12931,
+      "sha256": "1ef159b594cd2fc669c042d6ebefdceab93589bfb3491036ea73ea900da26ab4"
+    },
+    {
+      "path": "duel-bank/surah-101.json.gz",
+      "bytes": 10826,
+      "sha256": "34a6967e24f97969be697a392111ff554e4b39bd505ba0c99c005cd4cd27c2d6"
+    },
+    {
+      "path": "duel-bank/surah-102.json.gz",
+      "bytes": 8980,
+      "sha256": "581f5cc180c0b8f265b370267e4f5cc748d43af102aa18712150c4a8746fca50"
+    },
+    {
+      "path": "duel-bank/surah-103.json.gz",
+      "bytes": 3677,
+      "sha256": "362aee5d791a0f4f6793377b99ddf86ba8f247639f89cd49527f640cbcf75683"
+    },
+    {
+      "path": "duel-bank/surah-104.json.gz",
+      "bytes": 7744,
+      "sha256": "e5f8c0a49771539537325b2eb9bea83053764a2e9916ced0e46b602ee657fb2d"
+    },
+    {
+      "path": "duel-bank/surah-105.json.gz",
+      "bytes": 6936,
+      "sha256": "e5a6c331558c9b28f4b51e89ce3522cd4d5d8da699901ea9c006479f66c4d333"
+    },
+    {
+      "path": "duel-bank/surah-106.json.gz",
+      "bytes": 4884,
+      "sha256": "7145bfb4c441c93a187bdc4e4821370f196f61453e58be0a60d4a9534eeca156"
+    },
+    {
+      "path": "duel-bank/surah-107.json.gz",
+      "bytes": 7029,
+      "sha256": "9c6d512a060e32f3d13c99324c5fe2256ba7ec943ee07f4b605d9dd4ab3719ea"
+    },
+    {
+      "path": "duel-bank/surah-108.json.gz",
+      "bytes": 4133,
+      "sha256": "8dc3b6760feb04baf3780ef1ef6923f291b84d87e3f6fd0da8faa305502cce93"
+    },
+    {
+      "path": "duel-bank/surah-109.json.gz",
+      "bytes": 8064,
+      "sha256": "c825d91eda13242730bb329a1ac489225bc9030022b38f8049f3fa440345ee29"
+    },
+    {
+      "path": "duel-bank/surah-110.json.gz",
+      "bytes": 4692,
+      "sha256": "6286f6084850388ba8c8872e17404bc2bb0ef22c0892820adf05ec57cad48ef6"
+    },
+    {
+      "path": "duel-bank/surah-111.json.gz",
+      "bytes": 7085,
+      "sha256": "94257ca919e5544a7b93d254bb76733a9f5cf8c79d950e97d3ade28331a3fb1b"
+    },
+    {
+      "path": "duel-bank/surah-112.json.gz",
+      "bytes": 4363,
+      "sha256": "1115480a6165e25e0ad71e4fcef93185537459c4e9aeddc5436be58912b8bc69"
+    },
+    {
+      "path": "duel-bank/surah-113.json.gz",
+      "bytes": 7146,
+      "sha256": "1bc5445d6034462e55e44582447f8987e7fe06b20dfb55d862593e8d284d9b0f"
+    },
+    {
+      "path": "duel-bank/surah-114.json.gz",
+      "bytes": 5586,
+      "sha256": "d404f0733fe8dea46513fbb0d4ad95f863b603c05ac57c51ed504052953124fd"
     },
     {
       "path": "fonts/UthmanicHafs-v3.woff2",
@@ -141,28 +961,28 @@
     },
     {
       "path": "icons/apple-touch-icon.png",
-      "bytes": 29697,
-      "sha256": "c9e8100465c9d6b966348ef8569b1bc0f2dd693376ed6d6b98070f74748d67d7"
+      "bytes": 49231,
+      "sha256": "6624e638deb4dd7ded2bfe3ae7f7da6c75ae54ea9992f8ac3d247548a9b11045"
     },
     {
       "path": "icons/icon-192.png",
-      "bytes": 34453,
-      "sha256": "0593725c57c715df5f57e7774bab4292975fb810f53a13c5825fed03c22d2855"
+      "bytes": 55934,
+      "sha256": "a2a931d0e3d207e97f52ac3211b23823fa9f11a31f9ac658844ef95c560234e8"
     },
     {
       "path": "icons/icon-512.png",
-      "bytes": 77754,
-      "sha256": "16f5efcf94b466c0885c9e4d10ad4ba0e2869e788fcb7cfe18addbe77e483f68"
+      "bytes": 308908,
+      "sha256": "ee20f09d7453f9c4d251c28bd69c9a57e35e101ff981a63b8cec2a0dfc345bb2"
     },
     {
       "path": "icons/maskable-512.png",
-      "bytes": 113276,
-      "sha256": "a1fcad690b3812fbbca1e72420dbc350b0c8c6a18b9793f20c6a08d7d01c69b2"
+      "bytes": 208002,
+      "sha256": "97dc0850692c5be067cd331ddfb7e43ab1985b9dbbdb75c475f1ade109756b87"
     },
     {
       "path": "icons/play-store-512.png",
-      "bytes": 77754,
-      "sha256": "16f5efcf94b466c0885c9e4d10ad4ba0e2869e788fcb7cfe18addbe77e483f68"
+      "bytes": 306485,
+      "sha256": "5e41193f8b4fa98dd68b8601597480519be3667ac97e28d895f34b03a8e28996"
     },
     {
       "path": "images/ayah-mark.svg",
@@ -180,9 +1000,19 @@
       "sha256": "7d6527c3a3da841cbcef3e11cf5598c426e6f623410a98f1aff2848f4c7a617c"
     },
     {
+      "path": "images/thimar-icon-source.png",
+      "bytes": 344633,
+      "sha256": "784d3cac003996e786fdf6ea309f0195798cc2ed84b143844edfd23c2cdc4207"
+    },
+    {
+      "path": "images/thimar-og.png",
+      "bytes": 202974,
+      "sha256": "821f17671200cb26fcfcc4685369a18b3e6b6ab14191b7457d3df0a5875ffd8c"
+    },
+    {
       "path": "index.html",
-      "bytes": 10266,
-      "sha256": "c931e78296feb54c2ad817673182a05f663df6b77f61a83ce3e094ccdf8266f4"
+      "bytes": 12625,
+      "sha256": "e26e7c29d7b659f624c6ab414028f64e3d45c851f439b20cf3e76ae74aa167c9"
     },
     {
       "path": "licenses/THIRD_PARTY_NOTICES.md",
@@ -206,8 +1036,8 @@
     },
     {
       "path": "manifest.webmanifest",
-      "bytes": 919,
-      "sha256": "294a9751c06fc4f55a982a11d3cd68aed4ae26fcef9fc30a46d35467c077fb01"
+      "bytes": 969,
+      "sha256": "3a1dc01b2c33d53969f49b34c9025747ae00937846133b8a0ff2e343a70f1c78"
     },
     {
       "path": "quran/hafs/text.json.gz",
@@ -261,8 +1091,8 @@
     },
     {
       "path": "quran/lines/171-180.json",
-      "bytes": 13470,
-      "sha256": "a3200938fd30a531c258e97b711112cea59cd948c701d7c6e22975b5191e83c2"
+      "bytes": 13479,
+      "sha256": "8f3d096525dd3f4d7d79d3381d97ef60351ceb1e02a077d29f06ff0870664274"
     },
     {
       "path": "quran/lines/181-190.json",
@@ -281,8 +1111,8 @@
     },
     {
       "path": "quran/lines/21-30.json",
-      "bytes": 14948,
-      "sha256": "f14507b50b8466c314b35314985d48f98ba832bd91ca728d524e655399f3deaa"
+      "bytes": 14959,
+      "sha256": "c6bb8ce1a63104cfd67968dcf4df9e885b3ba28f158d7a1f847cb15fcda5f72b"
     },
     {
       "path": "quran/lines/211-220.json",
@@ -306,13 +1136,13 @@
     },
     {
       "path": "quran/lines/251-260.json",
-      "bytes": 14766,
-      "sha256": "24a2e9edf7370bd61be07b30f741f3bf42e55c4c84697d5f1488db3e95c26107"
+      "bytes": 14777,
+      "sha256": "2a71e37c376453534c1cf8b76e5777e076f5b6661cc313bc4f60bb30d7239a44"
     },
     {
       "path": "quran/lines/261-270.json",
-      "bytes": 13047,
-      "sha256": "9dd555ebee185a2b3d616d7f83c0128540b14dacceb9a2dacfabf10643b27dcc"
+      "bytes": 13038,
+      "sha256": "44375aa3d59c3a9a887d09b8d75e2b55b5016654f077f98b6d78316fbc4812c0"
     },
     {
       "path": "quran/lines/271-280.json",
@@ -416,8 +1246,8 @@
     },
     {
       "path": "quran/lines/451-460.json",
-      "bytes": 14891,
-      "sha256": "1d5217b4c1240519e007b5a6cabb3649f871a5eb85cdd1cd9f22c704ca4ad3f3"
+      "bytes": 14902,
+      "sha256": "e2f8d41e84ee46d0925e17f270b2932a9f4fe49059c8e11cc6c93e41d33b78a1"
     },
     {
       "path": "quran/lines/461-470.json",
@@ -521,13 +1351,13 @@
     },
     {
       "path": "quran/pages.json",
-      "bytes": 97589,
-      "sha256": "6f66995b142feca29a9a1ada2d6957a6194aec39b0bd0f0cf2cd4cb1f2eae5f9"
+      "bytes": 97670,
+      "sha256": "0ecde4fb76c1dc65f735382b4c1a07e32713728d91de324ea28ca4dbc30a0def"
     },
     {
       "path": "sw.js",
-      "bytes": 14297,
-      "sha256": "ef641242ade42e7e58fc2248683715c2be2fc3680e907e8d73c483afeb5348a4"
+      "bytes": 14471,
+      "sha256": "bd85e7010d14140c94be8325ba27d3e981b3ae97d2d75495f87874bced2e3a8d"
     }
   ]
 }

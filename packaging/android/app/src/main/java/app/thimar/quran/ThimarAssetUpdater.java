@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Persistent web-asset differential updater for the Android WebView shell.
@@ -44,6 +45,9 @@ public class ThimarAssetUpdater {
   private final File currentDir;
   private final File stagingDir;
   private final File installedManifestFile;
+  private final AtomicBoolean updating = new AtomicBoolean(false);
+  private volatile boolean silent = false;
+  private volatile long lastCheckMs = 0;
 
   public ThimarAssetUpdater(Activity activity) {
     this(activity, null);
@@ -60,7 +64,20 @@ public class ThimarAssetUpdater {
 
   @JavascriptInterface
   public void update() {
-    new Thread(this::runUpdate).start();
+    new Thread(() -> runUpdate(false)).start();
+  }
+
+  @JavascriptInterface
+  public void checkForUpdates() {
+    long now = System.currentTimeMillis();
+    if (now - lastCheckMs < 60000) return;
+    lastCheckMs = now;
+    new Thread(() -> runUpdate(true)).start();
+  }
+
+  @JavascriptInterface
+  public void check() {
+    checkForUpdates();
   }
 
   @JavascriptInterface
@@ -70,7 +87,9 @@ public class ThimarAssetUpdater {
     return m.optString("versionName", "") + " (" + m.optInt("versionCode", 0) + ")";
   }
 
-  private void runUpdate() {
+  private void runUpdate(boolean silentMode) {
+    if (!updating.compareAndSet(false, true)) return;
+    this.silent = silentMode;
     ensureDirs();
     try {
       JSONObject installed = readInstalledManifest();
@@ -87,10 +106,6 @@ public class ThimarAssetUpdater {
       // نقارن الملفات فعليًا، وإن لم يتغير شيء نُبلغ المستخدم بذلك بعد الفحص.
       int remoteResourceCode = remote.optInt("resourceVersionCode", remote.optInt("versionCode", 0));
       int installedResourceCode = (installed == null) ? 0 : installed.optInt("resourceVersionCode", installed.optInt("versionCode", 0));
-      if (remoteResourceCode < installedResourceCode) {
-        showToast("أنت تستخدم أحدث إصدار من الموارد.");
-        return;
-      }
 
       JSONArray remoteFiles = remote.optJSONArray("files");
       if (remoteFiles == null) {
@@ -122,6 +137,7 @@ public class ThimarAssetUpdater {
         if (f == null) continue;
         String path = f.optString("path", "");
         if (path.isEmpty() || path.contains("..")) continue;
+        if (isProtectedPath(path)) continue; // never download/overwrite protected files
         remotePaths.add(path);
         long expectedBytes = f.optLong("bytes", 0);
         String expectedSha = f.optString("sha256", "").toLowerCase();
@@ -166,6 +182,7 @@ public class ThimarAssetUpdater {
         if (f == null) continue;
         String path = f.optString("path", "");
         if (path.isEmpty() || path.contains("..")) continue;
+        if (isProtectedPath(path)) continue; // never overwrite protected files
         File staged = new File(stagingDir, path);
         if (!staged.exists()) continue; // unchanged, already in current
         long expBytes = f.optLong("bytes", 0);
@@ -218,6 +235,7 @@ public class ThimarAssetUpdater {
             if (f == null) continue;
             String path = f.optString("path", "");
             if (path.isEmpty() || remotePaths.contains(path)) continue;
+            if (isProtectedPath(path)) continue;
             File old = new File(currentDir, path);
             if (old.exists()) old.delete();
           }
@@ -232,12 +250,14 @@ public class ThimarAssetUpdater {
       }
       showToast("تم تحديث الموارد بنجاح.");
       if (webView != null) {
-        activity.runOnUiThread(() -> { try { webView.reload(); } catch (Exception ignored) {} });
+        activity.runOnUiThread(() -> { try { webView.clearCache(true); webView.reload(); } catch (Exception ignored) {} });
       }
     } catch (Exception e) {
       Log.e(TAG, "Asset update failed", e);
       deleteDir(stagingDir);
       showToast("تعذّر تحديث الموارد: " + e.getMessage());
+    } finally {
+      updating.set(false);
     }
   }
 
@@ -253,7 +273,11 @@ public class ThimarAssetUpdater {
       }
       conn = (HttpURLConnection) new URL(url).openConnection();
       conn.setRequestProperty("User-Agent", "ThimarAssetUpdater");
+      conn.setRequestProperty("Accept", "*/*");
       conn.setRequestProperty("Accept-Encoding", "identity");
+      conn.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate");
+      conn.setRequestProperty("Pragma", "no-cache");
+      conn.setUseCaches(false);
       conn.setConnectTimeout(30000);
       conn.setReadTimeout(120000);
       if (existing > 0) conn.setRequestProperty("Range", "bytes=" + existing + "-");
@@ -328,7 +352,11 @@ public class ThimarAssetUpdater {
     try {
       conn = (HttpURLConnection) new URL(url).openConnection();
       conn.setRequestProperty("User-Agent", "ThimarAssetUpdater");
+      conn.setRequestProperty("Accept", "*/*");
       conn.setRequestProperty("Accept-Encoding", "identity");
+      conn.setRequestProperty("Cache-Control", "no-cache, no-store, must-revalidate");
+      conn.setRequestProperty("Pragma", "no-cache");
+      conn.setUseCaches(false);
       conn.setConnectTimeout(30000);
       conn.setReadTimeout(30000);
       int manifestCode = conn.getResponseCode();
@@ -382,22 +410,16 @@ public class ThimarAssetUpdater {
   }
 
   /*
-   * في بناء debug فقط يمكن لاختبار المحاكي توجيه المحدّث إلى خادم محلي.
-   * بناء release يتجاهل التفضيلات ويثبت على أصل الإنتاج الموثوق.
+   * أصل الإنتاج الموثوق فقط — لا تجاوز عبر SharedPreferences (كان يسمح لبناء debug
+   * بتحويل المحدّث إلى خادم مُسيطِر). يمنع هذا أي «backdoor» لتنزيل موارد من
+   * مصدر غير موثوق.
    */
   private String manifestUrl() {
-    if (!BuildConfig.DEBUG) return MANIFEST_URL;
-    String override = activity.getSharedPreferences("thimar_test", android.content.Context.MODE_PRIVATE)
-        .getString("manifest_url", "");
-    return override == null || override.trim().isEmpty() ? MANIFEST_URL : override.trim();
+    return MANIFEST_URL;
   }
 
   private String baseUrl() {
-    if (!BuildConfig.DEBUG) return PRODUCTION_BASE_URL;
-    String override = activity.getSharedPreferences("thimar_test", android.content.Context.MODE_PRIVATE)
-        .getString("base_url", "");
-    String base = override == null || override.trim().isEmpty() ? PRODUCTION_BASE_URL : override.trim();
-    return base.endsWith("/") ? base : base + "/";
+    return PRODUCTION_BASE_URL;
   }
 
   private static String readFile(File f) throws Exception {
@@ -449,7 +471,49 @@ public class ThimarAssetUpdater {
   }
 
   private void showToast(final String msg) {
+    if (silent) return;
     activity.runOnUiThread(() -> Toast.makeText(activity, msg, Toast.LENGTH_LONG).show());
+  }
+
+  private static final String[] PROTECTED_PATHS = new String[] {
+      "user-data", "settings", "quran/user", "recitation/user",
+      "sessions", "session", "db", "database", "databases", "indexeddb",
+      "user", "storage"
+  };
+
+  private boolean isProtectedPath(String path) {
+    if (path == null) return false;
+    String p = path.replace('\\', '/').toLowerCase().trim();
+    while (p.startsWith("/")) p = p.substring(1);
+    while (p.endsWith("/")) p = p.substring(0, p.length() - 1);
+    if (p.isEmpty()) return false;
+    String[] segments = p.split("/");
+    // Match the TypeScript PROTECTED_PATHS set (exact equality or prefix),
+    // plus sessions/DB-related paths, anywhere in the path.
+    for (String pp : PROTECTED_PATHS) {
+      String joined = pp;
+      if (p.equals(joined) || p.startsWith(joined + "/")) return true;
+    }
+    for (String pp : PROTECTED_PATHS) {
+      String[] ppSegs = pp.split("/");
+      if (containsSegments(segments, ppSegs)) return true;
+    }
+    if (p.endsWith(".user.json")) return true;
+    if (p.endsWith(".db") || p.endsWith(".sqlite") || p.endsWith(".sqlite3")
+        || p.endsWith(".indexeddb")) return true;
+    return false;
+  }
+
+  private static boolean containsSegments(String[] haystack, String[] needle) {
+    if (needle.length == 0 || haystack.length < needle.length) return false;
+    outer:
+    for (int i = 0; i <= haystack.length - needle.length; i++) {
+      for (int j = 0; j < needle.length; j++) {
+        if (!haystack[i + j].equals(needle[j])) continue outer;
+      }
+      return true;
+    }
+    return false;
   }
 
   /**

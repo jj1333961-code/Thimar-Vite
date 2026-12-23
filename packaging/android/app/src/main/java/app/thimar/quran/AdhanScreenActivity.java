@@ -36,6 +36,8 @@ public class AdhanScreenActivity extends Activity implements AdhanWindowView.Act
   private float restoreVolume = 0.9f;
   private boolean volumeKeyMute = true;
   private boolean soundEnabled = false;
+  /** هل بدأ الأذان فعلًا؟ نستخدمه لإغلاق الشاشة فورًا عند إيقافه من الإشعار أو أزرار الصوت. */
+  private boolean sawPlaying = false;
 
   private final Runnable autoDismiss = new Runnable() {
     @Override
@@ -53,6 +55,15 @@ public class AdhanScreenActivity extends Activity implements AdhanWindowView.Act
     @Override
     public void run() {
       if (card != null) card.setPaused(AdhanService.isRunning() && AdhanService.isPaused());
+      if (soundEnabled) {
+        if (AdhanService.isRunning()) {
+          sawPlaying = true;
+        } else if (sawPlaying) {
+          /* توقف الصوت (من الإشعار أو أي مكان آخر): تُغلق واجهة الأذان فورًا. */
+          finish();
+          return;
+        }
+      }
       handler.postDelayed(this, 900);
     }
   };

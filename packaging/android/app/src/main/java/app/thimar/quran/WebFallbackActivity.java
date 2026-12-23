@@ -442,6 +442,9 @@ public class WebFallbackActivity extends Activity {
     webView.addJavascriptInterface(new SecureStore(this), "ThimarSecureStore");
     PushBridge.attach(webView, this);
 
+    if (isOnline()) {
+      try { webView.clearCache(true); } catch (Exception ignored) {}
+    }
     webView.loadUrl(APP_URL);
   }
 
@@ -529,7 +532,8 @@ public class WebFallbackActivity extends Activity {
         try {
           java.io.FileInputStream fis = new java.io.FileInputStream(updated);
           Map<String, String> headers = new HashMap<>();
-          headers.put("Cache-Control", "no-cache");
+          headers.put("Cache-Control", "no-cache, no-store, must-revalidate");
+          headers.put("Pragma", "no-cache");
           headers.put("X-Thimar-Updated-Asset", "1");
           return new WebResourceResponse(mimeTypeOf(assetPath), null, 200, "OK", headers, fis);
         } catch (Exception ignored) {
@@ -540,7 +544,8 @@ public class WebFallbackActivity extends Activity {
     try {
       InputStream stream = getAssets().open(assetPath);
       Map<String, String> headers = new HashMap<>();
-      headers.put("Cache-Control", "no-cache");
+      headers.put("Cache-Control", "no-cache, no-store, must-revalidate");
+      headers.put("Pragma", "no-cache");
       headers.put("X-Thimar-Offline-Bundle", "1");
       WebResourceResponse response =
           new WebResourceResponse(mimeTypeOf(assetPath), null, 200, "OK", headers, stream);
@@ -681,6 +686,7 @@ public class WebFallbackActivity extends Activity {
         } else {
           webView.evaluateJavascript(
               "window.dispatchEvent(new Event('online')); if(window.__thimarRefresh) window.__thimarRefresh();", null);
+        if (!BuildConfig.DEBUG && assetUpdater != null) assetUpdater.checkForUpdates();
         }
       } catch (Exception ignored) {
         /* ignore */
@@ -778,6 +784,12 @@ public class WebFallbackActivity extends Activity {
   protected void onResume() {
     super.onResume();
     if (fontScaleBridge != null && webView != null) fontScaleBridge.inject(webView);
+    // فحص تلقائي لوجود تحديثات للموقع (بناء release فقط، لتجنّب التعارض مع اختبارات المحاكي).
+    if (!BuildConfig.DEBUG && assetUpdater != null) {
+      new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+        if (assetUpdater != null) assetUpdater.checkForUpdates();
+      }, 5000);
+    }
   }
 
   @Override

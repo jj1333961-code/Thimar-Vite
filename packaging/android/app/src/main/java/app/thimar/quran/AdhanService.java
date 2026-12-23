@@ -19,6 +19,8 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.util.Log;
+import android.database.ContentObserver;
+import android.provider.Settings;
 
 import androidx.core.app.NotificationCompat;
 
@@ -38,6 +40,8 @@ public class AdhanService extends Service {
   public static final String ACTION_STOP = "app.thimar.quran.adhan.STOP";
   public static final String ACTION_TOGGLE = "app.thimar.quran.adhan.TOGGLE";
   public static final String ACTION_VOLUME = "app.thimar.quran.adhan.VOLUME";
+  /** بث محلي يُخطر شاشة الأذان والنافذة العائمة بإغلاق فوري عند إيقاف الصوت. */
+  public static final String ACTION_ADHAN_STOPPED = "app.thimar.quran.adhan.STOPPED";
   public static final String EXTRA_URL = "url";
   public static final String EXTRA_VOLUME = "volume";
   public static final String EXTRA_PRAYER = "prayer";
@@ -46,6 +50,12 @@ public class AdhanService extends Service {
 
   private static volatile boolean running = false;
   private static volatile boolean paused = false;
+
+  /** مراقب تغيير مستوى الصوت: رفع الصوت أثناء الأذان يوقفه. */
+  private ContentObserver volumeObserver;
+  private int lastAlarmVolume = -1;
+  private int lastMediaVolume = -1;
+  private boolean volumeObserverRegistered = false;
 
   private final Handler handler = new Handler(Looper.getMainLooper());
   private MediaPlayer player;
@@ -121,6 +131,13 @@ public class AdhanService extends Service {
   /** إيقاف الأذان من أي مكان (شاشة الصلاة أو الإشعار). */
   public static void stop(Context context) {
     try {
+      Intent closed = new Intent(ACTION_ADHAN_STOPPED);
+      closed.setPackage(context.getPackageName());
+      context.sendBroadcast(closed);
+    } catch (Exception ignored) {
+      // الإغلاق المباشر أدناه يكفي.
+    }
+    try {
       Intent intent = new Intent(context, AdhanService.class);
       intent.setAction(ACTION_STOP);
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -141,6 +158,61 @@ public class AdhanService extends Service {
   public void onCreate() {
     super.onCreate();
     audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+    registerVolumeObserver();
+  }
+
+  /** يراقب تغيير volume_alarm/volume_music؛ الضغط على زر رفع أو خفض الصوت أثناء الأذان يوقفه. */
+  private void registerVolumeObserver() {
+    if (volumeObserverRegistered) return;
+    try {
+      if (audioManager != null) {
+        lastAlarmVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM);
+        lastMediaVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+      }
+      volumeObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
+        @Override
+        public void onChange(boolean selfChange) {
+          super.onChange(selfChange);
+          if (!running) {
+            // تحديث القيم (لا إيقاف)
+            if (audioManager != null) {
+              lastAlarmVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM);
+              lastMediaVolume = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
+            }
+            return;
+          }
+          try {
+            int alarm = (audioManager != null) ? audioManager.getStreamVolume(AudioManager.STREAM_ALARM) : -1;
+            int media = (audioManager != null) ? audioManager.getStreamVolume(AudioManager.STREAM_MUSIC) : -1;
+            boolean volumeKeyMute = AdhanScheduler.prefs(AdhanService.this).getBoolean(AdhanScheduler.KEY_VOLUME_KEY_MUTE, true);
+            boolean changed = (alarm != lastAlarmVolume && lastAlarmVolume >= 0) || (media != lastMediaVolume && lastMediaVolume >= 0);
+            lastAlarmVolume = (alarm >= 0) ? alarm : lastAlarmVolume;
+            lastMediaVolume = (media >= 0) ? media : lastMediaVolume;
+            if (changed && volumeKeyMute) {
+              LaunchLog.add(AdhanService.this, "إيقاف الأذان: الضغط على زر الصوت");
+              stop(AdhanService.this);
+            }
+          } catch (Exception ignored) {
+            // تجاهل.
+          }
+        }
+      };
+      getContentResolver().registerContentObserver(Settings.System.CONTENT_URI, true, volumeObserver);
+      volumeObserverRegistered = true;
+    } catch (Exception ignored) {
+      // لا صلاحيات/غير مدعوم: الوظيفة غير متاحة، لا crash.
+    }
+  }
+
+  private void unregisterVolumeObserver() {
+    if (!volumeObserverRegistered || volumeObserver == null) return;
+    try {
+      getContentResolver().unregisterContentObserver(volumeObserver);
+    } catch (Exception ignored) {
+      // تجاهل.
+    }
+    volumeObserver = null;
+    volumeObserverRegistered = false;
   }
 
   @Override
@@ -393,9 +465,13 @@ public class AdhanService extends Service {
 
   private Notification buildNotification(Intent intent) {
     createChannel();
+    boolean english = "en".equals(AdhanScheduler.prefs(this).getString(AdhanScheduler.KEY_LANG, "ar"));
     String name = intent == null ? null : intent.getStringExtra(EXTRA_NAME);
-    String title = "الأذان — " + (name == null || name.trim().isEmpty() ? "حان وقت الصلاة" : name);
-    if (paused) title = title + " (متوقف مؤقتًا)";
+    String prayerLabel = (name == null || name.trim().isEmpty())
+        ? (english ? "Prayer time" : "حان وقت الصلاة")
+        : prayerNameForLang(intent == null ? null : intent.getStringExtra(EXTRA_PRAYER), name, english);
+    String title = (english ? "Adhan — " : "الأذان — ") + prayerLabel;
+    if (paused) title = title + (english ? " (paused)" : " (متوقف مؤقتًا)");
 
     Intent screen = new Intent(this, AdhanScreenActivity.class);
     screen.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
@@ -414,23 +490,37 @@ public class AdhanService extends Service {
         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
     NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-        .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+        .setSmallIcon(R.drawable.ic_stat_thimar)
+        .setColor(0xFF0F5F4E)
         .setContentTitle(title)
-        .setContentText("اضغط لإيقاف الأذان")
+        .setContentText(english ? "Tap to stop the adhan" : "اضغط لإيقاف الأذان")
         .setPriority(NotificationCompat.PRIORITY_LOW)
         .setCategory(NotificationCompat.CATEGORY_SERVICE)
         .setOngoing(true)
         .setContentIntent(contentIntent)
-        .addAction(0, "إيقاف الأذان", stopIntent);
+        .addAction(0, english ? "Stop adhan" : "إيقاف الأذان", stopIntent);
     return builder.build();
+  }
+
+  /** اسم الصلاة بلغة التطبيق المختارة داخل الإشعار (عربي/إنجليزي). */
+  private static String prayerNameForLang(String prayer, String fallbackArabic, boolean english) {
+    if (!english) return fallbackArabic;
+    String key = prayer == null ? "" : prayer.trim().toLowerCase(java.util.Locale.US);
+    if ("fajr".equals(key)) return "Fajr";
+    if ("dhuhr".equals(key)) return "Dhuhr";
+    if ("asr".equals(key)) return "Asr";
+    if ("maghrib".equals(key)) return "Maghrib";
+    if ("isha".equals(key)) return "Isha";
+    return fallbackArabic;
   }
 
   private void createChannel() {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
     NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
     if (nm == null || nm.getNotificationChannel(CHANNEL_ID) != null) return;
-    NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "تشغيل الأذان", NotificationManager.IMPORTANCE_LOW);
-    channel.setDescription("خدمة تشغيل صوت الأذان");
+    boolean english = "en".equals(AdhanScheduler.prefs(this).getString(AdhanScheduler.KEY_LANG, "ar"));
+    NotificationChannel channel = new NotificationChannel(CHANNEL_ID, english ? "Adhan playback" : "تشغيل الأذان", NotificationManager.IMPORTANCE_LOW);
+    channel.setDescription(english ? "Adhan audio foreground service" : "خدمة تشغيل صوت الأذان");
     channel.setSound(null, null);
     channel.enableVibration(false);
     nm.createNotificationChannel(channel);
@@ -439,6 +529,7 @@ public class AdhanService extends Service {
   @Override
   public void onDestroy() {
     handler.removeCallbacksAndMessages(null);
+    unregisterVolumeObserver();
     releasePlayer();
     abandonAudioFocus();
     if (wakeLock != null && wakeLock.isHeld()) {

@@ -1,4 +1,5 @@
 import { getSupabase } from "./supabase";
+import type { DuelSettings } from "./duel";
 
 export type MatchResult =
   | {
@@ -9,8 +10,18 @@ export type MatchResult =
       isHost: boolean;
       /** المهلة المشتركة بالمللي ثانية حتى بدء التحدي، من المضيف. */
       inMs?: number;
+      /** إعدادات الغرفة المعتمدة (قد تختلف عن إعدادات اللاعب عند الموافقة على منافس بإعدادات أخرى). */
+      settings?: DuelSettings;
     }
   | { kind: "bot"; opponentName: string };
+
+/** منافس موجود لكن إعداداته مختلفة: تُعرض رسالة عائمة للأطول انتظارًا. */
+export type MismatchInfo = {
+  id: string;
+  name: string;
+  settings: DuelSettings;
+  remainingMs: number;
+};
 
 type QueueEntry = {
   id: string;
@@ -19,10 +30,13 @@ type QueueEntry = {
   /** بصمة إعدادات المباراة: لا يتقابل إلا من تطابقت إعداداته. */
   sig: string;
   at: number;
+  settings?: DuelSettings;
 };
 
 export type QuickMatchHandle = {
   cancel: () => void;
+  /** موافقة على منافس بإعدادات مختلفة: تُفتح غرفة بإعدادات الموافق ويُربط الطرفان. */
+  acceptMismatch: () => void;
 };
 
 const CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -51,11 +65,14 @@ export function quickMatch(options: {
   name: string;
   juzs: number[];
   sig?: string;
+  settings?: DuelSettings;
   timeoutMs?: number;
   /** الوقت المتبقي عندي حتى بدء التحدي: يُرسل للخصم ليتزامن العد التنازلي. */
   remainingMs?: () => number;
   onWaiting?: (secondsLeft: number) => void;
   onPaired?: (result: MatchResult) => void;
+  /** منافس بإعدادات مختلفة (للأطول انتظارًا): يبقى حتى ينتهي بحث الطرف الآخر. */
+  onMismatch?: (info: MismatchInfo | null) => void;
 }): QuickMatchHandle {
   const timeoutMs = options.timeoutMs ?? 12000;
   const supabase = getSupabase();
@@ -66,6 +83,7 @@ export function quickMatch(options: {
     juzs: options.juzs,
     sig,
     at: Date.now(),
+    settings: options.settings,
   };
 
   let settled = false;
@@ -75,12 +93,17 @@ export function quickMatch(options: {
   /* اتفاقية سريعة: المضيف ينتظر تأكيد وصول رمز الغرفة قبل بدء المباراة. */
   let pendingCode = "";
   let ackTimer: number | null = null;
+  let acceptingMismatch = false;
+  let mismatchEntry: QueueEntry | null = null;
+  let lastEntries: QueueEntry[] = [];
 
   const finish = (result: MatchResult) => {
     if (settled) return;
     settled = true;
     if (ackTimer !== null) window.clearTimeout(ackTimer);
     ackTimer = null;
+    mismatchEntry = null;
+    options.onMismatch?.(null);
     cleanup();
     options.onPaired?.(result);
   };
@@ -90,6 +113,8 @@ export function quickMatch(options: {
     countdown = null;
     pairRetry.forEach((id) => window.clearTimeout(id));
     pairRetry = [];
+    mismatchEntry = null;
+    options.onMismatch?.(null);
     if (ackTimer !== null) window.clearTimeout(ackTimer);
     ackTimer = null;
     if (channel) {
@@ -111,7 +136,7 @@ export function quickMatch(options: {
       options.onWaiting?.(left);
       if (left <= 0) finish({ kind: "bot", opponentName: "رفيق الذكاء" });
     }, 500);
-    return { cancel: cleanup };
+    return { cancel: cleanup, acceptMismatch: () => undefined };
   }
 
   const ch = supabase.channel("thimar.matchmaking.queue", {
@@ -132,11 +157,48 @@ export function quickMatch(options: {
       juzs: Array.isArray(item.juzs) ? (item.juzs as number[]) : [],
       sig: typeof item.sig === "string" ? item.sig : "",
       at: typeof item.at === "number" ? item.at : 0,
+      settings: item.settings && typeof item.settings === "object" ? (item.settings as DuelSettings) : undefined,
     };
   };
 
+  const sameAt = (a: QueueEntry, b: QueueEntry) => a.at === b.at && a.id === b.id;
+
+  /** يحدد إن كنت الأطول انتظارًا مع وجود منافس بإعدادات مختلفة. */
+  const evaluateMismatch = (all: QueueEntry[]) => {
+    if (settled || acceptingMismatch) {
+      mismatchEntry = null;
+      return;
+    }
+    const now = Date.now();
+    const newer = all
+      .filter((entry) => {
+        if (entry.id === me.id || entry.sig === sig || !entry.settings) return false;
+        if (entry.at + timeoutMs <= now) return false;
+        return entry.at > me.at || (entry.at === me.at && entry.id > me.id);
+      })
+      .sort((a, b) => a.at - b.at || a.id.localeCompare(b.id));
+    const candidate = newer[0] ?? null;
+    if (!candidate) {
+      if (mismatchEntry) {
+        mismatchEntry = null;
+        options.onMismatch?.(null);
+      }
+      return;
+    }
+    const changed = !mismatchEntry || !sameAt(mismatchEntry, candidate);
+    mismatchEntry = candidate;
+    if (changed || true) {
+      options.onMismatch?.({
+        id: candidate.id,
+        name: candidate.name,
+        settings: candidate.settings!,
+        remainingMs: Math.max(0, candidate.at + timeoutMs - now),
+      });
+    }
+  };
+
   const tryPair = () => {
-    if (settled) return;
+    if (settled || acceptingMismatch) return;
     const state = ch.presenceState() as Record<string, unknown[]>;
     const entries: QueueEntry[] = [];
     Object.values(state).forEach((bucket) => {
@@ -148,15 +210,17 @@ export function quickMatch(options: {
             juzs: Array.isArray(item.juzs) ? (item.juzs as number[]) : [],
             sig: typeof item.sig === "string" ? item.sig : "",
             at: typeof item.at === "number" ? item.at : 0,
+            settings: item.settings && typeof item.settings === "object" ? (item.settings as DuelSettings) : undefined,
           });
         }
       });
     });
     peers.forEach((entry) => entries.push(entry));
+    const all = Array.from(new Map(entries.map((e) => [e.id, e])).values());
+    lastEntries = all;
+    evaluateMismatch(all);
     /* نفس إعدادات المباراة فقط. */
-    const unique = Array.from(new Map(entries.map((e) => [e.id, e])).values()).filter(
-      (entry) => entry.sig === sig,
-    );
+    const unique = all.filter((entry) => entry.sig === sig);
     if (unique.length < 2) return;
 
     unique.sort((a, b) => sortKey(a).localeCompare(sortKey(b)));
@@ -184,6 +248,7 @@ export function quickMatch(options: {
       hostJuzs: host.juzs,
       guestJuzs: guest.juzs,
       inMs: Math.max(0, Math.round(options.remainingMs?.() ?? timeoutMs)),
+      settings: options.settings,
     };
     const announce = () => {
       try {
@@ -207,8 +272,53 @@ export function quickMatch(options: {
         juzs: shared,
         isHost: true,
         inMs: Math.max(0, Math.round(options.remainingMs?.() ?? timeoutMs)),
+        settings: options.settings,
       });
     }, 800);
+  };
+
+  /** قبول منافس بإعدادات مختلفة: تُنشأ الغرفة بإعدادات الموافق ويُربط الطرفان. */
+  const acceptMismatch = () => {
+    if (settled || acceptingMismatch || !mismatchEntry) return;
+    const guest = mismatchEntry;
+    acceptingMismatch = true;
+    mismatchEntry = null;
+    options.onMismatch?.(null);
+    const roomCode = makeRoomCode();
+    const payload = {
+      hostId: me.id,
+      guestId: guest.id,
+      roomCode,
+      hostName: me.name,
+      guestName: guest.name,
+      hostJuzs: me.juzs,
+      guestJuzs: guest.juzs,
+      inMs: Math.max(0, Math.round(options.remainingMs?.() ?? timeoutMs)),
+      settings: options.settings,
+    };
+    const announce = () => {
+      try {
+        ch.send({ type: "broadcast", event: "pair", payload });
+      } catch {
+        /* ignore */
+      }
+    };
+    announce();
+    pairRetry = [200, 500, 1000, 1800].map((delay) => window.setTimeout(announce, delay));
+    pendingCode = roomCode;
+    const inter = me.juzs.filter((j) => guest.juzs.includes(j));
+    const shared = inter.length ? inter : (me.juzs.length ? me.juzs : guest.juzs);
+    ackTimer = window.setTimeout(() => {
+      finish({
+        kind: "human",
+        roomCode,
+        opponentName: guest.name,
+        juzs: shared,
+        isHost: true,
+        inMs: Math.max(0, Math.round(options.remainingMs?.() ?? timeoutMs)),
+        settings: options.settings,
+      });
+    }, 900);
   };
 
   ch.on("presence", { event: "sync" }, tryPair);
@@ -233,6 +343,10 @@ export function quickMatch(options: {
       juzs: shared,
       isHost: false,
       inMs: Number(payload.inMs) >= 0 ? Number(payload.inMs) : undefined,
+      settings:
+        payload.settings && typeof payload.settings === "object"
+          ? (payload.settings as DuelSettings)
+          : undefined,
     });
   });
 
@@ -268,6 +382,7 @@ export function quickMatch(options: {
         juzs: shared,
         isHost: true,
         inMs: Math.max(0, Math.round(options.remainingMs?.() ?? timeoutMs)),
+        settings: options.settings,
       });
     }
   });
@@ -316,8 +431,10 @@ export function quickMatch(options: {
   countdown = window.setInterval(() => {
     const left = Math.max(0, Math.ceil((timeoutMs - (Date.now() - started)) / 1000));
     options.onWaiting?.(left);
+    /* تحديث بقاء الرسالة العائمة مرتبطًا ببقاء بحث المنافس الآخر. */
+    if (lastEntries.length) evaluateMismatch(lastEntries);
     if (left <= 0) finish({ kind: "bot", opponentName: "رفيق الذكاء" });
   }, 500);
 
-  return { cancel: cleanup };
+  return { cancel: cleanup, acceptMismatch };
 }

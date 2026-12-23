@@ -59,6 +59,12 @@ jobs:
       - name: Build web application
         run: npm run build
 
+      - name: Generate web manifest
+        run: node scripts/generate-web-manifest.mjs dist
+
+      - name: Verify Android/web version compatibility
+        run: npm run verify:android-version
+
       - name: Fetch offline assets
         run: bash scripts/fetch-offline-assets.sh
 

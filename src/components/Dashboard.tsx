@@ -34,6 +34,7 @@ import { requireAuth, setGateAccount } from "../lib/authGate";
 import { CLOUD_EVENT } from "../lib/cloud";
 import { syncPushSubscription } from "../lib/push";
 import { registerNativePush, setNativeMessagePreview } from "../lib/nativePush";
+import { AI_UNREAD_EVENT, loadAiUnread } from "../lib/aiUnread";
 
 
 export default function Dashboard({ account, onLogout }: { account: ReturnType<typeof loadAccounts>[number]; onLogout: () => void }) {
@@ -46,6 +47,8 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
   }, [account.id]);
   /** محادثة يطلبها إشعار (من الضغط على إشعار الرسائل). */
   const [openConversation, setOpenConversation] = useState<string | null>(null);
+  const [openAi, setOpenAi] = useState(false);
+  const chatSnapshotRef = useRef<Map<string, string> | null>(null);
 
   /* كل ما يحتاج حفظًا في الحساب يطلب الدخول أولًا بدل منع الزائر من التطبيق. */
   /* التحديات متاحة للضيف بالكامل: جلسة ضيف خادمية تحفظ النتائج محليًا. */
@@ -60,15 +63,35 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       if (window.history.state?.thimarTab) window.history.replaceState(null, "");
       return;
     }
+    if (tab === "messages") setOpenAi(false);
     window.history.pushState({ thimarTab: tab }, "");
     setActive(tab);
   };
+
+  /* فتح الرسائل/الدردشة أو المساعد الذكي من رابط إشعار (ويب). */
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const path = window.location.pathname;
+      const wantsMessages = path.includes("messages") || params.has("c") || params.get("ai") === "1";
+      if (!wantsMessages) return;
+      setActive("messages");
+      if (params.get("ai") === "1") {
+        setOpenConversation(null);
+        setOpenAi(true);
+      } else if (params.get("c")) {
+        setOpenAi(false);
+        setOpenConversation(params.get("c"));
+      }
+    } catch { /* ignore */ }
+  }, []);
 
   /* «مراسلة» من بطاقة الطالب أو صفحة الحساب تفتح المحادثة مباشرة. */
   useEffect(() => {
     const openChat = (event: Event) => {
       const conversationId = (event as CustomEvent<{ conversationId?: string }>).detail?.conversationId;
       if (!conversationId) return;
+      setOpenAi(false);
       setOpenConversation(conversationId);
       setActive("messages");
     };
@@ -169,7 +192,13 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
         navigate(page);
       }
       const conversationId = params.get("c");
-      if (page === "messages" && conversationId) setOpenConversation(conversationId);
+      if (page === "messages" && conversationId) {
+        setOpenAi(false);
+        setOpenConversation(conversationId);
+      } else if (page === "messages" && params.get("ai") === "1") {
+        setOpenConversation(null);
+        setOpenAi(true);
+      }
     });
     const sync = () => {
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -275,20 +304,48 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       const newMessage = lastMessagesRef.current !== null && messages > lastMessagesRef.current;
       if (newNotification || newMessage) {
         playNotificationSound("info");
-        // إشعار خارج التطبيق عندما يكون التطبيق في الخلفية.
-        if (document.visibilityState === "hidden") {
-          void showSystemNotification(
-            newMessage ? "رسالة جديدة في ثمار" : "إشعار جديد في ثمار",
-            newMessage
-              ? "لديك رسالة جديدة من أحد أعضاء الدائرة."
-              : "لديك إشعار جديد، افتح التطبيق للاطلاع عليه.",
-          );
+        if (document.visibilityState === "hidden" && newNotification && !newMessage) {
+          void showSystemNotification("إشعار جديد في ثمار", "لديك إشعار جديد، افتح التطبيق للاطلاع عليه.");
         }
       }
       lastUnreadRef.current = unread;
       lastMessagesRef.current = messages;
       setUnreadBadge(unread);
-      /* عدد الرسائل التي وصلت ولم تُقرأ بعد — تظهر على أيقونة الرسائل. */
+
+      /* إشعار الرسائل الجديدة في الخلفية باسم المرسل ونص الرسالة. */
+      try {
+        const conversations = loadChats().filter((conversation) => conversation.memberIds.includes(account.id));
+        const snapshot = new Map<string, string>();
+        for (const conversation of conversations) {
+          const last = conversation.messages[conversation.messages.length - 1];
+          if (!last) continue;
+          const signature = `${last.id}:${last.createdAt}`;
+          snapshot.set(conversation.id, signature);
+          const previous = chatSnapshotRef.current?.get(conversation.id);
+          const isNew = chatSnapshotRef.current !== null && previous !== signature;
+          if (isNew && last.senderId !== account.id && document.visibilityState === "hidden") {
+            const sender = loadAccounts().find((item) => item.id === last.senderId);
+            const preview =
+              last.kind === "audio"
+                ? "رسالة صوتية"
+                : last.kind === "file"
+                  ? `ملف: ${last.fileName ?? "مرفق"}`
+                  : String(last.text ?? "").slice(0, 160);
+            const title = sender?.fullName ?? (conversation.isGroup ? conversation.title : "ثمار");
+            const body = conversation.isGroup && sender
+              ? `${sender.fullName}: ${preview}`
+              : preview || "رسالة جديدة";
+            void showSystemNotification(
+              loadSettings().messagePreview === false ? "رسالة جديدة" : title,
+              loadSettings().messagePreview === false ? "لديك رسالة جديدة في ثمار" : body,
+              { url: `/messages?c=${conversation.id}`, tag: `chat-${conversation.id}` },
+            );
+          }
+        }
+        chatSnapshotRef.current = snapshot;
+      } catch { /* ignore */ }
+
+      /* عدد الرسائل غير المقروءة (المحادثات + المساعد الذكي) على أيقونة الرسائل. */
       try {
         const unreadMessages = loadChats()
           .filter((conversation) => conversation.memberIds.includes(account.id))
@@ -300,7 +357,7 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
               ).length,
             0,
           );
-        setMessageBadge(unreadMessages);
+        setMessageBadge(unreadMessages + loadAiUnread());
       } catch {
         setMessageBadge(0);
       }
@@ -310,11 +367,15 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
     window.addEventListener("thimar:settings", refreshBadge);
     window.addEventListener("focus", refreshBadge);
     window.addEventListener(CLOUD_EVENT, refreshBadge);
+    window.addEventListener(AI_UNREAD_EVENT, refreshBadge);
+    window.addEventListener("thimar:ai-unread", refreshBadge);
     return () => {
       window.clearInterval(timer);
       window.removeEventListener("thimar:settings", refreshBadge);
       window.removeEventListener("focus", refreshBadge);
       window.removeEventListener(CLOUD_EVENT, refreshBadge);
+      window.removeEventListener(AI_UNREAD_EVENT, refreshBadge);
+      window.removeEventListener("thimar:ai-unread", refreshBadge);
     };
   }, [account.id]);
 
@@ -345,7 +406,7 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
           />
         );
       case "messages":
-        return <MessagesPage account={account} initialConversationId={openConversation ?? undefined} />;
+        return <MessagesPage account={account} initialConversationId={openConversation ?? undefined} initialAiOpen={openAi} />;
       case "notifications":
         return <NotificationsPage account={account} onNavigate={navigate} />;
       case "homework":
@@ -390,7 +451,7 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       default:
         return null;
     }
-  }, [active, account.id, languagePref, openConversation]);
+  }, [active, account.id, languagePref, openConversation, openAi]);
 
   return (
     <AppShell

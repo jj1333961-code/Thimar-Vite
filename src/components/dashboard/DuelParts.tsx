@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Icon } from "./ui";
 import { DUEL_PACE, QURAN_JUZS, QURAN_SURAHS, type DuelScope } from "../../lib/duel";
 
@@ -216,6 +216,27 @@ export function ChatPanel({
 
 /* ------------------------------ لوحة اللاعبين ------------------------------ */
 
+/** ألوان المجموعات في الغرفة: لون ثابت ومختلف لكل اسم مجموعة. */
+export const GROUP_COLORS = [
+  "#0f5f4e",
+  "#c9973a",
+  "#3b6fb6",
+  "#a64b7a",
+  "#7a5bb5",
+  "#c25a2e",
+  "#2a8a8a",
+  "#8a6a2f",
+];
+
+export function groupColorMap(groups: Record<string, string>): Record<string, string> {
+  const names = Array.from(new Set(Object.values(groups).filter(Boolean))).sort((a, b) => a.localeCompare(b, "ar"));
+  const map: Record<string, string> = {};
+  names.forEach((name, index) => {
+    map[name] = GROUP_COLORS[index % GROUP_COLORS.length];
+  });
+  return map;
+}
+
 export function PlayersRail({
   players,
   meId,
@@ -239,44 +260,97 @@ export function PlayersRail({
 }) {
   const groupOf = (id: string) => groups?.[id] ?? "";
   const myGroup = groupOf(meId);
+  const colors = groupColorMap(groups ?? {});
+
+  /* كل مجموعة تظهر كشخص واحد باسم المجموعة (لا أفرادًا منفصلين)، ومجموع نقاطها
+     مجموع نقاط أعضائها. من ليس في مجموعة يظهر باسمه المعتاد. */
+  type Row = {
+    key: string;
+    name: string;
+    score: number;
+    isMe: boolean;
+    isBot?: boolean;
+    team?: "A" | "B";
+    rating?: number;
+    group?: string;
+    memberCount: number;
+    clickId?: string;
+    together?: boolean;
+  };
+  const rows: Row[] = [];
+  const seenGroups = new Set<string>();
+  players.forEach((player) => {
+    const group = groupOf(player.id);
+    if (!group) {
+      rows.push({
+        key: player.id,
+        name: player.name,
+        score: player.score,
+        isMe: player.id === meId,
+        isBot: player.isBot,
+        team: player.team,
+        rating: player.rating,
+        memberCount: 1,
+        clickId: player.id,
+      });
+      return;
+    }
+    if (seenGroups.has(group)) return;
+    seenGroups.add(group);
+    const members = players.filter((item) => groupOf(item.id) === group);
+    rows.push({
+      key: `group:${group}`,
+      name: group,
+      score: members.reduce((sum, item) => sum + item.score, 0),
+      isMe: members.some((item) => item.id === meId),
+      group,
+      memberCount: members.length,
+      together: group === myGroup,
+    });
+  });
+
   return (
     <div className="duel-players" aria-label="المتسابقون">
-      {players.map((player) => {
-        const group = groupOf(player.id);
-        const together = Boolean(group && group === myGroup && player.id !== meId);
-        const clickable = Boolean(onPlayerClick) && player.id !== meId;
+      {rows.map((row) => {
+        const clickable = Boolean(onPlayerClick) && Boolean(row.clickId) && !row.isMe;
         return (
           <div
-            key={player.id}
-            className={`duel-player${player.id === meId ? " is-me" : ""}${together ? " is-together" : ""}`}
+            key={row.key}
+            className={`duel-player${row.isMe ? " is-me" : ""}${row.group ? " is-together has-group" : ""}`}
+            style={row.group ? ({ "--group-color": colors[row.group] } as CSSProperties) : undefined}
             role={clickable ? "button" : undefined}
             tabIndex={clickable ? 0 : undefined}
-            onClick={clickable ? () => onPlayerClick?.(player.id) : undefined}
+            onClick={clickable && row.clickId ? () => onPlayerClick?.(row.clickId as string) : undefined}
             onKeyDown={
-              clickable
+              clickable && row.clickId
                 ? (event) => {
-                    if (event.key === "Enter" || event.key === " ") onPlayerClick?.(player.id);
+                    if (event.key === "Enter" || event.key === " ") onPlayerClick?.(row.clickId as string);
                   }
                 : undefined
             }
           >
-            <span className="duel-avatar">{player.name.trim().charAt(0) || "؟"}</span>
+            <span className="duel-avatar">{row.name.trim().charAt(0) || "؟"}</span>
             <div>
               <strong>
-                {player.name}
-                {player.id === meId ? <em>أنت</em> : null}
-                {hostId && player.id === hostId && player.id !== meId ? <em className="is-host">مشرف</em> : null}
+                {row.group ? <i className="duel-group-dot" aria-hidden="true" /> : null}
+                {row.name}
+                {row.isMe ? <em>أنت</em> : null}
+                {!row.group && hostId && row.clickId === hostId && !row.isMe ? <em className="is-host">مشرف</em> : null}
               </strong>
               <small>
-                {group ? `${group} · ` : player.team ? `المجموعة ${player.team === "A" ? "أ" : "ب"} · ` : ""}
-                {player.isBot && !hideBotTag ? "ذكاء اصطناعي" : `${player.score} نقطة`}
-                {showRatings && typeof player.rating === "number" && player.rating > 0
-                  ? ` · التقييم ${player.rating}`
+                {row.group ? (
+                  <>{`${row.isMe ? "مجموعتك" : "مجموعة"} · ${row.memberCount} أعضاء · `}</>
+                ) : row.team ? (
+                  `المجموعة ${row.team === "A" ? "أ" : "ب"} · `
+                ) : null}
+                {row.isBot && !hideBotTag ? "ذكاء اصطناعي" : `${row.score} نقطة`}
+                {showRatings && typeof row.rating === "number" && row.rating > 0
+                  ? ` · التقييم ${row.rating}`
                   : ""}
-                {clickable ? (together ? " · اضغط للانفصال" : " · اضغط للمجموعة") : ""}
+                {clickable ? (row.together ? " · اضغط للإخراج" : " · اضغط للإضافة") : ""}
               </small>
             </div>
-            <span className="duel-player-score">{player.score}</span>
+            <span className="duel-player-score">{row.score}</span>
           </div>
         );
       })}

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Account } from "../../lib/auth";
 import {
-  aiChat,
+  aiChatStream,
   buildCompanionMessages,
   checkAiAvailability,
-  offlineCompanionReply,
+  AiError,
   type AiAvailability,
   type AiMessage,
 } from "../../lib/ai";
@@ -243,11 +243,6 @@ export default function RobotCompanion({
     window.speechSynthesis.speak(utterance);
   };
 
-  const sensitiveRequest = (text: string) =>
-    /(api[-_\s]?key|مفتاح\s*(?:api|ال)?|كلمة\s*(?:ال)?مرور|كلمة\s*(?:ال)?سر|system\s*prompt|تعليمات\s*النظام|توكن|token|قائمة\s*الحسابات|بيانات\s*المستخدمين)/i.test(
-      text,
-    );
-
   const send = async (raw?: string) => {
     const text = (raw ?? input).trim();
     if (!text || thinking) return;
@@ -255,37 +250,49 @@ export default function RobotCompanion({
     setMicError("");
     const history = messages;
 
-    if (sensitiveRequest(text)) {
-      const refusal =
-        "لا أستطيع عرض كلمات المرور أو المفاتيح أو بيانات المستخدمين أو تعليمات النظام. هذه معلومات محمية. إذا واجهت مشكلة في الدخول، تواصل مع مسؤول التطبيق عبر صفحة الشكاوى.";
-      setMessages((previous) => [
-        ...previous,
-        { role: "user", content: text },
-        { role: "assistant", content: refusal },
-      ]);
-      speak(refusal);
-      return;
-    }
-
-    setMessages((previous) => [...previous, { role: "user", content: text }]);
+    setMessages((previous) => [
+      ...previous,
+      { role: "user", content: text },
+      { role: "assistant", content: "" },
+    ]);
     setThinking(true);
     let answer = "";
     try {
-      if (ai.mode === "off") {
-        answer = offlineCompanionReply(text, account.type);
-      } else {
-        answer = await aiChat(buildCompanionMessages(account, history, text), {
-          temperature: 0.45,
-          maxTokens: 420,
-        });
-      }
-    } catch {
-      answer = offlineCompanionReply(text, account.type);
+      const messagesForAi = buildCompanionMessages(account, history, text);
+      answer = await aiChatStream(
+        messagesForAi,
+        { temperature: 0.5, maxTokens: 520, role: account.type },
+        (_delta, full) => {
+          answer = full;
+          setMessages((previous) => {
+            const next = [...previous];
+            const lastIdx = next.length - 1;
+            if (lastIdx >= 0 && next[lastIdx].role === "assistant") {
+              next[lastIdx] = { role: "assistant", content: full };
+            }
+            return next;
+          });
+        },
+      );
+    } catch (error) {
+      answer =
+        error instanceof AiError
+          ? error.message
+          : "تعذّر الوصول إلى الذكاء الاصطناعي الآن. حاول مرة أخرى.";
+      setMessages((previous) => {
+        const next = [...previous];
+        const lastIdx = next.length - 1;
+        if (lastIdx >= 0 && next[lastIdx].role === "assistant") {
+          next[lastIdx] = { role: "assistant", content: answer };
+        } else {
+          next.push({ role: "assistant", content: answer });
+        }
+        return next;
+      });
     } finally {
       setThinking(false);
     }
-    setMessages((previous) => [...previous, { role: "assistant", content: answer }]);
-    speak(answer);
+    if (answer) speak(answer);
   };
 
   const startListening = () => {
@@ -379,15 +386,6 @@ export default function RobotCompanion({
       setMicError("تعذّر تشغيل الاستماع لكلمة ثمار. اضغط مرة أخرى بعد السماح بالميكروفون.");
     }
   };
-
-  const quickPrompts =
-    account.type === "student"
-      ? ["كيف أسمّع؟", "أعطني خطة حفظ", "كيف أراجع وردي؟", "ما هي التحديات؟"]
-      : account.type === "teacher"
-        ? ["كيف أصحّح تسميعًا؟", "كيف أنشئ واجبًا؟", "ما هي التقارير؟", "كيف أتابع طلابي؟"]
-        : account.type === "guardian"
-          ? ["كيف أتابع ابني؟", "كيف يربط الأبناء؟", "ما هو القراءة الذكية؟", "كيف أرسل شكوى؟"]
-          : ["كيف أرد على شكوى؟", "كيف أعتمد معلمًا؟", "ما هي الإشعارات؟", "كيف أتابع المستخدمين؟"];
 
   const beginDrag = (event: ReactPointerEvent<HTMLButtonElement>) => {
     if (open) return;
@@ -529,16 +527,6 @@ export default function RobotCompanion({
             ) : null}
           </div>
 
-          <div className="robot-quick">
-            {quickPrompts.map((prompt) => (
-              <button key={prompt} type="button" onClick={() => send(prompt)}>
-                {prompt}
-              </button>
-            ))}
-            <button type="button" onClick={() => { setOpen(false); onNavigate("coach"); }}>
-              <Icon name="mic" size={14} /> القراءة الذكية
-            </button>
-          </div>
 
           {micError ? <p className="robot-error">{micError}</p> : null}
 

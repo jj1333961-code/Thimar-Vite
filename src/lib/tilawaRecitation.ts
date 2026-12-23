@@ -406,11 +406,11 @@ export function preloadTilawa(): Promise<Tilawa | null> {
   });
   preloadPromise = (async () => {
     const bundle = await loadOfflineBundle();
-    if (!bundle) {
-      publishPreload({ state: "idle", bundled: false, startedAt: null });
-      return null;
-    }
-    publishPreload({ bundled: true });
+    publishPreload({ bundled: Boolean(bundle) });
+    /*
+     * على الويب أيضًا نجهّز المحرك تلقائيًا: يُنزَّل النموذج وruntime مرة واحدة
+     * ويُخزَّن في Cache Storage، فيبدأ التسميع فورًا لاحقًا ويعمل دون إنترنت.
+     */
     const tilawa = await loadTilawa((p) => {
       publishPreload({
         progress: Number.isFinite(p.fraction) ? Math.max(0, Math.min(1, p.fraction)) : 0,
@@ -419,7 +419,8 @@ export function preloadTilawa(): Promise<Tilawa | null> {
     });
     publishPreload({
       state: "ready",
-      tier: (tilawa.model.tier ?? tier) as "lite" | "full",
+      bundled: Boolean(bundle),
+      tier: ((tilawa.model?.tier ?? tier) as "lite" | "full"),
       progress: 1,
       readyAt: nowMs(),
       durationMs: nowMs() - startedAt,

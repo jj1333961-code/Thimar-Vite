@@ -265,7 +265,9 @@ public final class FloatingOverlayService extends Service {
         width,
         WindowManager.LayoutParams.WRAP_CONTENT,
         overlayType(),
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            | WindowManager.LayoutParams.FLAG_SECURE
+            | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
         PixelFormat.TRANSLUCENT);
     overlayParams.gravity = Gravity.TOP | Gravity.START;
     overlayParams.x = Math.max(dp(10), (screenWidth - width) / 2);
@@ -275,6 +277,14 @@ public final class FloatingOverlayService extends Service {
     sendResult(intent, attached);
     if (attached) {
       LaunchLog.add(this, "نافذة الأذان العائمة: عرض " + data.prayer + " " + data.time);
+      /* إخفاء تلقائي بعد دقيقتين: لا تبقى النافذة فوق التطبيقات إلى الأبد. */
+      new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+        @Override
+        public void run() {
+          hideOverlay();
+          stopSelf();
+        }
+      }, 120_000L);
     } else {
       LaunchLog.add(this, "نافذة الأذان العائمة: تعذّر إضافة النافذة");
       stopSelf();
@@ -313,7 +323,9 @@ public final class FloatingOverlayService extends Service {
         dp(244),
         WindowManager.LayoutParams.WRAP_CONTENT,
         overlayType(),
-        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            | WindowManager.LayoutParams.FLAG_SECURE
+            | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
         PixelFormat.TRANSLUCENT);
     overlayParams.gravity = Gravity.TOP | Gravity.START;
     overlayParams.x = dp(18);

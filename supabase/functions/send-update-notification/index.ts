@@ -23,7 +23,7 @@ function b64url(input: Uint8Array | string): string {
 }
 
 function pemToDer(pem: string): ArrayBuffer {
-  const body = pem.replace(/-----BEGIN PRIVATE KEY-----/, "").replace(/-----END PRIVATE KEY-----/, "").replace(/\s+/g, "");
+  const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
   const raw = atob(body);
   const bytes = new Uint8Array(raw.length);
   for (let i = 0; i < raw.length; i += 1) bytes[i] = raw.charCodeAt(i);
@@ -158,7 +158,7 @@ Deno.serve(async (request) => {
   if (!(Deno.env.get("THIMAR_PUSH_SECRET") ?? "").trim()) {
     return json(501, { error: "THIMAR_PUSH_SECRET_MISSING" }, headers);
   }
-  const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+  const supabase = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
   if (!authorized(request) && !(await updateTokenAuthorized(request, supabase))) {
     return json(401, { error: "UNAUTHORIZED" }, headers);
   }
@@ -310,8 +310,8 @@ Deno.serve(async (request) => {
         message: {
           token,
           data: {
-            title: "تحديث جديد متاح لتطبيق ثمار",
-            body: `الإصدار ${metadata.versionName} متاح الآن (${metadata.fileSize ? (metadata.fileSize / (1024 * 1024)).toFixed(1) + " MB" : ""}). اضغط هنا لمعرفة التفاصيل والتحديث.`,
+            title: "🌿 تحديث جديد لتطبيق ثمار",
+            body: "يتوفر الآن تحديث جديد لتطبيق ثمار! قم بتحديث التطبيق للاستفادة من التحسينات والتطويرات الجديدة، وتجربة أفضل للمميزات. شكرًا لكونك جزءًا من مجتمع ثمار ❤️",
             url: "thimar://settings/updates?update=1",
             tag: `thimar-update-${versionCode}`,
             versionName: String(metadata.versionName ?? ""),

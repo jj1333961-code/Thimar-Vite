@@ -3,16 +3,16 @@ import QRCode from "qrcode";
 import jsQR from "jsqr";
 import type { Account } from "../../lib/auth";
 import { Icon, type IconName } from "./ui";
-import { PacePicker, ScopePicker } from "./DuelParts";
+import { ScopePicker } from "./DuelParts";
 import { allBots, type DuelBot } from "../../lib/duelBots";
 import DuelRoom, { type RoomResult, type RoomSetup } from "./DuelRoom";
 import DuelOffline from "./DuelOffline";
 import { getSupabase } from "../../lib/supabase";
 import { ENCOURAGEMENT_PHRASES, SALAWAT_PHRASE } from "../../lib/encouragement";
 import { roomExists } from "../../lib/duelNet";
-import { quickMatch } from "../../lib/matchmaking";
+import { quickMatch, type MismatchInfo, type QuickMatchHandle } from "../../lib/matchmaking";
 import { takeExpiredAbandon } from "../../lib/duelGuard";
-import { loadDuelPrefs, saveDuelPrefs, takeDuelTourRequest, type DuelPrefs } from "../../lib/duelPrefs";
+import { loadDuelPrefs, saveDuelPrefs, requestDuelTour, takeDuelTourRequest, type DuelPrefs } from "../../lib/duelPrefs";
 import DuelTour, { type DuelTourStep } from "./DuelTour";
 import { prependDuelMatch } from "../../lib/duelLog";
 import {
@@ -658,6 +658,17 @@ export default function ChallengeHub({ account }: { account: Account }) {
             />
             <span>سجّل مباريات البوت في سجل المباريات</span>
           </label>
+          <button
+            type="button"
+            className="duel-secondary-button is-wide"
+            onClick={() => {
+              requestDuelTour(localStorage, account.id);
+              setPrefsOpen(false);
+              setTourOpen(true);
+            }}
+          >
+            إعادة جولة الشرح
+          </button>
           <button type="button" className="duel-gold-button is-wide" onClick={() => setPrefsOpen(false)}>
             تم
           </button>
@@ -689,6 +700,14 @@ function Field({
   );
 }
 
+const EXPERT_ONLY = (id: string) => id === "writeprev" || id === "writenext";
+
+const FORBIDDEN_NAMES = ["زائر", "لاعب", "ضيف", "guest", "player"];
+function isForbiddenPlayerName(value: string): boolean {
+  const clean = value.trim().toLowerCase();
+  return clean.length === 0 || FORBIDDEN_NAMES.includes(clean);
+}
+
 function LevelPicker({ level, onLevel }: { level: DuelLevel; onLevel: (level: DuelLevel) => void }) {
   return (
     <div className="duel-seg">
@@ -716,6 +735,24 @@ function useSettingsState(defaultSeconds = 20, initialCount = 10) {
   return { level, setLevel, scope, setScope, seconds, setSeconds, count, setCount, speed, setSpeed, types, setTypes, settings };
 }
 
+/** فروق الإعدادات بيني وبين المنافس، لعرض إعدادات المنافس في الرسالة العائمة. */
+function settingsDiffLines(mine: DuelSettings, other: DuelSettings): Array<{ label: string; value: string }> {
+  const lines: Array<{ label: string; value: string }> = [];
+  const levelLabel = (id: DuelLevel) => DUEL_LEVELS.find((item) => item.id === id)?.label ?? id;
+  if (mine.level !== other.level) lines.push({ label: "المستوى", value: levelLabel(other.level) });
+  if (mine.seconds !== other.seconds) {
+    lines.push({ label: "وقت الإجابة", value: other.seconds > 0 ? `${other.seconds} ثانية` : "بلا وقت" });
+  }
+  if (mine.count !== other.count) lines.push({ label: "عدد الأسئلة", value: String(other.count) });
+  const scopeKey = (scope: DuelScope) =>
+    `${scope.kind}|${[...scope.juzs].sort((a, b) => a - b).join(",")}|${[...scope.surahs].sort((a, b) => a - b).join(",")}`;
+  if (scopeKey(mine.scope) !== scopeKey(other.scope)) {
+    lines.push({ label: "نطاق الأسئلة", value: describeScope(other.scope) });
+  }
+  if (!lines.length) lines.push({ label: "الإعدادات", value: `${levelLabel(other.level)} · ${other.seconds > 0 ? `${other.seconds} ثانية` : "بلا وقت"}` });
+  return lines;
+}
+
 function OnlineSheet({
   myId,
   defaultName,
@@ -732,7 +769,7 @@ function OnlineSheet({
   onStart: (setup: RoomSetup) => void;
 }) {
   const [name, setName] = useState(defaultName);
-  const state = useSettingsState(20);
+  const state = useSettingsState(19);
   /* عبر الإنترنت: المستوى يحدد عدد الأسئلة (10 / 16 / 24)، واللاعب يختار السرعة فقط. */
   const onlineSettings = useMemo<DuelSettings>(
     () => ({ ...state.settings, count: onlineCountFor(state.level), speed: false }),
@@ -753,8 +790,10 @@ function OnlineSheet({
   const [botLimit, setBotLimit] = useState(40);
   const [phraseIdx, setPhraseIdx] = useState(0);
   const [opponent, setOpponent] = useState("");
+  const [mismatch, setMismatch] = useState<MismatchInfo | null>(null);
+  const agreedSettingsRef = useRef<DuelSettings | null>(null);
   const matchedCodeRef = useRef("");
-  const matchRef = useRef<{ cancel: () => void } | null>(null);
+  const matchRef = useRef<QuickMatchHandle | null>(null);
   const usedRef = useRef<Set<number>>(new Set());
   const questionsRef = useRef<DuelQuestion[]>([]);
   const seedRef = useRef(0);
@@ -784,6 +823,7 @@ function OnlineSheet({
   const start = () => {
     const scopeError = validateScope(state.scope);
     if (scopeError) return setError(scopeError);
+    if (isForbiddenPlayerName(name)) return setError("اكتب اسمك الحقيقي (لا يُقبل زائر أو لاعب أو ضيف).");
     if (name.trim().length < 2) return setError("اكتب اسمك أولًا.");
     onSaveName(name.trim());
     usedRef.current.clear();
@@ -793,6 +833,8 @@ function OnlineSheet({
     questionsRef.current = [];
     seedRef.current = 0;
     startedRef.current = false;
+    agreedSettingsRef.current = null;
+    setMismatch(null);
     setOpponent("");
     setProgress(0);
     setPrepDone(false);
@@ -854,13 +896,23 @@ function OnlineSheet({
         name: name.trim(),
         juzs,
         sig: settingsSignature(settings),
+        settings,
         timeoutMs: searchMs,
         /* الوقت المتبقي عندي: المضيف يرسله ليتزامن العد على الجهازين. */
         remainingMs: () => Math.max(0, deadlineRef.current - Date.now()),
+        onMismatch: (info) => {
+          setMismatch(info);
+          /* تمديد بقاء البحث ليتساوى مع بقاء بحث المنافس الآخر ما دامت الرسالة معروضة. */
+          if (info && info.remainingMs > 0) {
+            deadlineRef.current = Math.max(deadlineRef.current, Date.now() + info.remainingMs);
+          }
+        },
         onPaired: (result) => {
           if (result.kind !== "human") return;
           matchedCodeRef.current = result.roomCode;
           hostRef.current = result.isHost;
+          agreedSettingsRef.current = result.settings ?? null;
+          setMismatch(null);
           setOpponent(result.opponentName);
           /* لا يمكن أن يتجاوز العد مهلة البحث الأصلية. */
           if (typeof result.inMs === "number" && result.inMs > 0 && result.inMs < searchMs) {
@@ -928,16 +980,17 @@ function OnlineSheet({
     });
   };
 
-  /* وُجد منافس بشري: نبدأ بعد نهاية العد والأسئلة جاهزة. */
+  /* وُجد منافس بشري: ندخل الغرفة فورًا. الطرفان يبنيان الأسئلة من بذرة رمز الغرفة نفسها. */
   useEffect(() => {
     if (startedRef.current || !matchedCodeRef.current) return;
-    if (!(prepDone || prepFailed) || !searchDone) return;
+    if (!(prepDone || prepFailed)) return;
     startedRef.current = true;
     clearSearchTimer();
     matchRef.current?.cancel();
     matchRef.current = null;
     setSearching(false);
-    const settings = onlineSettings;
+    setSearchDone(true);
+    const settings = agreedSettingsRef.current ?? onlineSettings;
     onStart({
       code: matchedCodeRef.current,
       mode: "online",
@@ -945,17 +998,16 @@ function OnlineSheet({
       tricky: [],
       rated: true,
       teams: false,
-      seed: seedRef.current || hashSeed(matchedCodeRef.current),
+      /* بذرة واحدة للطرفين من رمز الغرفة: الأسئلة نفسها بلا اختلاف. */
+      seed: hashSeed(matchedCodeRef.current),
       hostId: "",
       hostName: name.trim(),
       myName: name.trim(),
       showRating,
-      questions: questionsRef.current.length ? questionsRef.current : undefined,
-      prebuiltSeed: seedRef.current || undefined,
       onlineHost: hostRef.current,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [prepDone, prepFailed, searchDone, opponent]);
+  }, [prepDone, prepFailed, opponent]);
 
   /* لا منافس بشري: كل البوتات مع تقييماتها، بلا بدء تحدٍّ تلقائي. */
   if (noOpponent) {
@@ -1056,22 +1108,44 @@ function OnlineSheet({
             <button type="button" className="duel-ghost-button" onClick={onClose}>
               إلغاء
             </button>
-            <button
-              type="button"
-              className="duel-gold-button"
-              onClick={() => {
-                clearSearchTimer();
-                setSearching(false);
-                setSearchDone(true);
-                matchRef.current?.cancel();
-                matchRef.current = null;
-                if (!matchedCodeRef.current) setNoOpponent(true);
-              }}
-            >
-              تخطَّ البحث
-            </button>
           </div>
         </div>
+        {mismatch ? (
+          <div className="duel-mismatch-toast" role="alert" aria-live="assertive">
+            <div className="duel-mismatch-head">
+              <span className="duel-mismatch-icon">
+                <Icon name="users" size={17} />
+              </span>
+              <div>
+                <strong>يوجد منافس بإعدادات مختلفة</strong>
+                <small>{mismatch.name} يبحث الآن عن خصم — لكن إعداداته مختلفة عن إعداداتك.</small>
+              </div>
+            </div>
+            <div className="duel-mismatch-settings">
+              <span className="duel-mismatch-label">إعدادات {mismatch.name}:</span>
+              {settingsDiffLines(onlineSettings, mismatch.settings).map((line) => (
+                <span key={line.label} className="duel-mismatch-chip">
+                  {line.label}: <strong>{line.value}</strong>
+                </span>
+              ))}
+            </div>
+            <p className="duel-mismatch-time">
+              تبقى الرسالة {Math.max(1, Math.ceil(mismatch.remainingMs / 1000))} ثانية حتى ينتهي بحثه.
+            </p>
+            <div className="duel-actions">
+              <button
+                type="button"
+                className="duel-gold-button"
+                onClick={() => {
+                  matchRef.current?.acceptMismatch();
+                  setMismatch(null);
+                }}
+              >
+                موافقة والبدء معًا
+              </button>
+            </div>
+          </div>
+        ) : null}
       </Sheet>
     );
   }
@@ -1089,10 +1163,18 @@ function OnlineSheet({
       <Field label="المستوى" hint={`عدد الأسئلة: ${onlineSettings.count} سؤالًا — يحدده المستوى تلقائيًا.`}>
         <LevelPicker level={state.level} onLevel={state.setLevel} />
       </Field>
-      <div className="duel-field">
-        <span>السرعة</span>
-        <PacePicker seconds={state.seconds} onChange={state.setSeconds} allowNone={false} />
-      </div>
+      <Field label={`وقت الإجابة: ${state.seconds > 0 ? `${state.seconds} ثانية` : "بلا وقت"}`} hint="اختر مستوى الوقت: بطيء 30 / متوسط 19 / سريع 12 / بلا وقت.">
+        <select
+          className="duel-time-select"
+          value={state.seconds}
+          onChange={(event) => state.setSeconds(Number(event.target.value))}
+        >
+          <option value={30}>بطيء — 30 ثانية لكل سؤال</option>
+          <option value={19}>متوسط — 19 ثانية لكل سؤال</option>
+          <option value={12}>سريع — 12 ثانية لكل سؤال</option>
+          <option value={0}>بلا وقت — لا مؤقت</option>
+        </select>
+      </Field>
       <Field label="نطاق الأسئلة">
         <ScopePicker scope={state.scope} onChange={state.setScope} />
       </Field>
@@ -1137,6 +1219,7 @@ function CreateSheet({
   const create = () => {
     const scopeError = validateScope(state.scope);
     if (scopeError) return setError(scopeError);
+    if (isForbiddenPlayerName(name)) return setError("اكتب اسمك الحقيقي (لا يُقبل زائر أو لاعب أو ضيف).");
     if (name.trim().length < 2) return setError("اكتب اسمك أولًا.");
     onSaveName(name.trim());
     const code = makeRoomCode();
@@ -1170,7 +1253,7 @@ function CreateSheet({
       .catch(() => setPrep({ done: true, questions: [], progress: 1 }));
   };
 
-  const roomReady = prep.done && countdown === 0;
+  const roomReady = prep.done;
 
   useEffect(() => {
     if (step !== "share" || !room || countdown <= 0) return undefined;
@@ -1244,9 +1327,7 @@ function CreateSheet({
         <p className="duel-hint" role="status">
           {roomReady
             ? "الغرفة جاهزة بالكامل. يمكنك الدخول الآن."
-            : countdown > 0
-              ? `نجهّز الغرفة… ${prep.done ? "الأسئلة جاهزة" : `الأسئلة ${Math.round(prep.progress * 100)}%`} · يُفتح الباب بعد ${countdown} ثانية`
-              : `نجهّز الأسئلة… ${Math.round(prep.progress * 100)}% · يُفتح الباب فور جهوزها`}
+            : `نجهّز الأسئلة… ${Math.round(prep.progress * 100)}% · يمكنك الدخول فور جهوزها`}
         </p>
         <button
           type="button"
@@ -1305,24 +1386,30 @@ function CreateSheet({
       <Field label="نطاق الأسئلة">
         <ScopePicker scope={state.scope} onChange={state.setScope} />
       </Field>
-      <div className="duel-field">
-        <span>وقت الإجابة</span>
-        <PacePicker seconds={state.seconds} onChange={state.setSeconds} allowNone />
-      </div>
+      <Field label={`وقت الإجابة: ${state.seconds > 0 ? `${state.seconds} ثانية` : "بلا حد"}`}>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={state.seconds}
+          onChange={(event) => state.setSeconds(Number(event.target.value))}
+        />
+      </Field>
       <div className="duel-field">
         <span>أنواع الأسئلة</span>
         <div className="duel-type-grid">
           {ROOM_TYPES.map((entry) => {
-            const hasList = state.types.length > 0;
-            const on = !hasList || state.types.includes(entry.id);
-            const locked = state.level !== "expert" && entry.id === "writeprev";
+                          const hasList = state.types.length > 0;
+              const on = (!hasList || state.types.includes(entry.id)) && !(EXPERT_ONLY(entry.id) && state.level !== "expert");
+              const locked = EXPERT_ONLY(entry.id) && state.level !== "expert";
             return (
               <button
                 key={entry.id}
                 type="button"
                 className={on ? "is-on" : ""}
                 disabled={locked}
-                title={locked ? "للمستوى المحترف فقط" : undefined}
+                title={undefined}
                 onClick={() => {
                   const all = ROOM_TYPES.map((item) => item.id);
                   const base = hasList ? state.types : all;
@@ -1334,13 +1421,12 @@ function CreateSheet({
                 }}
               >
                 {entry.label}
-                {locked ? " (محترف)" : ""}
               </button>
             );
           })}
         </div>
         <p className="duel-hint">
-          سؤال الآية السابقة للمستوى المحترف فقط. يمكن ترك كل الأنواع مفعّلة.
+          يمكن ترك كل الأنواع مفعّلة، أو اختيار الأنواع التي تريدها. «اكتب الآية السابقة/التالية» تظهر في المستوى المحترف فقط.
         </p>
       </div>
       <label className="duel-check">
@@ -1381,6 +1467,7 @@ function JoinSheet({
   const join = async (value = code) => {
     const clean = value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6);
     if (clean.length !== 6) return setError("رمز الغرفة ٦ حروف أو أرقام.");
+    if (isForbiddenPlayerName(name)) return setError("اكتب اسمك الحقيقي (لا يُقبل زائر أو لاعب أو ضيف).");
     if (name.trim().length < 2) return setError("اكتب اسمك أولًا.");
     setBusy(true);
     setError("");

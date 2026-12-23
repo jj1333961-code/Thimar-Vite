@@ -78,9 +78,12 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
     if (shownTime.isEmpty()) {
       shownTime = new SimpleDateFormat("HH:mm", Locale.US).format(new Date());
     }
-    String today = new SimpleDateFormat("EEEE، d MMMM yyyy", new Locale("ar")).format(new Date());
-    String title = "حان وقت " + (name == null ? prayer : name);
-    String details = "الوقت: " + shownTime + " • " + today;
+    boolean english = "en".equals(AdhanScheduler.prefs(context).getString(AdhanScheduler.KEY_LANG, "ar"));
+    String displayName = english ? englishPrayerName(prayer, name) : (name == null ? prayer : name);
+    String today = new SimpleDateFormat(english ? "EEEE, d MMMM yyyy" : "EEEE، d MMMM yyyy",
+        new Locale(english ? "en" : "ar")).format(new Date());
+    String title = english ? ("It is time for " + displayName) : ("حان وقت " + displayName);
+    String details = (english ? "Time: " : "الوقت: ") + shownTime + " • " + today;
 
     screenIntent.putExtra("prayer", prayer);
     if (name != null) screenIntent.putExtra("name", name);
@@ -124,8 +127,14 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
        * يظهر على شاشة القفل. لا نستخدم setFullScreenIntent ولا نبدأ Activity من
        * الخلفية: كلاهما يتطلب أذونات خاصة تُصنّف التطبيق كخطر في Play Protect.
        */
-      builder.addAction(0, "عرض شاشة الصلاة", actionPi);
+      builder.addAction(0, english ? "Open prayer screen" : "عرض شاشة الصلاة", actionPi);
     }
+    /* زر الإيقاف في الإشعار: يوقف الصوت ويغلق الشاشة/النافذة فورًا. */
+    Intent stopIntent = new Intent(context, AdhanService.class);
+    stopIntent.setAction(AdhanService.ACTION_STOP);
+    PendingIntent stopPi = PendingIntent.getService(context, ACTION_REQUEST_CODE + 200, stopIntent,
+        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    builder.addAction(0, english ? "Stop adhan" : "إيقاف الأذان", stopPi);
 
     boolean posted = false;
     if (!NotificationHelper.canPost(context)) {
@@ -140,6 +149,18 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
         } catch (SecurityException error) {
           LaunchLog.add(context, "تعذّر عرض إشعار وقت الصلاة: " + error.getMessage());
         }
+      }
+    }
+
+    /* نافذة عائمة فوق التطبيقات (بموافقة المستخدم): تظهر عند وقت الصلاة.
+       بدون الإذن يبقى الأذان إشعارًا فقط — لا كسر، لا استثناء. */
+    if (screen) {
+      try {
+        String overlayLang = AdhanScheduler.prefs(context).getString(AdhanScheduler.KEY_LANG, "ar");
+        String overlayCity = AdhanScheduler.prefs(context).getString(AdhanScheduler.KEY_CITY, "");
+        FloatingOverlayService.showAdhan(context, prayer, name, shownTime, overlayLang, overlayCity, sound);
+      } catch (Exception error) {
+        LaunchLog.add(context, "تعذّر عرض النافذة العائمة: " + error.getMessage());
       }
     }
 
@@ -184,6 +205,17 @@ public class AdhanAlarmReceiver extends BroadcastReceiver {
     } catch (Exception ignored) {
       // الملفات الحالية كافية.
     }
+  }
+
+  /** اسم الصلاة بالإنجليزية من مفتاح الصلاة. */
+  private static String englishPrayerName(String prayer, String fallback) {
+    String key = prayer == null ? "" : prayer.trim().toLowerCase(Locale.US);
+    if ("fajr".equals(key)) return "Fajr";
+    if ("dhuhr".equals(key)) return "Dhuhr";
+    if ("asr".equals(key)) return "Asr";
+    if ("maghrib".equals(key)) return "Maghrib";
+    if ("isha".equals(key)) return "Isha";
+    return fallback == null ? prayer : fallback;
   }
 
   /** رقم إشعار ثابت لكل صلاة: إعادة المحاولة تستبدل الإشعار بدل تكراره. */

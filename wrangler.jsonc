@@ -10,5 +10,9 @@
   "name": "thimar",
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-11-23",
-  "compatibility_flags": ["nodejs_compat"]
+  "compatibility_flags": ["nodejs_compat"],
+  // مجدول التذكيرات والأذان: كل دقيقة يوقظ /api/push/tick عبر scheduled
+  "triggers": {
+    "crons": ["* * * * *"]
+  }
 }

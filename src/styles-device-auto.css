@@ -1,0 +1,222 @@
+/* ==========================================================================
+   Thimar — طبقة التوافق التلقائي مع الجهاز (إضاءة/لغة/حجم خط)
+   تُحمَّل بعد كل الأنماط. لا تغيّر الهوية البصرية، بل تُكمل ما فاته
+   الوضع الداكن وتمنع قصّ النصوص عند تكبير الخط.
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* ---------- عناصر الإدخال الافتراضية تتبع الإضاءة دائمًا ---------- */
+select,
+input,
+textarea {
+  background-color: var(--card, #fff);
+  color: var(--text, inherit);
+  border-color: var(--border, #dcd3c3);
+}
+
+select option {
+  background-color: var(--card, #fff);
+  color: var(--text, #2b261f);
+}
+
+/* ---------- أمان حجم الخط: لا قصّ ولا تداخل عند تكبير خط الجهاز ---------- */
+button,
+input,
+select,
+textarea {
+  min-height: 40px;
+  line-height: 1.45;
+}
+
+.settings-group-card,
+.settings-grid label,
+.section-card,
+.prayer-hero,
+.stat-card,
+.hub-tile,
+.adhan-panel-card,
+.adhan2-card,
+.adhan2-stage {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.nav-item {
+  height: auto;
+  min-height: 46px;
+  padding-block: 4px;
+}
+
+.nav-item .nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bottom-nav {
+  height: auto;
+  min-height: var(--nav-h, 56px);
+}
+
+input[type="range"] {
+  min-height: 28px;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  min-height: 0;
+}
+
+.muted,
+small {
+  line-height: 1.55;
+}
+
+/* ---------- إصلاحات الوضع الداكن للعناصر التي بقيت بلون فاتح ثابت ---------- */
+[data-theme="dark"] .adhan-perm-list li,
+[data-theme="dark"] .adhan-perms .adhan-preview li,
+[data-theme="dark"] .hadith-card .grade-hasan,
+[data-theme="dark"] .hadith-card .grade-daif,
+[data-theme="dark"] .hadith-weak,
+[data-theme="dark"] .reciter-item,
+[data-theme="dark"] .mushaf-sheet,
+[data-theme="dark"] .mushaf-subpage,
+[data-theme="dark"] .mushaf-subpage-head,
+[data-theme="dark"] .tafsir-view,
+[data-theme="dark"] .tafsir-head,
+[data-theme="dark"] .ayah-panel,
+[data-theme="dark"] .mushaf-ayah-sheet,
+[data-theme="dark"] .tuhfa-section-band,
+[data-theme="dark"] .quran-hub-close-circle,
+[data-theme="dark"] .ayah-radial-center,
+[data-theme="dark"] .robot-scene.listening .robot-eye {
+  background-color: var(--card, #2a2722) !important;
+  color: var(--text, #d9d1c3) !important;
+  border-color: var(--border, #3a352e) !important;
+}
+
+[data-theme="dark"] .exam-card,
+[data-theme="dark"] .exam-option,
+[data-theme="dark"] .exam-result,
+[data-theme="dark"] .exam-state,
+[data-theme="dark"] .exam-latest,
+[data-theme="dark"] .pending-exam,
+[data-theme="dark"] .feedback-card,
+[data-theme="dark"] .review-item,
+[data-theme="dark"] .level-suggestion,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .option-letter,
+[data-theme="dark"] .word-chip,
+[data-theme="dark"] .answer-line,
+[data-theme="dark"] .auto-chip,
+[data-theme="dark"] .auto-surahs,
+[data-theme="dark"] .admin-tabs,
+[data-theme="dark"] .ch-word,
+[data-theme="dark"] .arena-chat,
+[data-theme="dark"] .arena-chat-head,
+[data-theme="dark"] .arena-chat-row,
+[data-theme="dark"] .arena-chat-float,
+[data-theme="dark"] .arena-name-row input,
+[data-theme="dark"] .arena-avatar-select,
+[data-theme="dark"] .arena-juz-square,
+[data-theme="dark"] .arena-field select,
+[data-theme="dark"] .arena-field input[type="text"],
+[data-theme="dark"] .duel-qr {
+  background-color: var(--card, #2a2722) !important;
+  color: var(--text, #d9d1c3) !important;
+  border-color: var(--border, #3a352e) !important;
+}
+
+[data-theme="dark"] .exam-option:hover,
+[data-theme="dark"] .word-chip:hover:not(:disabled),
+[data-theme="dark"] .exam-option.is-picked,
+[data-theme="dark"] .review-item.is-wrong,
+[data-theme="dark"] .arena-segment.on {
+  background-color: color-mix(in srgb, var(--primary, #5fbfa8) 22%, var(--card, #2a2722)) !important;
+}
+
+[data-theme="dark"] .exam-option.is-picked,
+[data-theme="dark"] .arena-segment.on {
+  color: var(--text, #f0e7d6) !important;
+}
+
+[data-theme="dark"] .form-note,
+[data-theme="dark"] .track-card,
+[data-theme="dark"] .type-card,
+[data-theme="dark"] .combo-panel,
+[data-theme="dark"] .picker,
+[data-theme="dark"] .chip,
+[data-theme="dark"] .segmented,
+[data-theme="dark"] .btn-ghost,
+[data-theme="dark"] .input {
+  background-color: var(--card, #2a2722) !important;
+  color: var(--text, #d9d1c3) !important;
+  border-color: var(--border, #3a352e) !important;
+}
+
+[data-theme="dark"] .phone-prefix,
+[data-theme="dark"] .check-box,
+[data-theme="dark"] .picker-search,
+[data-theme="dark"] .combo-option:hover,
+[data-theme="dark"] .picker-item:hover,
+[data-theme="dark"] .picker-num,
+[data-theme="dark"] .btn-ghost:hover,
+[data-theme="dark"] .input:focus {
+  background-color: var(--bg-2, #23211d) !important;
+  color: var(--text, #d9d1c3) !important;
+}
+
+[data-theme="dark"] .type-card.is-selected,
+[data-theme="dark"] .track-card.is-selected {
+  background-color: color-mix(in srgb, var(--primary, #5fbfa8) 18%, var(--card, #2a2722)) !important;
+  border-color: var(--primary, #5fbfa8) !important;
+}
+
+[data-theme="dark"] .picker-item.is-selected .picker-num {
+  background-color: var(--primary, #5fbfa8) !important;
+  color: #10231d !important;
+}
+
+[data-theme="dark"] .score-ring::before {
+  background-color: var(--card, #2a2722) !important;
+}
+
+/* صور صفحات المصحف المجوّدة تبقى كالطباعة (فاتحة) في الوضعين. */
+[data-theme="dark"] .mushaf-page-img {
+  background-color: #fdf8ec !important;
+}
+
+/* نصوص رمز QR تبقى داكنة على خلفية بيضاء. */
+[data-theme="dark"] .arena-qr,
+[data-theme="dark"] .duel-qr {
+  background-color: #ffffff !important;
+  color: #0f2f25 !important;
+}
+
+/* تقليل الحركة من الجهاز أو من الإعدادات. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html[data-motion="reduced"] *,
+html[data-motion="reduced"] *::before,
+html[data-motion="reduced"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+}

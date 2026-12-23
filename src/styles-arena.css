@@ -1770,6 +1770,7 @@ html[data-theme="dark"] .arena-chat-float {
 .arena-level span { font-size: 10px; opacity: 0.7; }
 .arena-levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .arena-level-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: var(--arena-gold); }
+.arena-level-types { font-size: 14px; font-weight: 700; transform: scale(1.05); display: inline-block; }
 .arena-range { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 
 .arena-page input,

@@ -4,7 +4,7 @@ import { surahs } from "../../data/surahs";
 import { getSupabase } from "../../lib/supabase";
 import { challengeRoom } from "../../lib/cloud";
 import { quickMatch, type QuickMatchHandle, type MatchResult } from "../../lib/matchmaking";
-import { EmptyState, SectionCard } from "./ui";
+import { EmptyState, Icon, SectionCard } from "./ui";
 import { addPoints } from "../../lib/appStore";
 import { playNotificationSound } from "../../lib/sound";
 import { generateQuestionsWithAi } from "../../lib/aiQuestions";
@@ -55,7 +55,8 @@ function makeCode(): string {
   return code;
 }
 
-function buildQuestion(pool: Ayah[], timeLimit = 20, testType = "mixed"): Question | null {
+function buildQuestion(pool: Ayah[], timeLimitInput = 20, testType = "mixed"): Question | null {
+  const timeLimit = timeLimitInput && timeLimitInput > 0 ? timeLimitInput : 9999;
   if (pool.length === 0) return null;
   const ayah = pool[Math.floor(Math.random() * pool.length)];
   const words = ayah.text.split(/\s+/);
@@ -136,8 +137,9 @@ function buildLocalQuestions(
   pool: Ayah[],
   kinds: LocalKind[],
   count: number,
-  timeLimit: number,
+  timeLimitInput: number,
 ): Question[] {
+  const timeLimit = timeLimitInput && timeLimitInput > 0 ? timeLimitInput : 9999;
   if (pool.length === 0) return [];
   const chosen = kinds.length ? kinds : (["mixed"] as LocalKind[]);
   const source = shuffle(pool).slice(0, Math.min(count * 3, pool.length));
@@ -239,7 +241,7 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
   const [phase, setPhase] = useState<Phase>("menu");
   const [name, setName] = useState(account.fullName);
   const [juzs, setJuzs] = useState<number[]>([29, 30]);
-  const [questionTime, setQuestionTime] = useState(20);
+  const [questionTime, setQuestionTime] = useState(19);
   const [questionCount, setQuestionCount] = useState(5);
   const [testType, setTestType] = useState("mixed");
   const [quickConfigOpen, setQuickConfigOpen] = useState(false);
@@ -320,7 +322,11 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
     } catch { /* ignore */ }
   };
 
+  const forbiddenNames = ["زائر", "لاعب", "ضيف", "guest", "player"];
+  const isForbiddenName = (n: string) => n.trim().length === 0 || forbiddenNames.includes(n.trim().toLowerCase());
+
   const startBotMatch = async () => {
+    if (isForbiddenName(name)) { setError("الرجاء إدخال اسمك (لا يُقبل زائر/لاعب/ضيف)."); return; }
     setIsBotMatch(true);
     setTotalQuestions(questionCount);
     questionsAskedRef.current = 0;
@@ -393,6 +399,7 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
   };
 
   const startQuickMatch = () => {
+    if (isForbiddenName(name)) { setError("الرجاء إدخال اسمك (لا يُقبل زائر/لاعب/ضيف)."); return; }
     setError("");
     setSearchNote("");
     setSearchLeft(12);
@@ -433,6 +440,7 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
   }, [isBotMatch, phase, currentQuestion?.id]);
 
   const createRoom = async () => {
+    if (isForbiddenName(name)) { setError("الرجاء إدخال اسمك (لا يُقبل زائر/لاعب/ضيف)."); return; }
     if (juzs.length > 7) { setError("حد أقصى ٧ أجزاء."); return; }
     setLoading(true); setError("");
     const newCode = makeCode();
@@ -449,6 +457,7 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
   };
 
   const joinRoom = async () => {
+    if (isForbiddenName(name)) { setError("الرجاء إدخال اسمك (لا يُقبل زائر/لاعب/ضيف)."); return; }
     if (!joinCode.trim()) { setError("أدخل رمز الغرفة."); return; }
     setLoading(true); setError("");
     const code = joinCode.trim().toUpperCase();
@@ -558,6 +567,7 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
   // timer
   useEffect(() => {
     if (phase !== "playing" || !currentQuestion) return;
+    if (currentQuestion.timeLimit >= 900) { setTimeLeft(0); return; }
     if (timerRef.current) window.clearInterval(timerRef.current);
     timerRef.current = window.setInterval(() => {
       setTimeLeft((prev) => {
@@ -631,6 +641,14 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
     ]);
     setMyAnswer(correct ? "correct" : "wrong");
     answeredRef.current = true;
+    if (isBotMatch) {
+      if (timerRef.current) { window.clearInterval(timerRef.current); timerRef.current = null; }
+      const delay = currentQuestion && currentQuestion.timeLimit >= 900 ? 700 : 1500;
+      window.setTimeout(() => {
+        if (questionsAskedRef.current >= totalQuestions) endChallenge();
+        else sendNextQuestion(sharedJuzs);
+      }, delay);
+    }
     // كل لاعب يجيب على نفس السؤال دون سباق؛ الإجابة الصحيحة تُعرض بعد إجابة الجميع.
     setOnlineAnswered((prev) => {
       const next = prev.includes(name) ? prev : [...prev, name];
@@ -674,6 +692,15 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
   const startLocalMatch = async () => {
     if (localKinds.length === 0) {
       setLocalError("اختر نوع سؤال واحدًا على الأقل.");
+      return;
+    }
+    const activeLocalNames = localNames.slice(0, localPlayerCount).map((value) => value.trim());
+    if (activeLocalNames.some((value) => value.length < 2)) {
+      setLocalError("اكتب اسمًا لكل لاعب أولًا.");
+      return;
+    }
+    if (activeLocalNames.some((value) => isForbiddenName(value))) {
+      setLocalError("اكتب اسمًا حقيقيًا لكل لاعب (لا يُقبل زائر أو لاعب أو ضيف).");
       return;
     }
     setLocalLoading(true);
@@ -724,7 +751,7 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
       revealedRef.current = false;
       turnRef.current = 0;
       setLocalTurn(0);
-      setLocalTimes(Array.from({ length: localPlayerCount }, () => localQuestionTime));
+      setLocalTimes(Array.from({ length: localPlayerCount }, () => (localQuestionTime && localQuestionTime > 0 ? localQuestionTime : 9999)));
       setLocalQuestions(built);
       setLocalIndex(0);
       setLocalAnswers(emptyAnswers);
@@ -763,7 +790,7 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
       revealedRef.current = false;
       turnRef.current = 0;
       setLocalTurn(0);
-      setLocalTimes(Array.from({ length: localPlayerCount }, () => localQuestionTime));
+      setLocalTimes(Array.from({ length: localPlayerCount }, () => (localQuestionTime && localQuestionTime > 0 ? localQuestionTime : 9999)));
       setLocalAnswers(emptyAnswers);
       setLocalRevealed(false);
       setLocalIndex((i) => i + 1);
@@ -859,22 +886,22 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
         </div>
         <div className="challenge-modes">
           <button type="button" className="challenge-mode is-primary" onClick={() => setPhase("localSetup")}>
-            <span className="challenge-mode-icon">👥</span>
+            <span className="challenge-mode-icon" aria-hidden="true"><Icon name="users" size={24} /></span>
             <strong>وجهاً لوجه</strong>
             <span>لاعبان إلى ستة على نفس الجهاز، دور لكل لاعب.</span>
           </button>
           <button type="button" className="challenge-mode" onClick={() => setQuickConfigOpen(true)}>
-            <span className="challenge-mode-icon">⚡</span>
+            <span className="challenge-mode-icon" aria-hidden="true"><Icon name="sparkles" size={24} /></span>
             <strong>بحث سريع</strong>
             <span>خصم عشوائي خلال ١٢ ثانية، وإن لم يوجد تبدأ مباراة مع الذكاء.</span>
           </button>
           <button type="button" className="challenge-mode" onClick={() => setPhase("create")}>
-            <span className="challenge-mode-icon">🔗</span>
+            <span className="challenge-mode-icon" aria-hidden="true"><Icon name="plus" size={24} /></span>
             <strong>إنشاء غرفة</strong>
             <span>شارك رمز الغرفة مع صديق واللعب معًا.</span>
           </button>
           <button type="button" className="challenge-mode" onClick={() => setPhase("join")}>
-            <span className="challenge-mode-icon">🚪</span>
+            <span className="challenge-mode-icon" aria-hidden="true"><Icon name="arrow-left" size={24} /></span>
             <strong>الانضمام برمز</strong>
             <span>لديك رمز غرفة من صديق؟ انضمّ مباشرة.</span>
           </button>
@@ -915,7 +942,12 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
               <label style={{ display: "block", marginTop: 8 }}>
                 <span>مدة كل سؤال (ث)</span>
                 <select value={questionTime} onChange={(e) => setQuestionTime(Number(e.target.value))}>
-                  {[10, 15, 20, 25, 30].map((t) => <option key={t} value={t}>{t}</option>)}
+                  <>
+                  <option value={30}>بطيء (30 ث)</option>
+                  <option value={19}>متوسط (19 ث)</option>
+                  <option value={12}>سريع (12 ث)</option>
+                  <option value={0}>بلا وقت</option>
+                </>
                 </select>
               </label>
               <label style={{ display: "block", marginTop: 8 }}>
@@ -1005,7 +1037,12 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
           <label style={{ display: "block", marginTop: 8 }}>
             <span>مدة كل سؤال (ث)</span>
             <select value={questionTime} onChange={(e) => setQuestionTime(Number(e.target.value))}>
-              {[10, 15, 20, 25, 30].map((t) => <option key={t} value={t}>{t}</option>)}
+              <>
+                  <option value={30}>بطيء (30 ث)</option>
+                  <option value={19}>متوسط (19 ث)</option>
+                  <option value={12}>سريع (12 ث)</option>
+                  <option value={0}>بلا وقت</option>
+                </>
             </select>
           </label>
           <label style={{ display: "block", marginTop: 8 }}>
@@ -1068,7 +1105,7 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
     return (
       <div className="page">
         <div className="game-topbar">
-          <div className="game-progress">التحدّي • {timeLeft}ث • أجاب {onlineAnswered.length}/{players.length}</div>
+          <div className="game-progress">التحدّي • {currentQuestion && currentQuestion.timeLimit >= 900 ? "بلا وقت" : `${timeLeft}ث`} • أجاب {onlineAnswered.length}/{players.length}</div>
         </div>
         <div className="question-card">
           <p className="question-prompt" style={{ whiteSpace: "pre-line" }}>{currentQuestion.prompt}</p>
@@ -1198,15 +1235,12 @@ export default function OnlineChallenge({ account }: { account: { id: string; fu
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
             <label>
               <span>عدد الأسئلة</span>
-              <select value={localCount} onChange={(e) => setLocalCount(Number(e.target.value))}>
-                {[4, 6, 8, 10, 12].map((n) => <option key={n} value={n}>{n}</option>)}
-              </select>
+              <input type="number" min={1} max={50} value={localCount} onChange={(e) => setLocalCount(Math.max(1, Number(e.target.value) || 1))} />
             </label>
             <label>
               <span>وقت كل سؤال (ث)</span>
-              <select value={localQuestionTime} onChange={(e) => setLocalQuestionTime(Number(e.target.value))}>
-                {[10, 15, 20, 25, 30, 45].map((t) => <option key={t} value={t}>{t}</option>)}
-              </select>
+              <input type="number" min={0} max={300} value={localQuestionTime} onChange={(e) => setLocalQuestionTime(Math.max(0, Number(e.target.value) || 0))} />
+              <span className="muted" style={{ fontSize: 12 }}>0 = بلا وقت</span>
             </label>
           </div>
           {localError ? <p className="game-error">{localError}</p> : null}

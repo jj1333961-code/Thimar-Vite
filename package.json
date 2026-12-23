@@ -15,6 +15,7 @@
     "gateway": "python3 scripts/gateway.py",
     "gateway:smoke": "python3 scripts/gateway_smoke.py",
     "browserless:smoke": "node scripts/browserless-smoke.mjs",
+    "camelrun:smoke": "node scripts/camelrun-managed-agent.mjs",
     "test:remember-device": "node --test scripts/test-remember-device.mjs",
     "typecheck": "tsc --noEmit",
     "auto:mutashabihat": "node scripts/mutashabihat/run-all.mjs",
@@ -34,9 +35,12 @@
     "test:security": "node --test tests/security-regression.test.mjs",
     "security:gate": "node scripts/security/run-all.mjs",
     "test:quran-edition-integrity": "node --test tests/quran-edition-integrity.test.mjs",
-    "verify:android-version": "node scripts/verify-android-version.mjs"
+    "verify:android-version": "node scripts/verify-android-version.mjs",
+    "build": "vite build && node scripts/generate-web-manifest.mjs dist",
+    "build:pages": "node scripts/stage-ort-wasm.mjs && vite build && node scripts/generate-web-manifest.mjs dist && node scripts/verify-pages-build.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.21.0",
     "@capacitor/cli": "^8.6.2",
     "@capacitor/core": "^8.6.2",
     "@capacitor/ios": "^8.6.2",
@@ -68,6 +72,7 @@
     "protobufjs@7.6.6": true
   },
   "overrides": {
-    "tar": "^8.1.9"
+    "tar": "^8.1.9",
+    "plist": "5.0.1"
   }
 }

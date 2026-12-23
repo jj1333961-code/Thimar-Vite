@@ -7,7 +7,6 @@ const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 test("Android manifest excludes unnecessary special-access permissions", () => {
   const manifest = read("../packaging/android/app/src/main/AndroidManifest.xml");
   for (const permission of [
-    "android.permission.SYSTEM_ALERT_WINDOW",
     "android.permission.USE_FULL_SCREEN_INTENT",
     "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
     "android.permission.DISABLE_KEYGUARD",
@@ -16,6 +15,8 @@ test("Android manifest excludes unnecessary special-access permissions", () => {
     assert.equal(manifest.includes(permission), false, `unexpected permission: ${permission}`);
   }
   assert.ok(manifest.includes("android.permission.SCHEDULE_EXACT_ALARM"));
+  assert.ok(manifest.includes("android.permission.SYSTEM_ALERT_WINDOW"));
+  assert.ok(manifest.includes('android:name=".FloatingOverlayService"'));
   assert.ok(manifest.includes('android:allowBackup="false"'));
   assert.ok(manifest.includes('android:usesCleartextTraffic="false"'));
   assert.ok(manifest.includes('android:name=".AdhanBootReceiver" android:exported="false"'));

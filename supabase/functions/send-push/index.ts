@@ -37,9 +37,9 @@ function b64url(input: Uint8Array | string): string {
 }
 
 function pemToDer(pem: string): ArrayBuffer {
+  // Strip any PEM armor line (BEGIN/END); base64 never contains "-----".
   const body = pem
-    .replace(/-----BEGIN PRIVATE KEY-----/, "")
-    .replace(/-----END PRIVATE KEY-----/, "")
+    .replace(/-----[^-]+-----/g, "")
     .replace(/\s+/g, "");
   const raw = atob(body);
   const bytes = new Uint8Array(raw.length);
@@ -138,7 +138,7 @@ Deno.serve(async (request) => {
 
   const supabase = createClient(
     Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+    Deno.env.get("SUPABASE_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
   );
 
   const body = await request.json().catch(() => ({}));

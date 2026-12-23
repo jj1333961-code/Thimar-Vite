@@ -219,15 +219,20 @@ export async function encryptPayload(subscription, payloadBytes) {
 
 async function db(env, path, init = {}) {
   const base = String(env?.SUPABASE_URL || SUPABASE_URL).replace(/\/+$/, "");
-  const key = String(env?.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY);
+  const anonKey = String(env?.SUPABASE_ANON_KEY || SUPABASE_ANON_KEY);
+  const requestedKey = String(init?.headers?.apikey ?? anonKey).trim() || anonKey;
+  const headers = {
+    "Content-Type": "application/json",
+    ...(init.headers ?? {}),
+  };
+  headers.apikey = requestedKey;
+  // المفاتيح الحديثة (sb_*) opaque: إرسالها كـ Bearer makes the gateway try JWT verification and returns 401.
+  if (!requestedKey.startsWith("sb_") && !headers.Authorization) {
+    headers.Authorization = `Bearer ${requestedKey}`;
+  }
   const response = await fetch(`${base}/rest/v1/${path}`, {
     ...init,
-    headers: {
-      apikey: key,
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-      ...(init.headers ?? {}),
-    },
+    headers,
   });
   const text = await response.text();
   if (!response.ok) throw new Error(`DB ${response.status}: ${text.slice(0, 200)}`);
@@ -300,13 +305,19 @@ export async function sendToAccounts(env, accountIds, payload) {
   const ids = [...new Set((accountIds ?? []).filter((id) => typeof id === "string" && id))];
   if (!ids.length) return { ok: false, reason: "NO_ACCOUNTS", sent: 0 };
   let subscriptions = [];
+  let webPushError = null;
   try {
     const filter = `account_id=in.(${ids.map((id) => `"${id.replace(/"/g, "")}"`).join(",")})`;
+    const serviceKey = serviceRoleKey(env);
+    const headers = serviceKey ? supabaseHeadersForKey(serviceKey) : undefined;
     subscriptions = await db(env, `${TABLE}?select=*&${encodeURIComponent(filter)}`, {
       method: "GET",
+      ...(headers ? { headers } : {}),
     });
   } catch (error) {
-    return { ok: false, reason: error instanceof Error ? error.message : "DB_ERROR", sent: 0 };
+    // جدول اشتراكات Web Push محمي بـ RLS؛ لا نُفشل إرسال FCM بسببه.
+    subscriptions = [];
+    webPushError = error instanceof Error ? error.message : "DB_ERROR";
   }
   let sent = 0;
   let failed = 0;
@@ -343,6 +354,7 @@ export async function sendToAccounts(env, accountIds, payload) {
     failed,
     devices: (subscriptions ?? []).length,
     lastError,
+    webPushError,
     fcm: native,
   };
 }
@@ -374,7 +386,47 @@ function fcmServiceAccount(env) {
 }
 
 function serviceRoleKey(env) {
-  return String(env?.SUPABASE_SERVICE_ROLE_KEY ?? "").trim() || null;
+  return String(env?.SUPABASE_SECRET_KEY ?? env?.SUPABASE_SERVICE_ROLE_KEY ?? "").trim() || null;
+}
+
+function supabaseKeyKind(key) {
+  const value = String(key ?? "").trim();
+  if (!value) return "missing";
+  if (value.startsWith("sb_publishable_")) return "modern_publishable";
+  if (value.startsWith("sb_")) return "modern_secret";
+  const role = jwtRole(value);
+  if (role && role !== "not-jwt" && role !== "unreadable" && role !== "unknown") return "legacy_jwt";
+  return "unknown";
+}
+
+function supabaseKeyRole(key) {
+  const kind = supabaseKeyKind(key);
+  if (kind === "modern_secret") return "secret (bypasses RLS)";
+  if (kind === "modern_publishable") return "publishable (RLS applies)";
+  if (kind === "legacy_jwt") return jwtRole(key);
+  return "unknown";
+}
+
+function supabaseHeadersForKey(key) {
+  const value = String(key ?? "").trim();
+  if (!value) return undefined;
+  const headers = { apikey: value };
+  // Legacy JWT keys are also accepted as Bearer tokens. Modern opaque keys must
+  // be sent only on apikey, otherwise the gateway tries JWT verification.
+  if (!value.startsWith("sb_")) headers.Authorization = `Bearer ${value}`;
+  return headers;
+}
+
+function jwtRole(token) {
+  try {
+    const parts = String(token || "").split(".");
+    if (parts.length < 2) return "not-jwt";
+    const payload = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const json = JSON.parse(atob(payload.padEnd(payload.length + (4 - (payload.length % 4)) % 4, "=")));
+    return String(json?.role ?? "unknown");
+  } catch {
+    return "unreadable";
+  }
 }
 
 /** سرّ مشترك بين الخادم وقاعدة البيانات لقراءة رموز الأجهزة دون مفتاح خدمة. */
@@ -401,7 +453,7 @@ async function readTokens(env, accountIds) {
         : "&limit=500";
       const rows = await db(env, `thimar_fcm_tokens?select=token${filter}`, {
         method: "GET",
-        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+        headers: supabaseHeadersForKey(serviceKey),
       });
       return { rows: Array.isArray(rows) ? rows : [], source: "service_role" };
     } catch (error) {
@@ -429,7 +481,7 @@ async function pruneTokens(env, tokens) {
       const filter = `token=in.(${tokens.map((token) => `"${token.replace(/"/g, "")}"`).join(",")})`;
       await db(env, `thimar_fcm_tokens?${filter}`, {
         method: "DELETE",
-        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+        headers: supabaseHeadersForKey(serviceKey),
       });
       return tokens.length;
     } catch {
@@ -460,9 +512,9 @@ function b64urlText(text) {
 }
 
 function pemToDer(pem) {
+  // Strip any PEM armor line (BEGIN/END); base64 never contains "-----".
   const body = String(pem)
-    .replace(/-----BEGIN PRIVATE KEY-----/, "")
-    .replace(/-----END PRIVATE KEY-----/, "")
+    .replace(/-----[^-]+-----/g, "")
     .replace(/\s+/g, "");
   const raw = atob(body);
   const bytes = new Uint8Array(raw.length);
@@ -730,7 +782,97 @@ async function timingsFor(subscription, dateKey) {
   return timings;
 }
 
-export async function runTick(env) {
+function nextReminderAt(at, repeat, now) {
+  const date = new Date(Number(at) || now);
+  if (repeat === "daily") {
+    while (date.getTime() <= now) date.setDate(date.getDate() + 1);
+  } else if (repeat === "weekly") {
+    while (date.getTime() <= now) date.setDate(date.getDate() + 7);
+  } else if (repeat === "monthly") {
+    while (date.getTime() <= now) date.setMonth(date.getMonth() + 1);
+  }
+  return date.getTime();
+}
+
+/**
+ * يرسل التذكيرات الذكية المستحقة عبر Web Push وFCM لكل أجهزة الحساب
+ * (تعمل والتطبيق مغلق أو الهاتف نائم)، ثم يحدّث الموعد التالي أو يعلّمها منتهية.
+ */
+async function runReminderTick(env, now) {
+  const serviceKey = serviceRoleKey(env);
+  if (!serviceKey) return { checked: 0, sent: 0, failed: 0, skipped: "NO_SERVICE_ROLE_KEY" };
+  const headers = supabaseHeadersForKey(serviceKey);
+  let rows;
+  try {
+    rows = await db(
+      env,
+      `thimar_reminders?select=*&done=eq.false&paused=eq.false&at_ms=lte.${now}&order=at_ms.asc&limit=200`,
+      { method: "GET", headers },
+    );
+  } catch (error) {
+    return { checked: 0, sent: 0, failed: 0, error: error instanceof Error ? error.message : "DB_ERROR" };
+  }
+  const summary = { checked: 0, sent: 0, failed: 0 };
+  for (const row of Array.isArray(rows) ? rows : []) {
+    summary.checked += 1;
+    try {
+      const result = await sendToAccounts(env, [row.account_id], {
+        title: "مساعد ثمار",
+        body: `⏰ تذكير: ${row.text}`,
+        url: "/",
+        tag: `reminder-${row.id}-${row.at_ms}`,
+      });
+      const delivered = Boolean(result.ok || (result.fcm && result.fcm.sent > 0));
+      if (!delivered) {
+        summary.failed += 1;
+        continue;
+      }
+      summary.sent += 1;
+      const repeat = row.repeat || "once";
+      const patch = repeat === "once"
+        ? { done: true, last_sent_at: now, updated_at: now }
+        : { at_ms: nextReminderAt(row.at_ms, repeat, now), last_sent_at: now, updated_at: now };
+      try {
+        await db(env, `thimar_reminders?id=eq.${encodeURIComponent(row.id)}`, {
+          method: "PATCH",
+          headers: { ...headers, Prefer: "return=minimal" },
+          body: JSON.stringify(patch),
+        });
+      } catch {
+        /* الإرسال تم؛ التحديث يُعاد في الدورة التالية */
+      }
+    } catch {
+      summary.failed += 1;
+    }
+  }
+  return summary;
+}
+
+async function recordTickState(env, source, payload) {
+  const serviceKey = serviceRoleKey(env);
+  if (!serviceKey) return;
+  try {
+    const now = Date.now();
+    await db(env, "thimar_tick_state?on_conflict=id", {
+      method: "POST",
+      headers: {
+        ...supabaseHeadersForKey(serviceKey),
+        Prefer: "resolution=merge-duplicates,return=minimal",
+      },
+      body: JSON.stringify({
+        id: source === "cron" ? "cron" : "tick",
+        at: now,
+        source,
+        result: payload,
+        updated_at: now,
+      }),
+    });
+  } catch {
+    /* تسجيل الحالة تشخيصي فقط ولا يعطّل الإرسال */
+  }
+}
+
+export async function runTick(env, source = "manual") {
   let subscriptions;
   try {
     subscriptions = await db(env, `${TABLE}?select=*&limit=2000`, { method: "GET" });
@@ -809,7 +951,15 @@ export async function runTick(env) {
       summary.failed += 1;
     }
   }
-  return { ok: true, ...summary };
+  let reminders = { checked: 0, sent: 0, failed: 0, skipped: "" };
+  try {
+    reminders = await runReminderTick(env, Date.now());
+  } catch (error) {
+    reminders = { checked: 0, sent: 0, failed: 0, error: error instanceof Error ? error.message : String(error) };
+  }
+  const result = { ok: true, ...summary, reminders };
+  await recordTickState(env, source, result);
+  return result;
 }
 
 /* ---------------- المسارات ---------------- */
@@ -884,7 +1034,11 @@ export async function handlePush(request, env, url) {
       },
       supabase: {
         serviceRoleKey: serviceKey ? "present" : "missing",
-        tokenSource: serviceKey ? "service_role" : pushSecret(env) ? "secret_rpc" : "none",
+        serviceRoleKeyKind: serviceKey ? supabaseKeyKind(serviceKey) : "missing",
+        serviceRoleKeyRole: serviceKey ? supabaseKeyRole(serviceKey) : null,
+        secretKeyPresent: Boolean(String(env?.SUPABASE_SECRET_KEY ?? "").trim()),
+        serviceRoleKeyEnvPresent: Boolean(String(env?.SUPABASE_SERVICE_ROLE_KEY ?? "").trim()),
+        tokenSource: serviceKey ? "secret_key" : pushSecret(env) ? "secret_rpc" : "none",
         tokensReadable: null,
         tokens: null,
         error: null,
@@ -945,6 +1099,69 @@ export async function handlePush(request, env, url) {
     );
   }
 
+  if (pathname === "/api/push/status") {
+    if (request.method !== "GET") return jsonResponse(405, { error: "METHOD_NOT_ALLOWED" });
+    const serviceKey = serviceRoleKey(env);
+    if (!serviceKey) return jsonResponse(200, { configured: false, reason: "NO_SERVICE_ROLE_KEY" });
+    try {
+      const rows = await db(env, "thimar_tick_state?select=*&id=in.(tick,cron)", {
+        method: "GET",
+        headers: supabaseHeadersForKey(serviceKey),
+      });
+      const byId = new Map((Array.isArray(rows) ? rows : []).map((row) => [row.id, row]));
+      const now = Date.now();
+      const describe = (row) =>
+        row
+          ? {
+              at: Number(row.at),
+              ageSeconds: Math.max(0, Math.round((now - Number(row.at)) / 1000)),
+              source: row.source ?? null,
+            }
+          : null;
+      return jsonResponse(200, {
+        ok: true,
+        now,
+        lastTick: describe(byId.get("tick")),
+        lastCron: describe(byId.get("cron")),
+      });
+    } catch (error) {
+      return jsonResponse(500, {
+        ok: false,
+        error: "STATUS_FAILED",
+        detail: error instanceof Error ? error.message.slice(0, 160) : "",
+      });
+    }
+  }
+
+  if (pathname === "/api/push/reminders") {
+    if (request.method !== "POST") return jsonResponse(405, { error: "METHOD_NOT_ALLOWED" });
+    const blocked = sendGuard(request, env);
+    if (blocked) return blocked;
+    const auth = request.headers.get("Authorization") || "";
+    const token = auth.toLowerCase().startsWith("bearer ") ? auth.slice(7).trim() : "";
+    if (!token) return jsonResponse(401, { error: "AUTH_REQUIRED" });
+    let body;
+    try {
+      body = await request.json();
+    } catch {
+      return jsonResponse(400, { error: "INVALID_JSON" });
+    }
+    const reminders = Array.isArray(body?.reminders) ? body.reminders.slice(0, 200) : [];
+    try {
+      const result = await db(env, "rpc/thimar_reminders_sync", {
+        method: "POST",
+        body: JSON.stringify({ p_token: token, p_reminders: reminders }),
+      });
+      return jsonResponse(200, { ok: true, result });
+    } catch (error) {
+      return jsonResponse(401, {
+        ok: false,
+        error: "SYNC_FAILED",
+        detail: error instanceof Error ? error.message.slice(0, 160) : "",
+      });
+    }
+  }
+
   if (pathname === "/api/push/tick") {
     if (request.method !== "POST" && request.method !== "GET") {
       return jsonResponse(405, { error: "METHOD_NOT_ALLOWED" });
@@ -955,7 +1172,7 @@ export async function handlePush(request, env, url) {
     if (!cronSecret || provided !== cronSecret) {
       return jsonResponse(403, { error: "FORBIDDEN" });
     }
-    const result = await runTick(env);
+    const result = await runTick(env, "manual");
     return jsonResponse(result.ok ? 200 : 500, result);
   }
 

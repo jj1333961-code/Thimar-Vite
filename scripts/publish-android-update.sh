@@ -59,6 +59,10 @@ if [[ -z "$ANON_KEY" ]]; then
   exit 1
 fi
 
+if [[ "${NOTIFY_ONLY:-false}" == "true" ]]; then
+  # إشعار فقط (عند نشر إصدار GitHub): لا APK ولا دفع بيانات، فقط التحقق من البيانات ثم الإشعار.
+  echo "Notify-only mode for ${VERSION_NAME} (${VERSION_CODE}): skipping APK upload and metadata push."
+else
 # ---------- 1) تحديد ملف APK ----------
 APK_PATH="${APK_PATH:-}"
 if [[ -z "$APK_PATH" ]]; then
@@ -149,6 +153,8 @@ if [[ "${SKIP_METADATA_PUSH:-}" != "true" ]]; then
   fi
 fi
 
+fi
+
 # ---------- 5) انتظار ظهور البيانات على المصدر المعتمد ----------
 echo "Waiting for ${METADATA_URL} to report ${VERSION_NAME}..."
 LIVE=""
@@ -220,7 +226,7 @@ if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "### Android update notification"
     echo ""
     echo "- Release: ${TAG} (${VERSION_CODE})"
-    echo "- APK: ${APK_SIZE} bytes, sha256 ${APK_SHA}"
+    echo "- APK: ${APK_SIZE:-not uploaded} bytes, sha256 ${APK_SHA:-n/a}"
     echo "- Provider acceptance HTTP: ${HTTP_CODE}"
     echo "- Response: \`${RESPONSE}\""
     echo "- Device delivery evidence: not available from this workflow (FCM acceptance only)."

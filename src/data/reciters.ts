@@ -1,3 +1,5 @@
+import { surahAyahCounts } from "./juzSurahs";
+
 export type Reciter = {
   id: string;
   name: string;
@@ -35,18 +37,61 @@ export function reciterIsSurah(reciterId: string): boolean {
   return reciters.find((reciter) => reciter.id === reciterId)?.mode === "surah";
 }
 
+/*
+ * مجلدات EveryAyah للقراء المضمّنين (آية بآية). هذا المصدر يدعم CORS،
+ * فيمكن تنزيل الملفات وتخزينها للاستماع دون إنترنت، ويُستخدم الرابط نفسه
+ * للتشغيل العادي حتى يعمل الصوت المحمّل بلا اتصال.
+ */
+const EVERYAYAH_FOLDER: Record<string, string> = {
+  "ar.alafasy": "Alafasy_128kbps",
+  "ar.yasseraldossari": "Yasser_Ad-Dussary_128kbps",
+  "ar.abdulbasitmurattal": "Abdul_Basit_Murattal_64kbps",
+  "ar.husary": "Husary_128kbps",
+  "ar.minshawi": "Minshawy_Murattal_128kbps",
+  "ar.mahermuaiqly": "MaherAlMuaiqly128kbps",
+  "ar.abdurrahmaansudais": "Abdurrahmaan_As-Sudais_64kbps",
+  "ar.shaatree": "Abu_Bakr_Ash-Shaatree_128kbps",
+  "ar.hudhaify": "Hudhaify_128kbps",
+  "ar.muhammadayyoub": "Muhammad_Ayyoub_128kbps",
+  "ar.ahmedajamy": "ahmed_ibn_ali_al_ajamy_128kbps",
+};
+
+/** يحوّل الرقم العام للآية (1..6236) إلى (السورة، الآية داخل السورة). */
+function surahAyahOfGlobal(globalAyahNumber: number): { surah: number; ayah: number } {
+  let rest = Math.max(1, Math.min(6236, Math.round(globalAyahNumber)));
+  for (let index = 0; index < surahAyahCounts.length; index += 1) {
+    const count = surahAyahCounts[index] ?? 0;
+    if (rest <= count) return { surah: index + 1, ayah: rest };
+    rest -= count;
+  }
+  return { surah: 114, ayah: 6 };
+}
+
 export function ayahAudioUrl(reciterId: string, globalAyahNumber: number): string {
+  const folder = EVERYAYAH_FOLDER[reciterId];
+  if (folder) {
+    const { surah, ayah } = surahAyahOfGlobal(globalAyahNumber);
+    return `https://everyayah.com/data/${folder}/${String(surah).padStart(3, "0")}${String(ayah).padStart(3, "0")}.mp3`;
+  }
   const q = RECITER_QUALITY[reciterId] ?? 128;
   return `https://cdn.islamic.network/quran/audio/${q}/${reciterId}/${globalAyahNumber}.mp3`;
 }
+
+/* القراء الذين تتوفر لهم ملفات السور الكاملة على CDN الخاص بـ MP3Quran (يدعم CORS). */
+const SURAH_CDN_FOLDER: Record<string, string> = {
+  "ar.yasseraldossari": "yasser-dosari",
+  "ar.hassansaleh": "hassan-saleh",
+  "mp3quran.mansouralsalmi": "mansour-salimi",
+};
 
 /**
  * رابط ملف السورة كاملة للقراء الذين لا تتوفر لهم ملفات آية بآية
  * (ياسر الدوسري، حسن صالح، منصور السالمي).
  */
 export function surahAudioUrl(reciterId: string, surahNumber: number): string {
-  if (reciterId === "mp3quran.mansouralsalmi") {
-    return `https://cdn.mp3quran.net/audio/mansour-salimi/r1/${String(surahNumber).padStart(3, "0")}.mp3`;
+  const folder = SURAH_CDN_FOLDER[reciterId];
+  if (folder) {
+    return `https://cdn.mp3quran.net/audio/${folder}/r1/${String(surahNumber).padStart(3, "0")}.mp3`;
   }
   return `https://cdn.islamic.network/quran/audio-surah/128/${reciterId}/${surahNumber}.mp3`;
 }

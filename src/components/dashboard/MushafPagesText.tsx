@@ -112,6 +112,8 @@ export default function MushafPagesText({
   const [tasmeeStatuses, setTasmeeStatuses] = useState<WordStatus[]>([]);
   const [tasmeeCursor, setTasmeeCursor] = useState(0);
   const [tasmeeActive, setTasmeeActive] = useState(false);
+  const [tasmeeRevealAll, setTasmeeRevealAll] = useState(false);
+  const [tasmeeRevealed, setTasmeeRevealed] = useState<Set<number>>(() => new Set());
   const [tasmeeAyahs, setTasmeeAyahs] = useState<HafsAyah[]>([]);
   const [toast, setToast] = useState("");
   /* الكلمة التي ينطقها القارئ الآن في صفحة المصحف. */
@@ -382,97 +384,88 @@ export default function MushafPagesText({
       pageEl.style.setProperty("--qp-fs", `${size.toFixed(2)}px`);
     };
 
-    /* قياس السطر عبر Range لا عبر scrollWidth: في RTL لا يمدّ النص
-       الفائض scrollWidth، فيبدو السطر داخلًا وهو خارج الحدود أو ملتفّ. */
-    const measureLine = (line: HTMLElement) => {
-      const range = document.createRange();
-      range.selectNodeContents(line);
-      const rects = Array.from(range.getClientRects()).filter((rect) => rect.width > 0 || rect.height > 0);
-      if (typeof range.detach === "function") range.detach();
-      if (rects.length === 0) return null;
-      const box = line.getBoundingClientRect();
-      let left = Infinity;
-      let right = -Infinity;
-      const tops: number[] = [];
-      for (const rect of rects) {
-        left = Math.min(left, rect.left);
-        right = Math.max(right, rect.right);
-        tops.push(rect.top);
-      }
-      tops.sort((a, b) => a - b);
-      /* الارتفاع يحكم: تشكيل الحروف والعلامات يجعل أعلى المستطيلات مختلفًا
-         ببضع بكسلات داخل السطر الواحد، فلا يصلح ذلك لكشف الالتفاف. */
-      const lineHeight = parseFloat(window.getComputedStyle(line).lineHeight) || 24;
-      return { box, width: right - left, wrapped: box.height > lineHeight * 1.4 };
-    };
-
-    const linesStaySingle = () => {
-      const lines = bodyEl.querySelectorAll<HTMLElement>(".qp-line");
-      for (const line of Array.from(lines)) {
-        const metrics = measureLine(line);
-        if (metrics && (metrics.wrapped || metrics.width > metrics.box.width + 1)) return false;
-      }
-      return true;
-    };
-    /* ارتفاع المحتوى الحقيقي = مجموع ارتفاع الأبناء. `scrollHeight` لا يصلح
-       هنا: جسم الصفحة flex مع justify-content: space-between، فيساوي ارتفاع
-       الصندوق دائمًا ويُوهم بأن الصفحة ممتلئة فتوقف البحث عند خط صغير. */
-    const contentHeight = () => {
-      const children = Array.from(bodyEl.children) as HTMLElement[];
-      let total = 0;
-      for (const child of children) total += child.offsetHeight || 0;
-      const gap = parseFloat(window.getComputedStyle(bodyEl).rowGap) || 0;
-      if (children.length > 1 && gap > 0) total += gap * (children.length - 1);
-      return total;
-    };
-    const heightOk = () => contentHeight() <= available + 1 && linesStaySingle();
-
     const lines = Array.from(bodyEl.querySelectorAll<HTMLElement>(".qp-line"));
     /* لا أسطر بعد (البيانات في الطريق): لا نضبط حجمًا على صفحة فارغة ونترك
        البحث يصل إلى الحد الأعلى. نعيد الضبط عند وصول الأسطر. */
     if (lines.length === 0 && !isSpecialPageRef.current) return;
-    /* أسطر الضيقة أوالًا حتى يكون حجم الخط أكبر ما يمكن، ثم يُوزّع الفراغ
-       المتبقي على ارتفاع الأسطر والأسطر تمتلئ الشاشة بدل فراغ كبير بينها. */
-    const setLineHeight = (value: number | null) => {
-      for (const line of lines) {
-        if (value === null) line.style.removeProperty("line-height");
-        else line.style.lineHeight = String(value);
+
+    /* الأسطر تُعرض بلا التفاف: كل سطر بيانات المصحف مستقل. إن زاد عرضه عن
+       الصفحة نضغطه أفقيًا بقدر بسيط بدل تصغيره وتفويت الفراغ بين الأسطر. */
+    for (const line of lines) {
+      line.style.whiteSpace = "nowrap";
+      line.style.removeProperty("transform");
+      line.style.removeProperty("--qp-line-fs");
+      line.style.removeProperty("--qp-line-ws");
+    }
+
+    /* قياس عرض السطر عبر Range لا عبر scrollWidth: في RTL لا يمدّ النص
+       الفائض scrollWidth، فيبدو السطر داخلًا وهو خارج الحدود. */
+    const measureLineWidth = (line: HTMLElement) => {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      const rects = Array.from(range.getClientRects()).filter((rect) => rect.width > 0 || rect.height > 0);
+      if (typeof range.detach === "function") range.detach();
+      if (rects.length === 0) return 0;
+      let left = Infinity;
+      let right = -Infinity;
+      for (const rect of rects) {
+        left = Math.min(left, rect.left);
+        right = Math.max(right, rect.right);
       }
-    };
-    setLineHeight(1.26);
-    const clearLineMetrics = () => {
-      for (const line of lines) {
-        line.style.removeProperty("--qp-line-fs");
-        line.style.removeProperty("--qp-line-ws");
-      }
+      return right - left;
     };
 
-    /* توزيع الفراغ المتبقي بعد آخر كلمة على المسافات بين الكلمات، بسقف
-       يمنع التمدّد القبيح في سطر قصير جدًا. */
-    const justifyLines = () => {
-      for (const line of lines) {
-        line.style.removeProperty("--qp-line-ws");
-        const metrics = measureLine(line);
-        if (!metrics) continue;
-        const words = (line.textContent ?? "").trim().split(/\s+/).filter(Boolean).length;
-        const gaps = words - 1;
-        const extra = metrics.box.width - metrics.width - 2;
-        if (gaps <= 0 || extra <= 0.5) continue;
-        const fontSize = parseFloat(window.getComputedStyle(line).fontSize) || 22;
-        line.style.setProperty("--qp-line-ws", `${Math.min(extra / gaps, fontSize * 1.3).toFixed(2)}px`);
-      }
+    const setLineHeightRatio = (value: number) => {
+      for (const line of lines) line.style.lineHeight = String(value);
     };
 
-    /* حجم واحد للصفحة: أكبر حجم تبقى فيه كل الأسطر في سطر واحد وتدخل في
-       الارتفاع المتاح — ثم تُضبط المسافات لتملأ عرض الصفحة. */
-    clearLineMetrics();
+    /* ارتفاع المحتوى الحقيقي = مجموع ارتفاع الأبناء. `scrollHeight` لا يصلح
+       هنا: جسم الصفحة flex فيساوي ارتفاع الصندوق دائمًا. */
+    const contentHeight = () => {
+      const children = Array.from(bodyEl.children) as HTMLElement[];
+      let total = 0;
+      for (const child of children) {
+        const style = window.getComputedStyle(child);
+        total += (child.offsetHeight || 0) + (parseFloat(style.marginTop) || 0) + (parseFloat(style.marginBottom) || 0);
+      }
+      const gap = parseFloat(window.getComputedStyle(bodyEl).rowGap) || 0;
+      if (children.length > 1 && gap > 0) total += gap * (children.length - 1);
+      return total;
+    };
+    const heightOk = () => contentHeight() <= available + 1;
+
+    const resetWordSpacing = () => {
+      for (const line of lines) line.style.removeProperty("--qp-line-ws");
+    };
+    const maxNaturalWidth = () => {
+      resetWordSpacing();
+      let maxWidth = 0;
+      for (const line of lines) maxWidth = Math.max(maxWidth, measureLineWidth(line));
+      return maxWidth;
+    };
+
+    const boxWidth = Math.max(120, bodyEl.clientWidth);
+    /* نسبة الضغط الأفقي المسموحة: تجعل الكلمات أكبر طولًا مع بقاء عرضها مناسبًا
+       للسطر، فلا تُترك فراغات كبيرة بين الأسطر. */
+    /* الصفحات العادية تسمح بضغط أفقي يصل إلى 0.70 لملء 95% من الارتفاع على الأقل.
+       الصفحتان 1 و2 موسّطتان: بلا ضغط أفقي حتى لا يُقصّ النص عند الحواف. */
+    const minScale = isSpecialPageRef.current ? 1 : 0.70;
+    /* ارتفاع السطر المبدئي 1.65× حجم الخط، ويمكن أن يصل إلى 1.9× لملء المساحة الرأسية. */
+    const baseLineHeight = 1.65;
+    const maxLineHeight = 1.9;
+    setLineHeightRatio(baseLineHeight);
+
+    /* حجم واحد للصفحة: أكبر حجم بحيث:
+       - يبقى كل سطر في سطر واحد بعد ضغط أفقي محدود،
+       - ومجموع ارتفاع الأسطر يدخل في المساحة المتاحة. */
     let low = 9;
-    let high = 110;
+    let high = 180;
     let best = 9;
-    for (let step = 0; step < 13; step += 1) {
+    for (let step = 0; step < 18; step += 1) {
       const mid = (low + high) / 2;
       applyBase(mid);
-      if (heightOk()) {
+      const widest = maxNaturalWidth();
+      if (heightOk() && widest * minScale <= boxWidth + 1) {
         best = mid;
         low = mid;
       } else {
@@ -480,30 +473,69 @@ export default function MushafPagesText({
       }
     }
     applyBase(best);
-    /* الصفحتان الأولى والثانية نصّهما موسّط لا مسطّر: بلا توزيع مسافات. */
+
+    const naturalWidth = maxNaturalWidth();
+    const scale = Math.min(1, boxWidth / Math.max(1, naturalWidth));
+    /* عرض الهدف قبل الضغط: إن احتاج السطر الأطول ضغطًا نمدّد باقي الأسطر
+       بالمسافات إلى عرضه ثم نضغط الجميع بالنسبة نفسها فيتساوى عرض الخط. */
+    const targetWidth = scale < 1 ? naturalWidth : boxWidth;
+
+    /* ملء الارتفاع: نوزّع الفراغ المتبقي على ارتفاع السطر (لا على فراغات
+       بين الأسطر)، بسقف يمنع التباعد الكبير. */
+    const lineHeightsAtBase = lines.reduce((sum, line) => sum + (line.offsetHeight || 0), 0);
+    const fixedHeight = contentHeight() - lineHeightsAtBase;
+    const heightRatio = Math.min(
+      maxLineHeight,
+      Math.max(baseLineHeight, (available - fixedHeight) / Math.max(1, lines.length * best)),
+    );
+    let lineHeightPx = best * heightRatio;
+    const applyLineHeightPx = () => {
+      for (const line of lines) line.style.lineHeight = `${lineHeightPx.toFixed(2)}px`;
+    };
+    applyLineHeightPx();
+    /* احتياط لو زاد الارتفاع بفارق تقريب: نصغّر الخط (لا نسبة السطر تحت 1.65). */
+    for (let guard = 0; guard < 4 && !heightOk(); guard += 1) {
+      best = Math.max(8, best * 0.995);
+      applyBase(best);
+      lineHeightPx = best * heightRatio;
+      applyLineHeightPx();
+    }
+
+    /* توزيع الفراغ المتبقي بعد آخر كلمة على المسافات بين الكلمات، بسقف
+       يمنع التمدّد القبيح في سطر قصير جدًا. الصفحتان الأولى والثانية موسّطتان. */
     if (!isSpecialPageRef.current) {
-      justifyLines();
-      /* قد يزيد ارتفاع السطر بعد توزيع المسافات: نتحقق ونصغّر عند الحاجة. */
-      for (let guard = 0; guard < 3 && !heightOk(); guard += 1) {
-        best = Math.max(8, best * 0.98);
-        applyBase(best);
-        justifyLines();
+      for (const line of lines) {
+        line.style.removeProperty("--qp-line-ws");
+        const natural = measureLineWidth(line);
+        const words = (line.textContent ?? "").trim().split(/\s+/).filter(Boolean).length;
+        const gaps = words - 1;
+        const extra = targetWidth - natural - 1.5;
+        if (gaps <= 0 || extra <= 0.5) continue;
+        const fontSize = parseFloat(window.getComputedStyle(line).fontSize) || best;
+        line.style.setProperty("--qp-line-ws", `${Math.min(extra / gaps, fontSize * 2.2).toFixed(2)}px`);
       }
+    }
+
+    /* الضغط الأفقي الموحّد لكل الأسطر: يحافظ على ترتيب الكلمات والشكل العام
+       ويمنع الالتفاف أو القص. */
+    for (const line of lines) {
+      if (scale < 0.999) {
+        line.style.transformOrigin = isSpecialPageRef.current ? "center" : "right center";
+        line.style.transform = `scaleX(${scale.toFixed(4)})`;
+      } else {
+        line.style.removeProperty("transform");
+      }
+    }
+
+    /* احتياط أخير: لو زاد الارتفاع الفعلي للصفحة (بما فيه الهوامش) نخفض الحجم
+       قليلًا حتى لا يُقصّ أعلى الصفحة أو اسم السورة. */
+    for (let guard = 0; guard < 5 && (bodyEl.scrollHeight > available + 1 || !heightOk()); guard += 1) {
+      best = Math.max(8, best * 0.985);
+      applyBase(best);
+      lineHeightPx = best * heightRatio;
+      applyLineHeightPx();
     }
     setFontPx(best);
-    /* يملأ الفراغ العمودي الباقي بالخط والأسطر: ارتفاع كل سطر يزيد حتى
-       آخر الشاشة بدل أن يترك فراغًا كبيرًا بين الأسطر. */
-    if (!isSpecialPageRef.current && lines.length > 1) {
-      const rowGap = parseFloat(window.getComputedStyle(bodyEl).rowGap) || 0;
-      const gaps = rowGap * (lines.length - 1);
-      let total = 0;
-      for (const line of lines) total += line.offsetHeight || 0;
-      const free = available - gaps;
-      if (total > 0 && free > total) {
-        const extra = (free - total) / Math.max(1, best) / lines.length;
-        setLineHeight(Math.min(2.2, 1.26 + extra));
-      }
-    }
   }, []);
 
   useEffect(() => {
@@ -623,6 +655,12 @@ export default function MushafPagesText({
     return press;
   };
 
+  /*
+   * أثناء تشغيل القارئ أو التسميع لا يحدّد لمس الآية شيئًا: الصفحة تتبع القارئ
+   * فقط، ولمس الكلمات أثناء التسميع يخصّ التسميع لا التحديد.
+   */
+  const selectionLocked = audioCompact || tasmeeActive;
+
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     if (event.pointerType === "mouse" && event.button !== 0) return;
     /* منع تحديد النص (نسخ) عند الضغط المطوّل على الأجهزة. */
@@ -641,7 +679,7 @@ export default function MushafPagesText({
       timer: null as number | null,
     };
     pressRef.current = press;
-    if (key) {
+    if (key && !selectionLocked) {
       press.timer = window.setTimeout(() => {
         if (pressRef.current !== press) return;
         press.long = true;
@@ -677,7 +715,8 @@ export default function MushafPagesText({
     }
     if (press.moved) return;
     if (press.key) {
-      tapAyah(press.key);
+      /* أثناء قراءة القارئ أو التسميع: لا تحديد للآية ولا لأي شيء. */
+      if (!selectionLocked) tapAyah(press.key);
       return;
     }
     /* لمس الصفحة أثناء التشغيل المصغّر لا يغلق القائمة حتى لا ينقطع الصوت. */
@@ -781,7 +820,7 @@ export default function MushafPagesText({
                           return (
                             <a
                               key={`${key}-${runIdx}`}
-                              className={`ayah${isSelected || isActive ? " active" : ""}${isHidden && !inTasmee ? " is-ayah-hidden" : ""}`}
+                              className={`ayah${isSelected || isActive ? " active" : ""}${isHidden ? " is-ayah-hidden" : ""}`}
                               data-key={key}
                               role="button"
                               tabIndex={0}
@@ -795,6 +834,7 @@ export default function MushafPagesText({
                               }}
                               onContextMenu={(event) => {
                                 event.preventDefault();
+                                if (selectionLocked) return;
                                 /*
                                  * على أندرويد يصل الضغط المطوّل كحدث contextmenu
                                  * قبل pointerup؛ بدون تعليم الضغطة كـ"طويلة"
@@ -833,9 +873,30 @@ export default function MushafPagesText({
                                   }
                                   const status = tasmeeStatuses[ti] ?? "pending";
                                   const current = ti === tasmeeCursor && status === "pending";
+                                  const revealed = tasmeeRevealAll || tasmeeRevealed.has(ti);
+                                  const hiddenWord = status === "pending" && !revealed;
                                   return (
                                     <Fragment key={widx}>
-                                      <span className={`mushaf-tasmee-inline-word is-${status}${current ? " is-current" : ""}`}>{w}</span>{" "}
+                                      <span
+                                        className={`mushaf-tasmee-inline-word is-${status}${current ? " is-current" : ""}${hiddenWord ? " is-hidden-word" : ""}${revealed ? " is-revealed" : ""}`}
+                                        data-tasmee-index={ti}
+                                        onClick={(event) => {
+                                          if (status !== "bad") return;
+                                          event.stopPropagation();
+                                          /* الضغط على الكلمة الخاطئة: إظهارها ونطقها الصحيح (قابل للتكرار). */
+                                          setTasmeeRevealed((prev) => {
+                                            if (prev.has(ti)) return prev;
+                                            const next = new Set(prev);
+                                            next.add(ti);
+                                            return next;
+                                          });
+                                          try {
+                                            window.dispatchEvent(new CustomEvent("thimar:tasmee-word", { detail: { index: ti, action: "play" } }));
+                                          } catch {
+                                            /* ignore */
+                                          }
+                                        }}
+                                      >{w}</span>{" "}
                                     </Fragment>
                                   );
                                 })}
@@ -904,7 +965,14 @@ export default function MushafPagesText({
           onAyahsChange={setTasmeeAyahs}
           onWordsChange={setTasmeeWordsList}
           onStatusesChange={(s, c) => { setTasmeeStatuses(s); setTasmeeCursor(c); }}
-          onActiveChange={setTasmeeActive}
+          onRevealChange={setTasmeeRevealAll}
+          onActiveChange={(active) => {
+            setTasmeeActive(active);
+            if (!active) {
+              setTasmeeRevealed(new Set());
+              setTasmeeRevealAll(false);
+            }
+          }}
         />
         </Suspense>
       ) : null}

@@ -89,9 +89,9 @@ import {
   SUPABASE_URL,
   SUPABASE_ANON_KEY,
 } from "./cloud";
-import { ApiError, getApiSession, setApiSession } from "./api";
+import { ApiError, clearApiSession, getApiSession, setApiSession } from "./api";
 import { authorizeDevice } from "./nativePush";
-import { cachedSessionToken, clearSessionToken, exchangeSessionToken, revokeSession, saveSessionToken } from "./sessionStore";
+import { cachedSessionToken, clearSessionToken, exchangeSessionToken, revokeSession, saveSessionToken, SESSION_TOKEN_KEY } from "./sessionStore";
 import { clearRememberedDevice, getRememberedAccountId, rememberThisDevice } from "./rememberedDevice.mjs";
 export { rememberThisDevice };
 import { hashPassword, newPasswordSalt, verifyPassword } from "./password";
@@ -159,6 +159,38 @@ export function clearGuestSession(): void {
     localStorage.removeItem(GUEST_KEY);
   } catch {
     /* ignore */
+  }
+}
+
+/**
+ * يمسح كل آثار الدخول القديمة من الجهاز: رموز الجلسات، الحسابات المحفوظة،
+ * ومفاتيح Supabase — حتى لا يملك التطبيق أي صلاحية سحابية في وضع الزائر.
+ * لا يمسّ تقدّم المستخدم المحلي ولا إعداداته.
+ */
+export function clearStoredAuthState(): void {
+  clearApiSession();
+  clearRememberedDevice();
+  clearSessionToken();
+  try {
+    localStorage.removeItem("thimar_remembered");
+    localStorage.removeItem(STORAGE_KEY);
+    for (let index = localStorage.length - 1; index >= 0; index -= 1) {
+      const key = localStorage.key(index);
+      if (!key) continue;
+      if (
+        key.startsWith("thimar.v2.") ||
+        key.startsWith("thimar.deviceSecret.") ||
+        key.startsWith("thimar.api.session") ||
+        key.startsWith(SESSION_TOKEN_KEY) ||
+        key.startsWith("sb-")
+      ) {
+        localStorage.removeItem(key);
+      }
+    }
+    sessionStorage.removeItem("thimar.api.session.v1");
+    sessionStorage.removeItem(SESSION_TOKEN_KEY);
+  } catch {
+    /* التخزين غير متاح */
   }
 }
 
@@ -431,6 +463,8 @@ export function adoptExternalSession(
   expiresAt?: string,
 ): Account {
   setApiSession({ token, accountId: String(row.id), expiresAt });
+  /* أي طريقة دخول ناجحة تجعل الحساب محفوظًا لهذا الجهاز، فيفتح التطبيق مباشرة بعد التحديث. */
+  rememberThisDevice(String(row.id));
   const account = mergeRpcAccount({
     id: String(row.id),
     type: String(row.type ?? "student"),

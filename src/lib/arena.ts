@@ -930,16 +930,50 @@ function mutashabihatFromSurahs(
     const options = shuffle(unique([baseName, twinName, ...similarSurahNames(baseName, base.surah, 3)]));
     if (options.length < 3) continue;
     const baseLength = base.words.length;
-    seeds.push({
+    const difficulty = (baseLength >= 16 ? 5 : baseLength >= 12 ? 4 : baseLength >= 9 ? 3 : 2) as 1 | 2 | 3 | 4 | 5;
+    const explanation = `هي من سورة ${baseName} (${base.ayah}). ويشابه افتتاحها قوله تعالى في سورة ${twinName}: «${twin.text}» (${twin.ayah}).`;
+    const reference = `سورة ${baseName} — الآية ${base.ayah}؛ ويقابلها سورة ${twinName} — الآية ${twin.ayah}.`;
+    const choiceSeed: Seed = {
       category: "quran",
-      difficulty: (baseLength >= 16 ? 5 : baseLength >= 12 ? 4 : baseLength >= 9 ? 3 : 2) as 1 | 2 | 3 | 4 | 5,
+      difficulty,
       type: "mutashabihat",
-      prompt: `أي سورة وردت فيها هذه الآية؟\n«${base.text}»`,
+      prompt: `اختر اسم السورة التي وردت فيها هذه الآية المتشابهة:\n«${base.text}»`,
       options,
       answer: baseName,
-      explanation: `هي من سورة ${baseName} (${base.ayah}). ويشابه افتتاحها قوله تعالى في سورة ${twinName}: «${twin.text}» (${twin.ayah}).`,
-      reference: `سورة ${baseName} — الآية ${base.ayah}؛ ويقابلها سورة ${twinName} — الآية ${twin.ayah}.`,
-    });
+      explanation,
+      reference,
+    };
+    /* ثلاث صيغ متناوبة: اختر اسم السورة، اكتب اسم السورة، أكمل الآية المتشابهة. */
+    const variant = seeds.length % 3;
+    if (variant === 1) {
+      seeds.push({
+        ...choiceSeed,
+        type: "write",
+        options: [],
+        prompt: `اكتب اسم السورة التي وردت فيها هذه الآية المتشابهة:\n«${base.text}»`,
+      });
+    } else if (variant === 2 && base.words.length >= 6) {
+      const cut = Math.max(2, Math.floor(base.words.length / 2));
+      const tail = base.words.slice(cut).join(" ");
+      const otherTails = list
+        .filter((row) => row.surah !== base.surah)
+        .map((row) => (row.words.length > cut ? row.words.slice(cut).join(" ") : ""))
+        .filter(Boolean);
+      const tailOptions = shuffle(unique([tail, ...otherTails])).slice(0, 5);
+      if (tailOptions.length >= 2 && tailOptions.includes(tail)) {
+        seeds.push({
+          ...choiceSeed,
+          type: "complete",
+          prompt: `أكمل الآية المتشابهة: «${base.words.slice(0, cut).join(" ")} …»`,
+          options: tailOptions,
+          answer: tail,
+        });
+      } else {
+        seeds.push(choiceSeed);
+      }
+    } else {
+      seeds.push(choiceSeed);
+    }
     if (list.length > 2) {
       const third = list.find((row) => row.surah !== base.surah && row.ayah !== twin.ayah);
       if (third) {
@@ -948,7 +982,7 @@ function mutashabihatFromSurahs(
           category: "quran",
           difficulty: 4,
           type: "mutashabihat",
-          prompt: `أي سورة وردت فيها هذه الآية؟\n«${third.text}»`,
+          prompt: `اختر اسم السورة التي وردت فيها هذه الآية المتشابهة:\n«${third.text}»`,
           options: shuffle(unique([thirdName, baseName, twinName, ...similarSurahNames(thirdName, third.surah, 2)])),
           answer: thirdName,
           explanation: `هي من سورة ${thirdName} (${third.ayah})، وتتقارب ألفاظها مع آيات في ${baseName} و${twinName}.`,
@@ -1036,16 +1070,49 @@ function surahFactSeeds(): Seed[] {
 }
 
 function mutashabihatSeeds(): Seed[] {
-  return [
-    { category: "mutashabihat", difficulty: 2, type: "mcq", prompt: "أي سورة contains «لَا إِلَهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ»؟", options: ["الأنبياء", "القصص", "يونس", "النمل"], answer: "الأنبياء", explanation: "دعاء يونس في الأنبياء (٨٧).", reference: "القرآن: الأنبياء ٨٧." },
-    { category: "mutashabihat", difficulty: 3, type: "mcq", prompt: "أي سورة contains «إِنَّ مَعَ الْعُسْرِ يُسْرًا»؟", options: ["الشرح", "الضحى", "الليل", "الفلق"], answer: "الشرح", explanation: "الشرح ٥-٦.", reference: "القرآن: الشرح ٥." },
-    { category: "mutashabihat", difficulty: 3, type: "mcq", prompt: "أي سورة contains «وَالضُّحَىٰ»؟", options: ["الضحى", "الليل", "الشرح", "العلق"], answer: "الضحى", explanation: "الضحى ١.", reference: "القرآن: الضحى ١." },
-    { category: "mutashabihat", difficulty: 4, type: "mcq", prompt: "أي سورة contains «فَأَيْنَ تَذْهَبُونَ»؟", options: ["التكوير", "الانفطار", "الانشقاق", "البروج"], answer: "التكوير", explanation: "التكوير ٢٦.", reference: "القرآن: التكوير ٢٦." },
-    { category: "mutashabihat", difficulty: 4, type: "mcq", prompt: "أي سورة contains «إِذَا السَّمَاءُ انشَقَّتْ»؟", options: ["الانشقاق", "الانفطار", "التكوير", "الزلزلة"], answer: "الانشقاق", explanation: "الانشقاق ١.", reference: "القرآن: الانشقاق ١." },
-    { category: "mutashabihat", difficulty: 5, type: "mcq", prompt: "أي سورة contains «إِذَا وَقَعَتِ الْوَاقِعَةُ»؟", options: ["الواقعة", "القمر", "الرحمن", "الحديد"], answer: "الواقعة", explanation: "الواقعة ١.", reference: "القرآن: الواقعة ١." },
-    { category: "mutashabihat", difficulty: 2, type: "truefalse", prompt: "سورة «قُلْ هُوَ اللَّهُ أَحَدٌ» تُسمّى الإخلاص.", options: ["صح", "خطأ"], answer: "صح", explanation: "الإخلاص.", reference: "القرآن: الإخلاص." },
-    { category: "mutashabihat", difficulty: 3, type: "mcq", prompt: "أي سورة contains «إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ»؟", options: ["القدر", "الدخان", "البقرة", "الإسراء"], answer: "القدر", explanation: "القدر ١.", reference: "القرآن: القدر ١." },
+  const items: Array<{ difficulty: 1 | 2 | 3 | 4 | 5; ayah: string; options: string[]; answer: string; explanation: string; reference: string }> = [
+    { difficulty: 2, ayah: "لَا إِلَهَ إِلَّا أَنتَ سُبْحَانَكَ إِنِّي كُنتُ مِنَ الظَّالِمِينَ", options: ["الأنبياء", "القصص", "يونس", "النمل"], answer: "الأنبياء", explanation: "دعاء يونس في الأنبياء (٨٧).", reference: "القرآن: الأنبياء ٨٧." },
+    { difficulty: 3, ayah: "إِنَّ مَعَ الْعُسْرِ يُسْرًا", options: ["الشرح", "الضحى", "الليل", "الفلق"], answer: "الشرح", explanation: "الشرح ٥-٦.", reference: "القرآن: الشرح ٥." },
+    { difficulty: 3, ayah: "وَالضُّحَىٰ", options: ["الضحى", "الليل", "الشرح", "العلق"], answer: "الضحى", explanation: "الضحى ١.", reference: "القرآن: الضحى ١." },
+    { difficulty: 4, ayah: "فَأَيْنَ تَذْهَبُونَ", options: ["التكوير", "الانفطار", "الانشقاق", "البروج"], answer: "التكوير", explanation: "التكوير ٢٦.", reference: "القرآن: التكوير ٢٦." },
+    { difficulty: 4, ayah: "إِذَا السَّمَاءُ انشَقَّتْ", options: ["الانشقاق", "الانفطار", "التكوير", "الزلزلة"], answer: "الانشقاق", explanation: "الانشقاق ١.", reference: "القرآن: الانشقاق ١." },
+    { difficulty: 5, ayah: "إِذَا وَقَعَتِ الْوَاقِعَةُ", options: ["الواقعة", "القمر", "الرحمن", "الحديد"], answer: "الواقعة", explanation: "الواقعة ١.", reference: "القرآن: الواقعة ١." },
+    { difficulty: 3, ayah: "إِنَّا أَنزَلْنَاهُ فِي لَيْلَةِ الْقَدْرِ", options: ["القدر", "الدخان", "البقرة", "الإسراء"], answer: "القدر", explanation: "القدر ١.", reference: "القرآن: القدر ١." },
   ];
+  const seeds: Seed[] = items.map((entry, index) => {
+    const base = {
+      category: "mutashabihat" as const,
+      difficulty: entry.difficulty,
+      answer: entry.answer,
+      explanation: entry.explanation,
+      reference: entry.reference,
+    };
+    if (index % 3 === 1) {
+      return {
+        ...base,
+        type: "write" as const,
+        options: [],
+        prompt: `اكتب اسم السورة التي وردت فيها هذه الآية:\n«${entry.ayah}»`,
+      };
+    }
+    return {
+      ...base,
+      type: "mutashabihat" as const,
+      options: entry.options,
+      prompt: `${index % 2 === 0 ? "اختر" : "حدّد"} اسم السورة التي وردت فيها هذه الآية:\n«${entry.ayah}»`,
+    };
+  });
+  seeds.push({
+    category: "mutashabihat",
+    difficulty: 2,
+    type: "truefalse",
+    prompt: "سورة «قُلْ هُوَ اللَّهُ أَحَدٌ» تُسمّى الإخلاص.",
+    options: ["صح", "خطأ"],
+    answer: "صح",
+    explanation: "الإخلاص.",
+    reference: "القرآن: الإخلاص.",
+  });
+  return seeds;
 }
 
 function tajweedSeeds(): Seed[] {
@@ -1234,9 +1301,14 @@ export async function buildArenaQuestions(configInput: Partial<ArenaConfig>, cou
     (type) => levelSpec.types.includes(type) || (type === "numbers" && config.allowNumbers !== false),
   );
   /* «اصنع الإجابة»: كتابة نصية للجميع؛ أسئلة الترتيب تُستبعد لأن كتابة آيتين مكتوبة طويلة جدًا. */
+  /* عند توفر المتشابهات يُسمح بسؤال «اكتب اسم السورة» (نوع كتابة) ضمن نفس المستوى. */
+  const levelTypesWithWrite: ArenaQuestionType[] =
+    levelTypes.includes("mutashabihat") && !levelTypes.includes("write")
+      ? [...levelTypes, "write"]
+      : levelTypes;
   const allowedTypes: ArenaQuestionType[] = config.makeAnswer
-    ? [...levelTypes.filter((type) => type !== "order"), "write"]
-    : levelTypes;
+    ? [...levelTypesWithWrite.filter((type) => type !== "order"), "write"]
+    : levelTypesWithWrite;
   const allowed = bank.filter(
     (seed) =>
       (allowedTypes as string[]).includes(seed.type) &&

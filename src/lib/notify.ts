@@ -157,7 +157,6 @@ export async function showSystemNotification(
   options: { image?: string; url?: string; tag?: string } = {},
 ): Promise<void> {
   try {
-    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const image = options.image;
     const url = options.url ?? "/";
     const tag = options.tag ?? "thimar-external";
@@ -165,6 +164,13 @@ export async function showSystemNotification(
       const active = (window as any).__thimarActiveConversation;
       if (active && typeof url === "string" && url.includes(`c=${active}`)) return;
     } catch { /* ignore */ }
+    /* داخل تطبيق أندرويد: إشعار محلي عبر الجسر الأصلي (يعمل في الخلفية). */
+    const native = (window as unknown as { ThimarNative?: { showNotification?: (t: string, b: string, u: string, tag: string) => void } }).ThimarNative;
+    if (native && typeof native.showNotification === "function") {
+      native.showNotification(title, body, url, tag);
+      return;
+    }
+    if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
     const registration = await navigator.serviceWorker?.getRegistration();
     if (registration) {
       try {

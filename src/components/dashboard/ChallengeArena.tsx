@@ -453,7 +453,9 @@ function ConfigEditor({
         </div>
         <p className="arena-level-hint">
           {arenaLevelSpec(value.difficulty).hint} · أنواع هذا المستوى:{" "}
-          {arenaLevelSpec(value.difficulty).types.map((type) => TYPE_TITLE[type] ?? type).join("، ")}
+          <span className="arena-level-types">
+            {arenaLevelSpec(value.difficulty).types.map((type) => TYPE_TITLE[type] ?? type).join("، ")}
+          </span>
         </p>
       </div>
 

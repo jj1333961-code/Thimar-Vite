@@ -5,6 +5,7 @@ import { Icon } from "./ui";
 const KEY = "thimar.tasbih.v3";
 
 type Dhikr = { id: string; text: string; target: number; custom?: boolean };
+type TasbihSettings = { sound: boolean; vibration: boolean };
 
 const BASE_DHIKR: Dhikr[] = [
   { id: "subhan", text: "سُبْحَانَ اللَّه", target: 33 },
@@ -19,24 +20,16 @@ const BASE_DHIKR: Dhikr[] = [
 const PRESET_TARGETS = [33, 100, 1000];
 const BEADS = 33;
 
-type ShapeId = "ring" | "chain";
-
-const SHAPES: Array<{ id: ShapeId; label: string }> = [
-  { id: "ring", label: "حلقة" },
-  { id: "chain", label: "سلسلة" },
-];
-
-/* ألوان حلقات السلسلة؛ تتكرر على طول الخط المائل. */
-const CHAIN_COLORS = ["#0f5f4e", "#c9933f", "#b85555", "#3f6fa8", "#7a579e", "#4f8a5b", "#b06b8c"];
-
 type Saved = {
   activeId: string;
-  shape: ShapeId;
   counts: Record<string, number>;
   rounds: Record<string, number>;
   targets: Record<string, number>;
   custom: Dhikr[];
+  settings: TasbihSettings;
 };
+
+const DEFAULT_SETTINGS: TasbihSettings = { sound: true, vibration: true };
 
 function load(): Saved {
   try {
@@ -47,20 +40,23 @@ function load(): Saved {
       const activeId = [...BASE_DHIKR, ...custom].some((item) => item.id === parsed.activeId)
         ? String(parsed.activeId)
         : BASE_DHIKR[0].id;
-      const shape = SHAPES.some((item) => item.id === parsed.shape) ? (parsed.shape as ShapeId) : "ring";
+      const settings: TasbihSettings = {
+        sound: parsed.settings?.sound !== false,
+        vibration: parsed.settings?.vibration !== false,
+      };
       return {
         activeId,
-        shape,
         counts: parsed.counts ?? {},
         rounds: parsed.rounds ?? {},
         targets: parsed.targets ?? {},
         custom: custom.map((item) => ({ ...item, target: Number(item.target) || 33, custom: true })),
+        settings,
       };
     }
   } catch {
     /* ignore */
   }
-  return { activeId: BASE_DHIKR[0].id, shape: "ring", counts: {}, rounds: {}, targets: {}, custom: [] };
+  return { activeId: BASE_DHIKR[0].id, counts: {}, rounds: {}, targets: {}, custom: [], settings: DEFAULT_SETTINGS };
 }
 
 function shortText(text: string, limit = 34) {
@@ -79,6 +75,36 @@ function normalize(text: string) {
 
 type Float = { id: number; left: number; top: number };
 
+/* ------------------------- أصوات السبحة ------------------------- */
+
+let audioCtx: AudioContext | null = null;
+
+function playBeadClick() {
+  try {
+    const Ctx =
+      (window as unknown as { AudioContext?: typeof AudioContext }).AudioContext ??
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    if (!audioCtx) audioCtx = new Ctx();
+    void audioCtx.resume().catch(() => undefined);
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = "triangle";
+    osc.frequency.setValueAtTime(760, now);
+    osc.frequency.exponentialRampToValueAtTime(280, now + 0.045);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.075, now + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.06);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.07);
+  } catch {
+    /* ignore */
+  }
+}
+
 export default function TasbihPage() {
   const [state, setState] = useState<Saved>(load);
   const [floats, setFloats] = useState<Float[]>([]);
@@ -88,8 +114,7 @@ export default function TasbihPage() {
   const [customTarget, setCustomTarget] = useState("");
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [libraryQuery, setLibraryQuery] = useState("");
-  const [chainStep, setChainStep] = useState(0);
-  const [chainTransfer, setChainTransfer] = useState(0);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const floatId = useRef(0);
 
   const all = useMemo(() => [...BASE_DHIKR, ...state.custom], [state.custom]);
@@ -98,8 +123,7 @@ export default function TasbihPage() {
   const rounds = state.rounds[current.id] ?? 0;
   const target = state.targets[current.id] ?? current.target;
   const progress = Math.min(1, count / Math.max(1, target));
-  /* زاوية دوران الحلقة نفسها: تدور درجة مع كل تسبيحة فتظهر حركة 3D. */
-  const spinDeg = -progress * 360;
+  const activeBead = count % BEADS;
 
   useEffect(() => {
     try {
@@ -124,25 +148,13 @@ export default function TasbihPage() {
     setState((prev) => ({ ...prev, targets: { ...prev.targets, [current.id]: clean } }));
   };
 
-  /*
-   * السلسلة الآن مسار منحنٍ من طرفين: خمس حلقات يمينًا وخمس يسارًا،
-   * ولا حلقة في منتصف المسار. ترتيب العدّ من أقصى اليمين إلى أقصى اليسار.
-   */
-  const chainBeads = (["right", "left"] as const).flatMap((side) =>
-    Array.from({ length: 5 }, (_, slot) => {
-      const index = side === "right" ? slot : 5 + slot;
-      const color = CHAIN_COLORS[index % CHAIN_COLORS.length];
-      // انحناء إضافي داخل الذراع: الحلقات الداخلية أخفض قليلًا.
-      const bend = (side === "right" ? slot : 4 - slot) * 1.6;
-      return { id: `${side}-${slot}`, side, slot, index, color, bend };
-    }),
-  );
-  const activeBead = ((chainStep % chainBeads.length) + chainBeads.length) % chainBeads.length;
+  const toggleSetting = (key: keyof TasbihSettings) => {
+    setState((prev) => ({ ...prev, settings: { ...prev.settings, [key]: !prev.settings[key] } }));
+  };
 
   const tap = () => {
-    navigator.vibrate?.(10);
-    setChainStep((step) => step + 1);
-    setChainTransfer((value) => value + 1);
+    if (state.settings.vibration) navigator.vibrate?.(10);
+    if (state.settings.sound) playBeadClick();
     const id = (floatId.current += 1);
     setFloats((prev) => [...prev.slice(-6), { id, left: 50 + (Math.random() * 22 - 11), top: 42 + (Math.random() * 12 - 6) }]);
     window.setTimeout(() => setFloats((prev) => prev.filter((item) => item.id !== id)), 900);
@@ -216,10 +228,45 @@ export default function TasbihPage() {
   return (
     <div className="tasbih-page">
       <div className="tasbih-head">
+        <button
+          type="button"
+          className={`tasbih-gear${settingsOpen ? " active" : ""}`}
+          onClick={() => setSettingsOpen((value) => !value)}
+          aria-label="إعدادات التسبيح"
+          aria-expanded={settingsOpen}
+          title="إعدادات التسبيح"
+        >
+          <Icon name="settings" size={19} />
+        </button>
         <span className="tasbih-eyebrow"><Icon name="sparkles" size={14} /> ذكر وطمأنينة</span>
         <h2>التسبيح</h2>
-        <p>اضغط السبحة مع كل تسبيحة — تعمل بلا إنترنت وتُحفظ تلقائيًا.</p>
       </div>
+
+      {settingsOpen ? (
+        <div className="tasbih-settings" role="dialog" aria-label="إعدادات التسبيح">
+          <div className="tasbih-settings-head">
+            <strong>إعدادات التسبيح</strong>
+            <button type="button" className="icon-button" onClick={() => setSettingsOpen(false)} aria-label="إغلاق">
+              <Icon name="x" size={16} />
+            </button>
+          </div>
+          <label className="tasbih-setting-row">
+            <span>
+              <strong>صوت النقر</strong>
+              <small>نغمة خفيفة عند الضغط على السبحة</small>
+            </span>
+            <input type="checkbox" checked={state.settings.sound} onChange={() => toggleSetting("sound")} />
+          </label>
+          <label className="tasbih-setting-row">
+            <span>
+              <strong>الاهتزاز</strong>
+              <small>اهتزاز قصير مع كل تسبيحة</small>
+            </span>
+            <input type="checkbox" checked={state.settings.vibration} onChange={() => toggleSetting("vibration")} />
+          </label>
+        </div>
+      ) : null}
+
       <div className="tasbih-top">
         <div className="tasbih-dhikr-list">
           {all.map((item) => (
@@ -261,22 +308,6 @@ export default function TasbihPage() {
           >
             <Icon name="book" size={14} /> المكتبة ({adhkarLibrary.length})
           </button>
-        </div>
-
-        {/* شكل السبحة: حلقة ثلاثية الأبعاد أو سلسلة. */}
-        <div className="tasbih-shapes" role="group" aria-label="شكل السبحة">
-          <span>الشكل</span>
-          {SHAPES.map((shape) => (
-            <button
-              key={shape.id}
-              type="button"
-              className={`shape-dot ${state.shape === shape.id ? "active" : ""}`}
-              aria-pressed={state.shape === shape.id}
-              onClick={() => setState((prev) => ({ ...prev, shape: shape.id }))}
-            >
-              {shape.label}
-            </button>
-          ))}
         </div>
 
         {/* ضبط عدد التكرار: 33 أو 100 أو 1000 أو أي عدد يكتبه المستخدم. */}
@@ -360,7 +391,7 @@ export default function TasbihPage() {
         </div>
       ) : null}
 
-      {/* الذكر المختار خارج السبحه ودائرة العدّ، كما طُلب. */}
+      {/* الذكر المختار خارج السبحة ودائرة العدّ. */}
       <div className="tasbih-current" aria-live="polite">
         <span className="tasbih-current-label">الذكر المختار</span>
         <p>{current.text}</p>
@@ -370,57 +401,32 @@ export default function TasbihPage() {
         </div>
       </div>
 
-      <div className={`tasbih-stage tasbih-shape-${state.shape}`}>
-        <button
-          type="button"
-          className={`tasbih-touch${state.shape === "chain" ? " tasbih-touch--chain" : ""}`}
-          onClick={tap}
-          aria-label={`عدّ ${current.text}`}
-        >
-          {state.shape === "ring" ? (
-            <span className="tasbih-dial" style={{ ["--spin" as string]: `${spinDeg}deg` }}>
-              <span className="tasbih-ring" style={{ ["--progress" as string]: `${progress * 360}deg` }} />
-              <span className="tasbih-orbit" aria-hidden="true">
-                <span className="beads-ring">
-                  {Array.from({ length: BEADS }, (_, index) => (
-                    <span
-                      key={index}
-                      className={`bead${index < Math.round(progress * BEADS) ? " lit" : ""}`}
-                      style={{ ["--angle" as string]: `${(index / BEADS) * 360}deg` }}
-                    />
-                  ))}
-                </span>
-              </span>
+      {/* السبحة: 33 خرزة على خيط دائري مع قرص العدّ المتوهج في المركز. */}
+      <div className="tasbih-stage">
+        <button type="button" className="tasbih-touch" onClick={tap} aria-label={`عدّ ${current.text}`}>
+          <span className="tasbih-misbaha">
+            <span className="tasbih-cord" aria-hidden="true" />
+            <span className="tasbih-progress-glow" style={{ ["--progress" as string]: `${progress * 360}deg` }} aria-hidden="true" />
+            <span className="tasbih-beads" aria-hidden="true">
+              {Array.from({ length: BEADS }, (_, index) => (
+                <span
+                  key={index}
+                  className={`bead${index < Math.round(progress * BEADS) ? " lit" : ""}${index === activeBead ? " is-current" : ""}${index % 11 === 10 ? " is-marker" : ""}`}
+                  style={{ ["--angle" as string]: `${(index / BEADS) * 360}deg` } as CSSProperties}
+                />
+              ))}
+            </span>
+            <span className="tasbih-imame" aria-hidden="true" />
+            <span className="tasbih-tassel" aria-hidden="true" />
+            <span className="tasbih-glow-disc">
+              <span className="tasbih-halo" aria-hidden="true" />
               <span className="tasbih-inner">
                 <strong className="tasbih-count">{count}</strong>
                 <span className="tasbih-target">من {target}</span>
                 <span className="tasbih-percent">{Math.round(progress * 100)}٪</span>
               </span>
             </span>
-          ) : (
-            <>
-              <span className="tasbih-chain" aria-hidden="true">
-                {(["right", "left"] as const).map((side) => (
-                  <span key={side} className={`tasbih-chain-arm tasbih-chain-arm--${side}`}>
-                    {chainBeads
-                      .filter((bead) => bead.side === side)
-                      .map((bead) => (
-                        <span
-                          key={bead.id}
-                          className={`tasbih-chain-bead${bead.index === activeBead ? " is-active" : ""}${bead.index < activeBead ? " is-past" : ""}`}
-                          style={{ "--slot": bead.slot, "--bend": `${bead.bend}px`, "--bead-color": bead.color } as CSSProperties}
-                        />
-                      ))}
-                  </span>
-                ))}
-                <span key={chainTransfer} className="tasbih-chain-runner" />
-              </span>
-              <span className="tasbih-chain-count">
-                <strong>{count}</strong>
-                <span>من {target}</span>
-              </span>
-            </>
-          )}
+          </span>
         </button>
 
         {floats.map((item) => (

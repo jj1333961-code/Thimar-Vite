@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light" />
+  <title>حذف البيانات — ثمار</title>
+  <meta name="description" content="حذف حساب ثمار وبيانات المستخدم — Thimar Data Deletion" />
+  <link rel="icon" href="/icons/icon-192.png" />
+  <link rel="stylesheet" href="/legal.css" />
+</head>
+<body data-title-ar="حذف البيانات — ثمار" data-title-en="Data Deletion — Thimar">
+  <div class="wrap">
+    <header class="topbar">
+      <a class="brand" href="/" data-lang="ar"><img src="/icons/icon-192.png" alt="" />ثمار</a>
+      <a class="brand" href="/" data-lang="en"><img src="/icons/icon-192.png" alt="" />Thimar</a>
+      <nav class="nav" data-lang="ar" aria-label="روابط الصفحات القانونية">
+        <a href="/privacy">سياسة الخصوصية</a>
+        <a href="/data-deletion">حذف البيانات</a>
+        <a href="/terms">شروط الخدمة</a>
+        <button type="button" class="lang-btn" data-set-lang="ar" aria-pressed="true">العربية</button>
+        <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="false">English</button>
+      </nav>
+      <nav class="nav" data-lang="en" aria-label="Legal page links">
+        <a href="/privacy">Privacy Policy</a>
+        <a href="/data-deletion">Data Deletion</a>
+        <a href="/terms">Terms of Service</a>
+        <button type="button" class="lang-btn" data-set-lang="ar" aria-pressed="false">العربية</button>
+        <button type="button" class="lang-btn" data-set-lang="en" aria-pressed="true">English</button>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div data-lang="ar">
+        <p class="eyebrow">ثمار — Quran Learning App</p>
+        <h1>حذف حسابك وبياناتك</h1>
+        <p>يمكنك من هذه الصفحة حذف حساب ثمار والبيانات المرتبطة به. الصفحة متاحة دون تسجيل دخول، لكن الحذف يتطلب التحقق من هويتك أولًا.</p>
+        <p class="updated">آخر تحديث: 18 ديسمبر 2026</p>
+      </div>
+      <div data-lang="en">
+        <p class="eyebrow">Thimar — Quran Learning App</p>
+        <h1>Delete your account and data</h1>
+        <p>Use this page to delete your Thimar account and linked data. The page is public, but deletion requires identity verification first.</p>
+        <p class="updated">Last updated: 18 December 2026</p>
+      </div>
+    </section>
+
+    <main>
+      <div data-lang="ar">
+        <section class="card">
+          <h2>ماذا سيُحذف؟</h2>
+          <p>عند إتمام الحذف نحذف فورًا من الأنظمة الحية:</p>
+          <ul>
+            <li>ملف الحساب وبيانات الدخول والأدوار والصلاحيات.</li>
+            <li>التقدم وجلسات التسميع والخطط والواجبات والتسليمات والاختبارات.</li>
+            <li>الرسائل التي أرسلتها والوسائط التي رفعتها، ونزيل عضويتك من محادثات الآخرين.</li>
+            <li>الإشعارات والأجهزة ورموز الإشعارات والتذكيرات وطلبات الدعم.</li>
+            <li>حسابات الطلاب التي تملكها أو أنشأتها وبياناتها المرتبطة.</li>
+            <li>حساب الدخول نفسه لدى مزوّد المصادقة.</li>
+          </ul>
+          <div class="warn">الحذف نهائي ولا يمكن التراجع عنه. انسخ أي بيانات تحتاجها قبل المتابعة.</div>
+          <p>قد تبقى نسخ في النسخ الاحتياطية لدى مزوّد الاستضافة حتى انتهاء دورة النسخ الاحتياطي، ولا تُستخدم لاستعادة الحساب. تبقى البيانات المجهولة التي لا تربطك بشخصك. إذا كنت معلمًا أو ولي أمر، فإن حسابات الطلاب التي تملكها تُحذف؛ أما الطلاب المرتبطون بك من مالك آخر فتُزال صلاحيتك عليهم فقط.</p>
+        </section>
+
+        <section class="card">
+          <h2>التحقق من الهوية والحذف الفوري</h2>
+          <p>سجّل الدخول بالطريقة نفسها التي تستخدمها في ثمار. نتحقق من الجلسة عبر خادم ثمار، ونتأكد أن تسجيل الدخول حديث، ثم نطلب تأكيدًا صريحًا قبل الحذف. لا نطلب كلمة مرور جوجل أو فيسبوك ولا نطّلع على كلمة مرور بريدك.</p>
+
+          <div id="signin-panel">
+            <form id="email-form" class="stack" autocomplete="on">
+              <div class="field">
+                <label for="email">البريد الإلكتروني</label>
+                <input id="email" name="email" type="email" autocomplete="email" required placeholder="name@example.com" />
+              </div>
+              <div class="field">
+                <label for="password">كلمة المرور</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required />
+              </div>
+              <div class="btn-row">
+                <button id="email-login" type="submit" class="btn btn-primary">تسجيل الدخول للمتابعة</button>
+              </div>
+            </form>
+
+            <div class="btn-row">
+              <button id="google-login" type="button" class="btn btn-google">المتابعة باستخدام Google</button>
+              <button id="facebook-login" type="button" class="btn btn-facebook">المتابعة باستخدام Facebook</button>
+            </div>
+            <p class="updated" style="margin-top:10px;color:#5f6b64;font-size:13px">دخول فيسبوك غير مفعّل في النسخة الحالية. إن كان حسابك مرتبطًا بفيسبوك ولم تستطع الدخول، استخدم طلب البريد أدناه.</p>
+            <div id="signin-status" class="status" role="status" aria-live="polite"></div>
+          </div>
+
+          <div id="delete-panel" class="signed-in">
+            <p>أنت مسجّل الدخول باسم: <strong id="signed-in-email"></strong></p>
+            <p>اختر «تسجيل الخروج» لاستخدام حساب آخر. لتأكيد الحذف اكتب <strong>DELETE</strong> في الحقل ثم اضغط الزر الأحمر.</p>
+            <div class="field">
+              <label for="confirm-delete">اكتب DELETE للتأكيد</label>
+              <input id="confirm-delete" type="text" autocomplete="off" spellcheck="false" placeholder="DELETE" />
+            </div>
+            <div class="btn-row">
+              <button id="delete-account" type="button" class="btn btn-danger">حذف حسابي وبياناتي نهائيًا</button>
+              <button id="signout" type="button" class="btn btn-ghost">تسجيل الخروج</button>
+            </div>
+            <div id="delete-status" class="status" role="status" aria-live="polite"></div>
+          </div>
+
+          <div id="receipt" class="receipt" role="status" aria-live="polite">
+            <strong>تم حذف الحساب والبيانات المرتبطة به.</strong>
+            <p>احتفظ بهذا الرقم كإيصال لإثبات تنفيذ الطلب. لا يحتوي الإيصال على اسمك أو بريدك.</p>
+            <p>رقم الطلب: <code id="receipt-id"></code></p>
+            <p id="receipt-time"></p>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>لا تستطيع تسجيل الدخول؟</h2>
+          <p>راسلنا من البريد الإلكتروني المرتبط بحسابك على <a href="mailto:ttal5058@gmail.com?subject=Thimar%20data%20deletion%20request">ttal5058@gmail.com</a> بعنوان «Thimar data deletion request». اكتب اسم المستخدم إن وُجد. سنرد للتحقق من ملكية الحساب قبل الحذف. نهدف لإكمال الطلبات الموثّقة خلال 30 يومًا.</p>
+          <div class="note">لا ترسل كلمة المرور أو رمز الدخول أو صورة هوية في البريد. يكفي أن تراسلنا من بريد الحساب نفسه.</div>
+        </section>
+
+        <section class="card">
+          <h2>بيانات هذا الجهاز</h2>
+          <p>حذف الحساب يحذف بيانات الخادم. يمكنك أيضًا مسح البيانات المحلية المحفوظة في هذا المتصفح (التقدم المحلي والإعدادات المحلية). لا يؤثر هذا في حسابك على الخادم.</p>
+          <div class="btn-row">
+            <button id="clear-local" type="button" class="btn btn-ghost">مسح بيانات ثمار المحلية من هذا الجهاز</button>
+          </div>
+          <div id="local-status" class="status" role="status" aria-live="polite"></div>
+        </section>
+      </div>
+
+      <div data-lang="en">
+        <section class="card">
+          <h2>What will be deleted?</h2>
+          <p>When deletion completes, we immediately delete the following from live systems:</p>
+          <ul>
+            <li>Your account profile, sign-in links, roles, and permissions.</li>
+            <li>Progress, recitation sessions, plans, homework, submissions, and exams.</li>
+            <li>Messages you sent and media you uploaded. We also remove you from other users' conversations.</li>
+            <li>Notifications, devices, notification tokens, reminders, and support requests.</li>
+            <li>Student profiles you own or created, and their linked data.</li>
+            <li>The sign-in account itself at the authentication provider.</li>
+          </ul>
+          <div class="warn">Deletion is permanent and cannot be undone. Copy any data you need before you continue.</div>
+          <p>Copies may remain in hosting provider backups until the backup cycle ends. They are not used to restore a deleted account. Anonymous data that cannot identify you may remain. If you are a teacher or guardian, student profiles you own are deleted. For students linked to you from another owner, only your access is removed.</p>
+        </section>
+
+        <section class="card">
+          <h2>Verify your identity and delete now</h2>
+          <p>Sign in with the same method you use for Thimar. The Thimar server checks your session and confirms that you signed in recently. Then you must type an explicit confirmation. We do not ask for your Google or Facebook password, and we do not see your email password.</p>
+
+          <div id="signin-panel-en">
+            <form id="email-form-en" class="stack" autocomplete="on">
+              <div class="field">
+                <label for="email-en">Email address</label>
+                <input id="email-en" name="email" type="email" autocomplete="email" required placeholder="name@example.com" />
+              </div>
+              <div class="field">
+                <label for="password-en">Password</label>
+                <input id="password-en" name="password" type="password" autocomplete="current-password" required />
+              </div>
+              <div class="btn-row">
+                <button id="email-login-en" type="submit" class="btn btn-primary">Sign in to continue</button>
+              </div>
+            </form>
+
+            <div class="btn-row">
+              <button id="google-login-en" type="button" class="btn btn-google">Continue with Google</button>
+              <button id="facebook-login-en" type="button" class="btn btn-facebook">Continue with Facebook</button>
+            </div>
+            <p style="margin-top:10px;color:#5f6b64;font-size:13px">Facebook sign-in is not enabled in the current live version. If your account is linked to Facebook and you cannot sign in, use the email request below.</p>
+            <div id="signin-status-en" class="status" role="status" aria-live="polite"></div>
+          </div>
+
+          <div id="delete-panel-en" class="signed-in">
+            <p>Signed in as: <strong id="signed-in-email-en"></strong></p>
+            <p>Choose "Sign out" to use another account. To confirm deletion, type <strong>DELETE</strong> in the field and press the red button.</p>
+            <div class="field">
+              <label for="confirm-delete-en">Type DELETE to confirm</label>
+              <input id="confirm-delete-en" type="text" autocomplete="off" spellcheck="false" placeholder="DELETE" />
+            </div>
+            <div class="btn-row">
+              <button id="delete-account-en" type="button" class="btn btn-danger">Delete my account and data permanently</button>
+              <button id="signout-en" type="button" class="btn btn-ghost">Sign out</button>
+            </div>
+            <div id="delete-status-en" class="status" role="status" aria-live="polite"></div>
+          </div>
+
+          <div id="receipt-en" class="receipt" role="status" aria-live="polite">
+            <strong>Your account and linked data have been deleted.</strong>
+            <p>Keep this code as your deletion receipt. The receipt does not contain your name or email.</p>
+            <p>Request code: <code id="receipt-id-en"></code></p>
+            <p id="receipt-time-en"></p>
+          </div>
+        </section>
+
+        <section class="card">
+          <h2>Cannot sign in?</h2>
+          <p>Email us from the address linked to your account at <a href="mailto:ttal5058@gmail.com?subject=Thimar%20data%20deletion%20request">ttal5058@gmail.com</a> with the subject "Thimar data deletion request". Include your username if you have one. We will reply to verify ownership before deleting. We aim to complete verified requests within 30 days.</p>
+          <div class="note">Do not send your password, sign-in token, or ID document by email. Emailing from the account address is enough.</div>
+        </section>
+
+        <section class="card">
+          <h2>Data on this device</h2>
+          <p>Account deletion removes server data. You can also clear local data saved in this browser (local progress and local settings). This does not affect your server account.</p>
+          <div class="btn-row">
+            <button id="clear-local-en" type="button" class="btn btn-ghost">Clear Thimar local data on this device</button>
+          </div>
+          <div id="local-status-en" class="status" role="status" aria-live="polite"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div data-lang="ar">ثمار — تعلم القرآن الكريم. <a href="/privacy">سياسة الخصوصية</a> · <a href="/data-deletion">حذف البيانات</a> · <a href="/terms">شروط الخدمة</a></div>
+      <div data-lang="en">Thimar — Quran learning. <a href="/privacy">Privacy Policy</a> · <a href="/data-deletion">Data Deletion</a> · <a href="/terms">Terms of Service</a></div>
+    </footer>
+  </div>
+  <script src="/legal.js" defer></script>
+  <script src="/data-deletion.js" defer></script>
+</body>
+</html>

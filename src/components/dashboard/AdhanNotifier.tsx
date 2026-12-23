@@ -195,62 +195,102 @@ export default function AdhanNotifier() {
     setScreen(null);
   };
 
+  /* أثناء عرض شاشة الأذان: الضغط على زر رفع/خفض الصوت في الهاتف يوقف الصوت ويغلق الشاشة. */
+  useEffect(() => {
+    if (!screen) return;
+    const onVolumeKey = (event: KeyboardEvent) => {
+      if (event.key !== "AudioVolumeUp" && event.key !== "AudioVolumeDown" && event.key !== "VolumeUp" && event.key !== "VolumeDown") return;
+      if (loadSettings().adhanVolumeKeyMute === false) return;
+      event.preventDefault();
+      event.stopPropagation();
+      dismiss();
+    };
+    window.addEventListener("keydown", onVolumeKey, true);
+    window.addEventListener("keyup", onVolumeKey, true);
+    return () => {
+      window.removeEventListener("keydown", onVolumeKey, true);
+      window.removeEventListener("keyup", onVolumeKey, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen]);
+
   if (!screen) return null;
   const today = new Date();
   /* هوية كل صلاة: لون وعبارة وزخرفة مختلفة — بلا أي صورة. */
   const look = adhanLookFor(screen.key.toLowerCase(), today);
-  const gregorian = gregorianLabel(today, "ar");
-  const hijri = hijriLabel(today, "ar");
+  const lang = resolveLanguage(loadSettings().language);
+  const ar = lang === "ar";
+  const gregorian = gregorianLabel(today, lang);
+  const hijri = hijriLabel(today, lang);
   const style = {
     "--adhan-accent": look.accent,
     "--adhan-deep": look.deep,
   } as CSSProperties;
+  const prayerName = ar ? look.arabic : look.english;
 
   return (
     <div
-      className={`adhan-stage adhan-stage--${look.id}`}
+      className={`adhan2-stage adhan2-stage--${look.id}`}
       style={style}
       role="dialog"
       aria-modal="true"
-      aria-label={`صلاة ${look.arabic}`}
+      aria-label={ar ? `صلاة ${look.arabic}` : `${look.english} prayer`}
     >
-      <div className="adhan-stage-glow" aria-hidden="true" />
-      <PrayerMotif id={look.id} />
-      <div className="adhan-stage-frame" aria-hidden="true" />
-      <div className="adhan-stage-inner">
-        <header className="adhan-stage-head">
-          <span className="adhan-stage-brand">ثمار • وقت الصلاة</span>
-          <button type="button" className="adhan-stage-close" onClick={dismiss} aria-label="إغلاق شاشة الصلاة">
+      <div className="adhan2-glow" aria-hidden="true" />
+      <div className="adhan2-frame" aria-hidden="true" />
+      <div className="adhan2-card">
+        <header className="adhan2-head">
+          <span className="adhan2-brand">{ar ? "ثمار • وقت الصلاة" : "Thimar • Prayer time"}</span>
+          <button
+            type="button"
+            className="adhan2-close"
+            onClick={dismiss}
+            aria-label={ar ? "إغلاق شاشة الصلاة" : "Close prayer screen"}
+          >
             <Icon name="x" size={18} />
           </button>
         </header>
 
-        <div className="adhan-stage-center">
-          <span className="adhan-stage-overline">حان وقت الصلاة</span>
-          <h2 className="adhan-stage-name">صلاة {look.arabic}</h2>
-          <svg
-            className="adhan-stage-rule"
-            viewBox="0 0 200 12"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            aria-hidden="true"
-            focusable="false"
-          >
-            <path d="M0 6h78" />
-            <path d="M122 6h78" />
-            <path d="M100 1.5 104.5 6 100 10.5 95.5 6Z" fill="currentColor" stroke="none" />
-          </svg>
-          <p className="adhan-stage-time">{screen.time}</p>
-          <p className="adhan-stage-phrase">{look.greetingAr}</p>
+        <PrayerMotif id={look.id} />
+        <p className="adhan2-overline">{ar ? "حان وقت الصلاة" : "It is prayer time"}</p>
+        <h2 className="adhan2-name">{ar ? `صلاة ${prayerName}` : prayerName}</h2>
+        <svg
+          className="adhan2-rule"
+          viewBox="0 0 200 12"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.4"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M0 6h78" />
+          <path d="M122 6h78" />
+          <path d="M100 1.5 104.5 6 100 10.5 95.5 6Z" fill="currentColor" stroke="none" />
+        </svg>
+        <p className="adhan2-time">{screen.time}</p>
+        <p className="adhan2-phrase">{ar ? look.greetingAr : look.greetingEn}</p>
+
+        <div className="adhan2-dates">
+          {hijri ? <p>{hijri}</p> : null}
+          {gregorian ? <p>{gregorian}</p> : null}
+        </div>
+        <div className="adhan2-meta">
+          {screen.city ? <span className="adhan2-chip">{screen.city}</span> : null}
+          {screen.muezzin ? (
+            <span className="adhan2-chip">
+              {ar ? `بصوت المؤذن: ${screen.muezzin}` : `Adhan by ${screen.muezzin}`}
+            </span>
+          ) : null}
         </div>
 
-        <footer className="adhan-stage-foot">
-          {hijri ? <p className="adhan-stage-hijri">{hijri}</p> : null}
-          <p className="adhan-stage-date">{gregorian}</p>
-          <p className="adhan-stage-city">{screen.city}</p>
-          {screen.muezzin ? <p className="adhan-stage-muezzin">بصوت المؤذن: {screen.muezzin}</p> : null}
-        </footer>
+        <button type="button" className="adhan2-stop" onClick={dismiss}>
+          <Icon name="x" size={18} /> {ar ? "إيقاف الأذان" : "Stop adhan"}
+        </button>
+        <p className="adhan2-hint">
+          {ar
+            ? "لإيقاف فوري: اضغط زر رفع أو خفض الصوت في الهاتف."
+            : "To stop instantly, press volume up or down on your phone."}
+        </p>
       </div>
     </div>
   );
@@ -260,7 +300,7 @@ export default function AdhanNotifier() {
 function PrayerMotif({ id }: { id: AdhanPrayerId }) {
   return (
     <svg
-      className="adhan-stage-motif"
+      className="adhan2-motif"
       viewBox="0 0 240 240"
       fill="none"
       stroke="currentColor"

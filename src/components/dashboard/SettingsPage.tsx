@@ -4,7 +4,6 @@ import FatwaOfflineCard from "./FatwaOfflineCard";
 import AppFilesCard from "./AppFilesCard";
 import { loadAccounts, setAccountStatus, loadComplaints, resolveComplaint,   deleteAccount, banAccount, unbanAccount, type Account, type Complaint } from "../../lib/auth";
 import { showFloatingToast } from "../../lib/floatingToast";
-import { requestDuelTour } from "../../lib/duelPrefs";
 import { verifyPassword } from "../../lib/password";
 import {
   loadSettings,
@@ -28,9 +27,7 @@ import {
 } from "../../lib/notify";
 import { serverTestPush, subscribeToPush } from "../../lib/push";
 
-import { adhanLabel, adhanOptions, getAdhan } from "../../data/adhan";
-import { PRAYER_KEYS, prayerImageUrl } from "../../data/prayerImages";
-import AdhanPermissionsCard from "./AdhanPermissionsCard";
+import AdhanSettingsPanel from "./AdhanSettingsPanel";
 import { applyVibrationSetting, installVibrationGate } from "../../lib/sound";
 import { reciters as quranReciters, ayahAudioUrl, reciterBitrate } from "../../data/reciters";
 import { tuhfaVerseReciters } from "../../data/tuhfaVerseAudio";
@@ -82,9 +79,6 @@ export default function SettingsPage({
   const resolvedLang = resolveLanguage(settings.language);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
   const [autoCheckUpdates, setAutoCheckUpdates] = useState(false);
-  const [previewId, setPreviewId] = useState<string | null>(null);
-  const [adhanQuery, setAdhanQuery] = useState("");
-  const adhanPreviewRef = useRef<HTMLAudioElement | null>(null);
 
   /* مفتاح الاهتزاز العام: يُطبّق فورًا على كل اهتزازات التطبيق. */
   useEffect(() => {
@@ -123,7 +117,7 @@ export default function SettingsPage({
   };
 
   const settingsGroupLabel = (id: string) =>
-    ({ appearance: "اللغة والخط", sounds: "الأذان", downloads: "التحميل", updates: "التحديثات", approvals: "الاعتماد والشكاوى", users: "المستخدمين", ai: "الذكاء الاصطناعي" } as Record<string, string>)[id] ?? "الإعدادات";
+    ({ account: "الحساب", appearance: "اللغة والخط", sounds: "الأذان", downloads: "التحميل", updates: "التحديثات", approvals: "الاعتماد والشكاوى", users: "المستخدمين", ai: "الذكاء الاصطناعي" } as Record<string, string>)[id] ?? "الإعدادات";
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [viewUser, setViewUser] = useState<Account | null>(null);
   const [viewUserPassword, setViewUserPassword] = useState("");
@@ -395,23 +389,6 @@ export default function SettingsPage({
     applyTheme(next);
     applyLanguage(next);
     window.dispatchEvent(new CustomEvent("thimar:settings"));
-  };
-
-  /* تجربة صوت المؤذن من داخل الإعدادات. */
-  const previewAdhan = (id: string, url: string) => {
-    if (!adhanPreviewRef.current) adhanPreviewRef.current = new Audio();
-    const audio = adhanPreviewRef.current;
-    if (previewId === id) {
-      audio.pause();
-      setPreviewId(null);
-      return;
-    }
-    audio.pause();
-    audio.src = url;
-    audio.volume = 0.95;
-    audio.onended = () => setPreviewId(null);
-    audio.onerror = () => setPreviewId(null);
-    audio.play().then(() => setPreviewId(id)).catch(() => setPreviewId(null));
   };
 
   const approveTeacher = (teacherId: string) => {
@@ -797,20 +774,6 @@ export default function SettingsPage({
       </div>
       )}
 
-      {!activeGroup && (
-        <SectionCard title="شرح صفحة التحدي" subtitle="جولة قصيرة تحدد كل خانة في صفحة التحدي وتشرحها خطوة بخطوة">
-          <button
-            type="button"
-            className="primary-button"
-            onClick={() => {
-              requestDuelTour(localStorage, account.id);
-              window.dispatchEvent(new CustomEvent("thimar:open-challenge-tour"));
-            }}
-          >
-            <Icon name="play" size={16} /> إعادة جولة الشرح
-          </button>
-        </SectionCard>
-      )}
 
       {activeGroup === "appearance" && (
       <SectionCard title="اللغة والخط">
@@ -1057,160 +1020,15 @@ export default function SettingsPage({
               <option value="no">معطّل</option>
             </select>
           </label>
-          <label>
-            <span>صوت الأذان</span>
-            <select value={settings.adhanSound ? "yes" : "no"} onChange={(event) => update("adhanSound", event.target.value === "yes")}>
-              <option value="yes">مفعّل</option>
-              <option value="no">معطّل</option>
-            </select>
-          </label>
-          <label>
-            <span>شاشة وقت الصلاة</span>
-            <select
-              value={settings.adhanScreen === false ? "no" : "yes"}
-              onChange={(event) => update("adhanScreen", event.target.value === "yes")}
-            >
-              <option value="yes">مفعّلة</option>
-              <option value="no">معطّلة</option>
-            </select>
-          </label>
-          <label>
-            <span>كتم الأذان بأزرار الصوت</span>
-            <select
-              value={settings.adhanVolumeKeyMute === false ? "no" : "yes"}
-              onChange={(event) => update("adhanVolumeKeyMute", event.target.value === "yes")}
-            >
-              <option value="yes">مفعّل</option>
-              <option value="no">معطّل</option>
-            </select>
-            <small className="muted">يعمل داخل تطبيق أندرويد عند ظهور شاشة الأذان.</small>
-          </label>
-          <label>
-            <span>نغمة الأذان المناسبة</span>
-            <select value={settings.adhanId} onChange={(event) => update("adhanId", event.target.value)}>
-              {adhanOptions.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {adhanLabel(option)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="button"
-            className="settings-log-row"
-            onClick={() => onOpenAdhanLog?.()}
-            disabled={!onOpenAdhanLog}
-          >
-            <span>
-              <Icon name="volume" size={16} /> سجل الأذان
-            </span>
-            <span aria-hidden="true">‹</span>
-          </button>
-          <label>
-            <span>مستوى صوت الأذان</span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round((settings.adhanVolume ?? 0.9) * 100)}
-              onChange={(event) => update("adhanVolume", Number(event.target.value) / 100)}
-            />
-            <span className="muted">{Math.round((settings.adhanVolume ?? 0.9) * 100)}%</span>
-          </label>
-          <div className="settings-grid" style={{ marginTop: 8 }}>
-            {(["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const).map((prayer) => (
-              <label key={prayer + "-enabled"}>
-                <span>{
-                  prayer === "Fajr" ? "تفعيل أذان الفجر" :
-                  prayer === "Dhuhr" ? "تفعيل أذان الظهر" :
-                  prayer === "Asr" ? "تفعيل أذان العصر" :
-                  prayer === "Maghrib" ? "تفعيل أذان المغرب" : "تفعيل أذان العشاء"
-                }</span>
-                <select
-                  value={settings.adhanPrayerEnabled?.[prayer] === false ? "no" : "yes"}
-                  onChange={(event) => {
-                    const next = { ...settings, adhanPrayerEnabled: { ...(settings.adhanPrayerEnabled || {}), [prayer]: event.target.value === "yes" } };
-                    setSettings(next);
-                    saveSettings(next);
-                    window.dispatchEvent(new CustomEvent("thimar:settings"));
-                  }}
-                >
-                  <option value="yes">مفعّل</option>
-                  <option value="no">معطّل</option>
-                </select>
-              </label>
-            ))}
-          </div>
-          <div className="settings-grid" style={{ marginTop: 8 }}>
-            {(["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const).map((prayer) => (
-              <label key={prayer}>
-                <span>{
-                  prayer === "Fajr" ? "أذان الفجر" :
-                  prayer === "Dhuhr" ? "أذان الظهر" :
-                  prayer === "Asr" ? "أذان العصر" :
-                  prayer === "Maghrib" ? "أذان المغرب" : "أذان العشاء"
-                }</span>
-                <select
-                  value={settings.adhanByPrayer?.[prayer] || settings.adhanId}
-                  onChange={(event) => {
-                    const next = { ...settings, adhanByPrayer: { ...(settings.adhanByPrayer || {}), [prayer]: event.target.value } };
-                    setSettings(next);
-                    saveSettings(next);
-                    window.dispatchEvent(new CustomEvent("thimar:settings"));
-                  }}
-                >
-                  {adhanOptions.map((option) => (
-                    <option key={option.id} value={option.id}>{adhanLabel(option)}</option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
-          <div className="adhan-preview">
-            <span className="adhan-preview-title">تجربة صوت المؤذن</span>
-            <input
-              type="search"
-              className="adhan-preview-search"
-              placeholder="ابحث باسم المؤذن…"
-              value={adhanQuery}
-              onChange={(event) => setAdhanQuery(event.target.value)}
-              aria-label="بحث في أصوات المؤذنين"
-            />
-            <ul>
-              {adhanOptions
-                .filter((option) => {
-                  const query = adhanQuery.trim();
-                  if (!query) return true;
-                  return `${option.name} ${option.muezzin || ""} ${option.description}`.includes(query);
-                })
-                .map((option) => {
-                const isPlaying = previewId === option.id;
-                return (
-                  <li key={option.id}>
-                    <span>
-                      <strong>{option.name}</strong>
-                      <small className="muted">{option.description}</small>
-                    </span>
-                    <button
-                      type="button"
-                      className={`adhan-preview-btn${isPlaying ? " playing" : ""}`}
-                      onClick={() => previewAdhan(option.id, option.url)}
-                      aria-label={isPlaying ? "إيقاف" : "تجربة الصوت"}
-                    >
-                      {isPlaying ? "إيقاف" : "تجربة الصوت"}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
         </div>
-        <AdhanPermissionsCard
-          imageUrls={Object.fromEntries(PRAYER_KEYS.map((key) => [key, prayerImageUrl(key)]))}
-          audioUrls={Object.fromEntries(
-            PRAYER_KEYS.map((key) => [key, getAdhan(settings.adhanByPrayer?.[key] || settings.adhanId).url]),
-          )}
-          defaultAudioUrl={getAdhan(settings.adhanByPrayer?.Fajr || settings.adhanId).url}
+        <AdhanSettingsPanel
+          settings={settings}
+          onSave={(next) => {
+            setSettings(next);
+            saveSettings(next);
+            window.dispatchEvent(new CustomEvent("thimar:settings"));
+          }}
+          onOpenAdhanLog={onOpenAdhanLog}
         />
       </SectionCard>
       )}
@@ -1824,6 +1642,30 @@ export default function SettingsPage({
           </div>
         </div>
       ) : null}
+
+      <footer
+        className="thimar-settings-footer"
+        style={{
+          marginTop: 28,
+          marginBottom: 16,
+          paddingTop: 16,
+          textAlign: "center",
+          fontSize: 12,
+          lineHeight: 1.7,
+          color: "var(--muted, #6b7280)",
+          borderTop: "1px solid var(--border, rgba(0,0,0,0.08))",
+          maxWidth: "100%",
+          overflow: "hidden",
+          boxSizing: "border-box",
+          paddingInline: 12,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 6, flexWrap: "wrap" }}>
+          <span aria-hidden="true">©</span>
+          <span>2026 ثمار — جميع الحقوق محفوظة</span>
+        </div>
+        <div>Thimar — All Rights Reserved</div>
+      </footer>
     </div>
   );
 }

@@ -32,7 +32,7 @@ jobs:
       - name: Wait for the published update metadata
         env:
           VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.event.release.tag_name }}
-          METADATA_URL: https://thimar.freebuff.page/updates/android.json
+          METADATA_URL: https://raw.githubusercontent.com/jj1333961-code/Thimar-Vite/main/public/updates/android.json
         run: |
           set -euo pipefail
           expected="${VERSION#v}"
@@ -56,5 +56,5 @@ jobs:
         env:
           THIMAR_PUSH_SECRET: ${{ secrets.THIMAR_PUSH_SECRET }}
           SUPABASE_FUNCTION_URL: https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/send-update-notification
-          METADATA_URL: https://thimar.freebuff.page/updates/android.json
+          NOTIFY_ONLY: "true"
         run: bash scripts/publish-android-update.sh

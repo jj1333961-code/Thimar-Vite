@@ -37,6 +37,7 @@ import {
   type TasmeeMicCapture,
 } from "../../lib/tasmeeEngines";
 import { ayahAudioUrl, reciters } from "../../data/reciters";
+import { vibrate } from "../../lib/sound";
 import { surahs } from "../../data/surahs";
 import { arabicNumber, surahNameOfNumber } from "../../lib/ayahImage";
 
@@ -533,6 +534,37 @@ export default function MushafTasmeeSheet({
     setCursor(0);
   };
 
+  /**
+   * تنبيه الخطأ: نغمة قصيرة واضحة + اهتزاز، بلا نطق تلقائي كي لا يلتقط
+   * الميكروفون صوت الإرشاد ويحسبه قراءة. الضغط على الكلمة يعيد نطقها الصحيح.
+   */
+  const playErrorFeedback = () => {
+    try {
+      const scope = window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+      const Ctor = scope.AudioContext ?? scope.webkitAudioContext;
+      if (Ctor) {
+        const ctx = new Ctor();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.setValueAtTime(220, now + 0.12);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(0.16, now + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+        window.setTimeout(() => { void ctx.close().catch(() => undefined); }, 500);
+      }
+    } catch {
+      /* الصوت غير متاح */
+    }
+    vibrate([70, 60, 70]);
+  };
+
   const markFromEngine = (ref: WordRef, ok: boolean) => {
     if (!ref) return;
     let index = wordIndexFor(ref);
@@ -550,7 +582,7 @@ export default function MushafTasmeeSheet({
     } else if (already !== "bad") {
       next[index] = "bad";
       spokenRef.current[index] = "";
-      speakGuide(index);
+      playErrorFeedback();
     }
     statusesRef.current = next;
     cursorRef.current = Math.max(cursorRef.current, index + 1);
@@ -791,6 +823,34 @@ export default function MushafTasmeeSheet({
     setCursor(back);
   };
 
+  /** قبول آخر كلمة معلّمة كخطأ بعد إعادة سماعها: تصبح صحيحة ويتقدّم التتبّع. */
+  const acceptLastBad = () => {
+    const list = statusesRef.current;
+    let index = -1;
+    for (let at = Math.min(list.length - 1, cursorRef.current); at >= 0; at -= 1) {
+      if (list[at] === "bad") { index = at; break; }
+    }
+    if (index < 0) return;
+    const next = list.slice();
+    next[index] = "ok";
+    statusesRef.current = next;
+    cursorRef.current = Math.max(cursorRef.current, index + 1);
+    setStatuses(next);
+    setCursor(cursorRef.current);
+  };
+
+  /* الضغط على الكلمة الخاطئة في صفحة المصحف: نطقها الصحيح (قابل للتكرار). */
+  useEffect(() => {
+    const onWord = (event: Event) => {
+      const detail = (event as CustomEvent<{ index?: number; action?: string } | null>).detail;
+      if (!detail || detail.action !== "play" || typeof detail.index !== "number") return;
+      speakGuide(detail.index);
+    };
+    window.addEventListener("thimar:tasmee-word", onWord);
+    return () => window.removeEventListener("thimar:tasmee-word", onWord);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const previousAyah = () => {
     const list = statusesRef.current;
     let at = cursorRef.current - 1;
@@ -827,12 +887,30 @@ export default function MushafTasmeeSheet({
         <div className="tasmee-recorder-bar">
           <button
             type="button"
-            className="tasmee-recorder-btn is-stop"
-            title="إنهاء التسميع"
-            aria-label="إنهاء التسميع"
-            onClick={() => finish("أُنهي التسميع يدويًا.")}
+            className="tasmee-recorder-btn"
+            title="إعادة الكلمة"
+            aria-label="إعادة الكلمة"
+            onClick={repeatWord}
           >
-            ⏺️
+            🔁
+          </button>
+          <button
+            type="button"
+            className="tasmee-recorder-btn"
+            title="قبول الكلمة الخاطئة"
+            aria-label="قبول الكلمة الخاطئة"
+            onClick={acceptLastBad}
+          >
+            ✓
+          </button>
+          <button
+            type="button"
+            className="tasmee-recorder-btn"
+            title={revealAll ? "إخفاء النص" : "كشف النص"}
+            aria-label={revealAll ? "إخفاء النص" : "كشف النص"}
+            onClick={() => setRevealAll((value) => !value)}
+          >
+            👁️
           </button>
           <button
             type="button"
@@ -842,6 +920,15 @@ export default function MushafTasmeeSheet({
             onClick={() => (micPaused ? resumeListening() : pauseListening())}
           >
             {micPaused ? "▶️" : "⏸️"}
+          </button>
+          <button
+            type="button"
+            className="tasmee-recorder-btn is-stop"
+            title="إنهاء التسميع"
+            aria-label="إنهاء التسميع"
+            onClick={() => finish("أُنهي التسميع يدويًا.")}
+          >
+            ⏺️
           </button>
         </div>
         {engineLoading ? <span className="tasmee-recorder-note">جارٍ تجهيز التسميع الصوتي…</span> : null}

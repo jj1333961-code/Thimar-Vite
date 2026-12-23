@@ -1,14 +1,494 @@
 /* ============ المصحف: خط أكبر وأسطر ممتلئة بلا فراغ كبير ============ */
 /* يُحمَّل بعد كل الأنماط، فيضبط حشو الصفحة وقاعدة ارتفاع السطر قبل حساب المقاس. */
-.qp-page {
-  padding-inline: clamp(2px, 0.6vw, 8px);
+/* إلغاء أي هامش أفقي خارجي أو حد أقصى لعرض الصفحة: المصحف يملأ عرض الشاشة. */
+.qp-reader .qp-reader-stage { padding: 0; }
+.qp-reader .qp-page {
+  /* هوامش جانبية 1% لكل جانب: المحتوى القرآني 98% من عرض الشاشة. */
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: clamp(3px, 1vw, 10px);
   padding-top: max(2px, env(safe-area-inset-top));
   padding-bottom: max(2px, env(safe-area-inset-bottom));
 }
+.qp-page-body {
+  /* الأسطر متقاربة في وسط المساحة: لا تتوزّع الفراغات بينها. */
+  justify-content: center;
+  justify-content: safe center;
+  overflow: visible;
+}
+/* اسم السورة في أعلى الصفحة: لا يُضغط ولا يختفي تحت أي طبقة. */
+.qp-page .qp-surah-title {
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+  overflow: visible;
+  margin-top: 0.02em;
+}
+.qp-reader .qp-reader-bar {
+  position: relative;
+  z-index: 5;
+  flex: 0 0 auto;
+}
 .qp-page .qp-line {
-  line-height: 1.26;
+  line-height: 1.65;
+  white-space: nowrap;
 }
 /* الصفحتان الأولى والثانية نصّهما موسّط: يبقى ارتفاعهما أوسع قليلًا للقراءة. */
 .qp-page--special .qp-line {
   line-height: 1.5;
+  text-align: center;
+}
+
+/* ============ نافذة الاستماع والتكرار: مقياس يناسب الشاشة ============ */
+.mushaf-ayah-sheet.ayah-audio-sheet {
+  width: min(620px, 100%);
+  max-height: 92dvh;
+  height: auto;
+  overflow-y: auto;
+  padding: 14px 15px calc(18px + env(safe-area-inset-bottom));
+  gap: 9px;
+}
+.ayah-audio-sheet .mushaf-ayah-sheet-head h3 { font-size: clamp(15px, 4.2vw, 18px); }
+.mushaf-ayah-sheet-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+.ayah-audio-sheet .mushaf-ayah-sheet-head button {
+  width: clamp(30px, 8.5vw, 36px);
+  height: clamp(30px, 8.5vw, 36px);
+  font-size: clamp(15px, 4vw, 18px);
+  line-height: 1;
+}
+.ayah-audio-sheet .mushaf-ayah-sheet-head-actions button:first-child {
+  font-size: clamp(17px, 4.6vw, 20px);
+  font-weight: 800;
+}
+.ayah-downloader-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: rgba(26, 18, 8, 0.5);
+  backdrop-filter: blur(2px);
+}
+.ayah-audio-sheet .ayah-audio-field { gap: 8px; flex-wrap: wrap; }
+.ayah-audio-sheet .ayah-audio-field > span { font-size: clamp(12.5px, 3.6vw, 14px); }
+.ayah-audio-reciter-field { align-items: stretch; }
+.ayah-reciter-picker-btn {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 13px;
+  border-radius: 14px;
+  border: 1px solid rgba(196, 150, 58, 0.42);
+  background: linear-gradient(155deg, #fffefb, #f8efda);
+  color: #0b5c48;
+  font: inherit;
+  font-size: clamp(13px, 3.8vw, 15px);
+  font-weight: 700;
+  cursor: pointer;
+  text-align: start;
+}
+.ayah-reciter-picker-btn > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ayah-reciter-picker-btn > small { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: #a9791d; }
+
+.ayah-reciter-picker-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1400;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(26, 18, 8, 0.46);
+  backdrop-filter: blur(2px);
+}
+.ayah-reciter-picker {
+  width: min(560px, 100%);
+  max-height: 82dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0;
+  background: linear-gradient(160deg, #fffdf7, #f7efdd);
+  color: #17322a;
+  box-shadow: 0 -14px 36px rgba(30, 20, 6, 0.35);
+}
+.ayah-reciter-picker-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ayah-reciter-picker-head strong { font-size: 15px; color: #0b5c48; }
+.ayah-reciter-picker-head button {
+  width: 32px; height: 32px; border-radius: 50%;
+  border: 1px solid rgba(15, 95, 78, 0.25);
+  background: #fff; color: #0b5c48; font-size: 18px; cursor: pointer;
+}
+.ayah-reciter-search {
+  width: 100%;
+  min-height: 42px;
+  padding: 9px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(15, 95, 78, 0.2);
+  background: #fff;
+  font: inherit;
+  font-size: 14px;
+  color: #17322a;
+}
+.ayah-reciter-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 6px;
+}
+.ayah-reciter-list button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  border: 1px solid rgba(15, 95, 78, 0.12);
+  background: rgba(255, 255, 255, 0.82);
+  color: #17322a;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: start;
+}
+.ayah-reciter-list button small { font-size: 10.5px; font-weight: 600; color: #8a6a2f; }
+.ayah-reciter-list button em {
+  position: absolute;
+  top: -7px;
+  inset-inline-start: 10px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #0f5f4e;
+  color: #fff;
+  font-size: 9.5px;
+  font-style: normal;
+  font-weight: 700;
+}
+.ayah-reciter-list button.is-active { border-color: #0f5f4e; background: #e9f4ef; }
+.ayah-reciter-empty { text-align: center; font-size: 12.5px; color: #8a6a2f; margin: 8px 0; }
+
+.audio-downloader-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 15px;
+  background: rgba(15, 95, 78, 0.08);
+}
+.audio-downloader-tabs button {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: #5b6b64;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.audio-downloader-tabs button span {
+  min-width: 22px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: rgba(15, 95, 78, 0.12);
+  font-size: 10.5px;
+}
+.audio-downloader-tabs button.is-active {
+  background: linear-gradient(150deg, #12805f, #0a4a3b);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(10, 74, 59, 0.22);
+}
+.audio-downloader-tabs button.is-active span { background: rgba(255, 255, 255, 0.2); }
+
+.audio-reciter-stats { font-size: 10.5px; font-weight: 700; color: #0b5c48; line-height: 1.5; }
+.audio-reciter-stats.is-active { color: #a9791d; }
+.audio-reciter-actions { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+.audio-reciter-icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(15, 95, 78, 0.22);
+  background: #fff;
+  color: #0b5c48;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: pointer;
+}
+.audio-reciter-icon-btn.is-download { background: linear-gradient(150deg, #fffdf7, #f5e8c8); border-color: rgba(196, 150, 58, 0.55); color: #9a6a12; }
+.audio-reciter-icon-btn.is-delete { background: #fff5f5; border-color: rgba(190, 45, 45, 0.32); color: #b3261e; font-size: 20px; }
+.audio-reciter-card:not(.is-connected) .audio-reciter-summary { flex-wrap: nowrap; }
+.audio-download-progress { padding: 0 12px 12px; }
+.audio-download-progress-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.audio-download-progress-row span { font-size: 11.5px; font-weight: 700; color: #0b5c48; }
+
+.audio-downloader-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.42);
+}
+.audio-downloader-modal {
+  width: min(380px, 100%);
+  max-height: 86dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 15px;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #fffdf7, #f7efdd);
+  color: #17322a;
+  box-shadow: 0 18px 44px rgba(30, 20, 6, 0.35);
+}
+.audio-downloader-modal.is-picker { width: min(460px, 100%); }
+.audio-downloader-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.audio-downloader-modal-head strong { font-size: 14.5px; color: #0b5c48; }
+.audio-downloader-modal-head button {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  border: 1px solid rgba(15, 95, 78, 0.25);
+  background: #fff;
+  color: #0b5c48;
+  font-size: 18px;
+  cursor: pointer;
+}
+.audio-downloader-modal-note { margin: 0; font-size: 12px; line-height: 1.65; color: #6b6252; }
+.audio-downloader-choice-list { display: flex; flex-direction: column; gap: 8px; }
+.audio-downloader-choice-list button { min-height: 44px; }
+.audio-downloader-confirm-text { margin: 0; font-size: 15px; font-weight: 800; line-height: 1.6; color: #17322a; }
+.audio-downloader-confirm-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.audio-downloader-confirm-actions button { min-height: 40px; }
+.audio-downloader-surah-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 6px;
+  overflow-y: auto;
+  max-height: 50dvh;
+  padding-bottom: 4px;
+}
+.audio-downloader-surah-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 10px;
+  font-size: 12.5px;
+  border-radius: 12px;
+}
+
+/* ============ صفحة تحميل أصوات القراء ============ */
+.mushaf-ayah-sheet.ayah-downloader-sheet {
+  width: min(680px, 100%);
+  max-height: 94dvh;
+  height: 90dvh;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+.audio-downloader {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px calc(14px + env(safe-area-inset-bottom));
+}
+.audio-downloader-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.audio-downloader-head strong { font-size: 15px; color: #0b5c48; flex: 1 1 auto; }
+.audio-downloader-back {
+  width: 34px; height: 34px; border-radius: 12px; cursor: pointer;
+  border: 1px solid rgba(15, 95, 78, 0.22); background: #fff; color: #0b5c48; font-size: 17px;
+}
+.audio-downloader-count { font-size: 11px; font-weight: 700; color: #8a6a2f; }
+.audio-downloader-search { position: relative; display: flex; align-items: center; }
+.audio-downloader-search input {
+  width: 100%; min-height: 42px; padding: 9px 13px; border-radius: 14px;
+  border: 1px solid rgba(15, 95, 78, 0.2); background: #fff; font: inherit; font-size: 14px; color: #17322a;
+}
+.audio-downloader-search button {
+  position: absolute; inset-inline-end: 8px; width: 28px; height: 28px; border-radius: 50%;
+  border: 0; background: rgba(15, 95, 78, 0.1); color: #0b5c48; cursor: pointer;
+}
+.audio-downloader-notice {
+  margin: 0; padding: 8px 12px; border-radius: 12px; font-size: 12px; font-weight: 700;
+  background: rgba(201, 162, 75, 0.18); border: 1px solid rgba(201, 162, 75, 0.4); color: #6b4f1a;
+}
+.audio-downloader-retry {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: #fff4f2;
+  border: 1px solid rgba(190, 45, 45, 0.32);
+}
+.audio-downloader-retry p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.75;
+  font-weight: 700;
+  color: #7f1d1d;
+}
+.audio-downloader-retry button {
+  align-self: flex-start;
+  min-height: 38px;
+  padding-inline: 14px;
+}
+.audio-downloader-list {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 7px; padding-bottom: 8px;
+}
+/* البطاقات لا تنكمش داخل القائمة الطويلة (288 قارئًا): تبقى بارتفاعها الطبيعي وتُمرَّر القائمة. */
+.audio-downloader-list > * { flex: 0 0 auto; }
+.audio-reciter-card { flex: 0 0 auto; }
+.audio-downloader-section {
+  margin: 6px 0 0; font-size: 12px; font-weight: 800; color: #8a6a2f;
+  position: sticky; top: 0; background: #fdf8ec; padding: 4px 0; z-index: 1;
+}
+.audio-downloader-section.is-on { color: #0f5f4e; }
+.audio-downloader-empty { margin: 4px 0; font-size: 12px; color: #8a6a2f; }
+.audio-reciter-card {
+  border: 1px solid rgba(15, 95, 78, 0.14); border-radius: 16px; background: rgba(255, 255, 255, 0.78);
+  overflow: hidden;
+}
+.audio-reciter-card.is-connected { border-color: rgba(15, 95, 78, 0.42); background: #eef8f3; }
+.audio-reciter-summary {
+  width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 0; background: transparent; font: inherit; color: #17322a; cursor: pointer; text-align: start;
+  flex-wrap: wrap;
+}
+.audio-reciter-avatar {
+  width: 36px; height: 36px; flex: 0 0 auto; border-radius: 50%;
+  display: grid; place-items: center; font-weight: 800; color: #fff;
+  background: linear-gradient(150deg, #12805f, #0a3b31);
+}
+.audio-reciter-meta { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.audio-reciter-meta strong { font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.audio-reciter-meta small { font-size: 10.5px; color: #6b7280; }
+.audio-reciter-badge {
+  flex: 0 0 auto; padding: 3px 9px; border-radius: 999px; font-size: 10px; font-weight: 800;
+  background: rgba(120, 113, 108, 0.14); color: #6b7280;
+}
+.audio-reciter-badge.is-on { background: rgba(15, 95, 78, 0.16); color: #0f5f4e; }
+.audio-reciter-body {
+  padding: 0 12px 12px; display: flex; flex-direction: column; gap: 8px;
+  border-top: 1px dashed rgba(15, 95, 78, 0.18);
+}
+.audio-reciter-controls { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; padding-top: 10px; }
+.audio-reciter-controls select {
+  flex: 1 1 150px; min-height: 38px; padding: 6px 10px; border-radius: 11px;
+  border: 1px solid rgba(15, 95, 78, 0.2); background: #fff; font: inherit; font-size: 12.5px; color: #17322a;
+}
+.audio-reciter-note { margin: 0; font-size: 11px; line-height: 1.7; color: #6b6252; }
+.audio-download-progress { display: flex; flex-direction: column; gap: 7px; padding-top: 10px; }
+.audio-download-progress span { font-size: 12px; font-weight: 700; color: #0b5c48; }
+.audio-download-bar { height: 8px; border-radius: 999px; background: rgba(15, 95, 78, 0.14); overflow: hidden; }
+.audio-download-bar i { display: block; height: 100%; background: linear-gradient(90deg, #12805f, #c9a24b); transition: width 200ms ease; }
+
+/* ============ التذكيرات الذكية داخل دردشة المساعد ============ */
+.smart-reminders-panel {
+  flex: 0 0 auto;
+  max-height: 46dvh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  background: linear-gradient(160deg, #fffdf7, #f8f0dc);
+  border-bottom: 1px solid rgba(196, 150, 58, 0.35);
+  color: #17322a;
+}
+.smart-reminders-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.smart-reminders-head strong { font-size: 13.5px; color: #0b5c48; }
+.smart-reminders-section { margin: 4px 0 0; font-size: 11.5px; font-weight: 800; color: #8a6a2f; }
+.smart-reminders-empty { margin: 0; font-size: 11.5px; color: #8a8a8a; }
+.smart-reminder-row {
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 9px 11px; border-radius: 13px;
+  border: 1px solid rgba(15, 95, 78, 0.14); background: rgba(255, 255, 255, 0.8);
+}
+.smart-reminder-row.is-paused { opacity: 0.72; }
+.smart-reminder-row.is-done { opacity: 0.6; }
+.smart-reminder-info { display: flex; flex-direction: column; gap: 2px; }
+.smart-reminder-info strong { font-size: 12.5px; color: #0b5c48; }
+.smart-reminder-info small { font-size: 10.5px; color: #6b7280; }
+.smart-reminder-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.smart-reminder-actions button {
+  padding: 5px 10px; border-radius: 999px; font: inherit; font-size: 10.5px; font-weight: 800; cursor: pointer;
+  border: 1px solid rgba(15, 95, 78, 0.24); background: #fff; color: #0b5c48;
+}
+.smart-reminder-edit { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; width: 100%; }
+.smart-reminder-edit input {
+  flex: 1 1 140px; min-height: 32px; padding: 4px 8px; border-radius: 9px;
+  border: 1px solid rgba(15, 95, 78, 0.22); background: #fff; font: inherit; font-size: 11.5px; color: #17322a;
+}
+.smart-reminders-hint { margin: 4px 0 0; font-size: 10.5px; line-height: 1.6; color: #8a6a2f; }
+
+@media (max-height: 640px) {
+  .mushaf-ayah-sheet.ayah-audio-sheet { max-height: 96dvh; gap: 7px; padding-top: 10px; }
+}
+
+/* دردشة الذكاء الاصطناعي: تبدأ من آخر رسالة، ويمكن السحب لأعلى لعرض السابق. */
+body.ai-chat-open .thread-messages {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+/* ============ التسميع داخل المصحف: إخفاء غير المقروء، خطأ أحمر واضح ============ */
+.qp-ayah-text .mushaf-tasmee-inline-word.is-hidden-word {
+  color: transparent;
+  background: transparent;
+  text-shadow: none;
+}
+.qp-ayah-text .mushaf-tasmee-inline-word.is-bad {
+  background: rgba(220, 38, 38, 0.24);
+  color: #991b1b;
+  text-decoration: underline wavy #dc2626;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.16em;
+  cursor: pointer;
+}
+.qp-ayah-text .mushaf-tasmee-inline-word.is-bad.is-revealed {
+  background: rgba(220, 38, 38, 0.34);
+  box-shadow: inset 0 -2px 0 #dc2626;
+}
+.qp-ayah-text .mushaf-tasmee-inline-word.is-ok {
+  color: inherit;
+  background: rgba(34, 197, 94, 0.26);
 }

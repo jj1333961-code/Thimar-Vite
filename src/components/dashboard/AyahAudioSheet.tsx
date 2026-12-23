@@ -1,8 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ayahAudioUrl, reciters, reciterIsSurah, repeatOptions } from "../../data/reciters";
+import { ayahAudioUrl, reciters, reciterIsSurah, repeatOptions, surahAudioUrl } from "../../data/reciters";
+import { getCachedAudioSrc, resolveAudioSrc } from "../../lib/quranAudioDownload";
+import QuranAudioDownloads from "./QuranAudioDownloads";
+import { Icon } from "./ui";
 import { loadSettings } from "../../lib/appStore";
 import { ayahKey, loadHafsAyahs, loadHafsPage, loadHafsPages, type HafsAyah } from "../../lib/mushafText";
 import { arabicNumber, surahNameOfNumber } from "../../lib/ayahImage";
+import {
+  loadMp3QuranWordTimings,
+  loadQuranComTiming,
+  wordAtMp3Quran,
+  wordAtQuranCom,
+  type Mp3QuranWord,
+  type WordSegment,
+} from "../../lib/quranWordTiming";
 
 // MP3Quran timing feed supplies ayah boundaries for catalogued full-surah audio files.
 type Scope = "selected" | "page" | "surah";
@@ -57,6 +68,9 @@ export default function AyahAudioSheet({
   const [paused, setPaused] = useState(false);
   const [compact, setCompact] = useState(false);
   const [miniVisible, setMiniVisible] = useState(true);
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [downloadOpen, setDownloadOpen] = useState(false);
+  const [reciterQuery, setReciterQuery] = useState("");
   const [error, setError] = useState("");
   const [wordHighlight, setWordHighlight] = useState<boolean>(() => readWordHighlight());
   const wordHighlightRef = useRef(wordHighlight);
@@ -66,6 +80,21 @@ export default function AyahAudioSheet({
   const stopRef = useRef(true);
   const pausedRef = useRef(false);
   const surahOnly = !selectedTimingReciter && reciterIsSurah(reciterId);
+  const selectedReciterName = selectedTimingReciter
+    ? `${selectedTimingReciter.name}${selectedTimingReciter.rewaya ? ` — ${selectedTimingReciter.rewaya}` : ""}`
+    : AYAH_RECITERS.find((reciter) => reciter.id === reciterId)?.name ?? "اختر قارئًا";
+  const reciterOptions = [
+    ...AYAH_RECITERS.map((reciter) => ({ id: reciter.id, name: reciter.name, group: "القراء المضمّنون" })),
+    ...timingReciters.map((reciter) => ({
+      id: `timing-${reciter.id}`,
+      name: `${reciter.name}${reciter.rewaya ? ` — ${reciter.rewaya}` : ""}`,
+      group: "كتالوج القراء",
+    })),
+  ];
+  const filteredReciters = reciterOptions.filter((reciter) => {
+    const q = reciterQuery.replace(/[\u064B-\u0652]/g, "").trim();
+    return !q || reciter.name.includes(q) || reciter.group.includes(q);
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -148,8 +177,8 @@ export default function AyahAudioSheet({
     if (!parts.length) return -1;
     const span = endAt - startAt;
     if (!Number.isFinite(span) || span <= 0) return -1;
-    /* وزن كل كلمة بعدد حروفها: الكلمة الأطول تُقرأ في زمن أطول. الحساب محلي
-       بالكامل بلا أي طلب شبكة، فالتحديد سريع ولا يحتاج الإنترنت. */
+    /* وزن كل كلمة بعدد حروفها: الكلمة الأطول تُقرأ في زمن أطول. يُستخدم فقط
+       احتياطًا إذا لم يتوفر توقيت كلمات حقيقي للقارئ. */
     const weights = parts.map((part) => Math.max(1, part.replace(/[^\u0621-\u064A]/g, "").length));
     const total = weights.reduce((sum, value) => sum + value, 0);
     const elapsed = Math.max(0, Math.min(span, audio.currentTime - startAt));
@@ -171,23 +200,81 @@ export default function AyahAudioSheet({
     compute: () => { ayah: HafsAyah; word: number } | null,
   ) => {
     let frame = 0;
+    let timer = 0;
     let lastWord = -2;
+    let stopped = false;
     const tick = () => {
-      if (audio.paused || stopRef.current) {
-        frame = window.requestAnimationFrame(tick);
-        return;
+      if (stopped) return;
+      if (!audio.paused && !stopRef.current) {
+        const next = compute();
+        if (next && next.word !== lastWord) {
+          lastWord = next.word;
+          if (wordHighlightRef.current) emitWord(next.ayah, next.word);
+          emitFollow(next.ayah);
+        }
       }
-      const next = compute();
-      if (next && next.word !== lastWord) {
-        lastWord = next.word;
-        if (wordHighlightRef.current) emitWord(next.ayah, next.word);
-        emitFollow(next.ayah);
-      }
-      frame = window.requestAnimationFrame(tick);
     };
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
+    const loop = () => {
+      if (stopped) return;
+      tick();
+      frame = window.requestAnimationFrame(loop);
+    };
+    frame = window.requestAnimationFrame(loop);
+    /*
+     * إطار العرض يتوقف عند إطفاء الشاشة أو إخفاء التبويب، فتتوقف متابعة الكلمة
+     * واكتشاف نهاية الآية. مؤقّت احتياطي يعمل في الخلفية لمواصلة القراءة.
+     */
+    timer = window.setInterval(tick, 160);
+    return () => {
+      stopped = true;
+      window.cancelAnimationFrame(frame);
+      window.clearInterval(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  };
+
+  /* جلسة وسائط النظام: تستمر القراءة عند إغلاق الشاشة أو تصغير المتصفح. */
+  useEffect(() => {
+    return () => {
+      try {
+        if ("mediaSession" in navigator) {
+          navigator.mediaSession.metadata = null;
+          navigator.mediaSession.playbackState = "none";
+        }
+      } catch {
+        /* غير مدعوم */
+      }
+    };
+  }, []);
+
+  const updateMediaSession = (title: string) => {
+    try {
+      if (!("mediaSession" in navigator)) return;
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title,
+        artist: selectedReciterName,
+        album: "المصحف — الاستماع والتكرار",
+      });
+      navigator.mediaSession.playbackState = "playing";
+      navigator.mediaSession.setActionHandler("pause", () => {
+        pausedRef.current = true;
+        setPaused(true);
+        audioRef.current?.pause();
+      });
+      navigator.mediaSession.setActionHandler("play", () => {
+        pausedRef.current = false;
+        setPaused(false);
+        void audioRef.current?.play().catch(() => undefined);
+      });
+      navigator.mediaSession.setActionHandler("stop", () => {
+        stopRef.current = true;
+        pausedRef.current = false;
+        audioRef.current?.pause();
+        stopResolverRef.current?.();
+      });
+    } catch {
+      /* غير مدعوم */
+    }
   };
 
   /*
@@ -306,11 +393,20 @@ export default function AyahAudioSheet({
   const playAyah = async (ayah: HafsAyah): Promise<boolean> => {
     const audio = audioRef.current ?? new Audio();
     audioRef.current = audio;
+    audio.setAttribute("playsinline", "");
+    updateMediaSession(`سورة ${surahNameOfNumber(ayah.surah)} — الآية ${arabicNumber(ayah.ayah)}`);
     applyRate(audio);
     if (!selectedTimingReciter) {
+      const resolvedAyahSrc = await resolveAudioSrc(ayahAudioUrl(reciterId, ayah.global));
       return new Promise((resolve) => {
-        audio.src = ayahAudioUrl(reciterId, ayah.global);
+        audio.src = resolvedAyahSrc.src;
         let stopWatch: () => void = () => undefined;
+        /* توقيت الكلمات الحقيقي من quran.com (مقاطع كل كلمة داخل ملف الآية). */
+        let segments: WordSegment[] | null = null;
+        void loadQuranComTiming(reciterId, ayah.surah)
+          .then((map) => { segments = map?.get(ayah.ayah) ?? null; })
+          .catch(() => { segments = null; });
+        const wordCount = ayah.text.trim().split(/\s+/).filter(Boolean).length;
         const finish = (ok: boolean) => {
           stopWatch();
           stopResolverRef.current = null;
@@ -323,10 +419,13 @@ export default function AyahAudioSheet({
         stopResolverRef.current = () => finish(false);
         audio.onended = () => finish(true);
         audio.onerror = () => finish(false);
-        stopWatch = startWordWatch(audio, () => ({
-          ayah,
-          word: wordIndexAt(audio, 0, audio.duration, ayah.text),
-        }));
+        stopWatch = startWordWatch(audio, () => {
+          const timed = wordAtQuranCom(segments, audio.currentTime * 1000, wordCount);
+          return {
+            ayah,
+            word: timed ?? wordIndexAt(audio, 0, audio.duration, ayah.text),
+          };
+        });
         void audio.play().then(() => undefined, () => finish(false));
       });
     }
@@ -352,6 +451,11 @@ export default function AyahAudioSheet({
     }
     const timing = timings.find((item) => item.ayah === ayah.ayah);
     if (!timing) return false;
+    /* توقيت كلمات السورة الكاملة من mp3quran (زمن مطلق من بداية الملف). */
+    let surahWords: Mp3QuranWord[] | null = null;
+    void loadMp3QuranWordTimings(selectedTimingReciter.folder_url, ayah.surah)
+      .then((words) => { surahWords = words; })
+      .catch(() => { surahWords = null; });
     return new Promise((resolve) => {
       let settled = false;
       let stopWatch: () => void = () => undefined;
@@ -369,32 +473,84 @@ export default function AyahAudioSheet({
       stopResolverRef.current = () => finish(false);
       const startAt = timing.start_time / 1000;
       const endAt = timing.end_time / 1000;
-      audio.src = `${selectedTimingReciter.folder_url.replace(/^http:/, "https:")}${String(ayah.surah).padStart(3, "0")}.mp3`;
-      audio.onloadedmetadata = () => {
-        if (stopRef.current) { finish(false); return; }
-        applyRate(audio);
-        audio.currentTime = startAt;
-        /* التحديد ينتقل بإطارات العرض مع الصوت، ونهاية الآية تُكتشف في الإطار نفسه. */
-        stopWatch = startWordWatch(audio, () => {
-          if (audio.currentTime >= endAt) {
-            audio.pause();
-            finish(true);
-            return null;
-          }
-          return { ayah, word: wordIndexAt(audio, startAt, endAt, ayah.text) };
-        });
-        void audio.play().catch(() => finish(false));
+      const remoteSurahSrc = `${selectedTimingReciter.folder_url.replace(/^http:/, "https:")}${String(ayah.surah).padStart(3, "0")}.mp3`;
+      void resolveAudioSrc(remoteSurahSrc).then(({ src }) => {
+        audio.src = src;
+        audio.onloadedmetadata = () => {
+          if (stopRef.current) { finish(false); return; }
+          applyRate(audio);
+          audio.currentTime = startAt;
+          /* التحديد ينتقل بإطارات العرض مع الصوت، ونهاية الآية تُكتشف في الإطار نفسه. */
+          stopWatch = startWordWatch(audio, () => {
+            if (audio.currentTime >= endAt) {
+              audio.pause();
+              finish(true);
+              return null;
+            }
+            const timed = wordAtMp3Quran(surahWords, ayah.ayah, audio.currentTime * 1000);
+            return {
+              ayah,
+              word: timed ?? wordIndexAt(audio, startAt, endAt, ayah.text),
+            };
+          });
+          void audio.play().catch(() => finish(false));
+        };
+        audio.onended = () => finish(true);
+        audio.onerror = () => finish(false);
+        audio.load();
+      }).catch(() => finish(false));
+    });
+  };
+
+  /* رابط ملف السورة الكاملة للقارئ الحالي (إن كان يدعم السور الكاملة). */
+  const surahFileUrlOf = (surah: number): string | null => {
+    if (selectedTimingReciter) {
+      return `${selectedTimingReciter.folder_url.replace(/^http:/, "https:")}${String(surah).padStart(3, "0")}.mp3`;
+    }
+    if (reciterIsSurah(reciterId)) return surahAudioUrl(reciterId, surah);
+    return null;
+  };
+
+  /* تشغيل ملف السورة الكاملة المخزّن محليًا بدون الحاجة إلى توقيت الآيات. */
+  const playWholeSurahFile = (src: string, surahNo?: number): Promise<boolean> => {
+    const audio = audioRef.current ?? new Audio();
+    audioRef.current = audio;
+    audio.setAttribute("playsinline", "");
+    updateMediaSession(surahNo ? `سورة ${surahNameOfNumber(surahNo)} كاملة` : "المصحف — الاستماع والتكرار");
+    applyRate(audio);
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (ok: boolean) => {
+        if (settled) return;
+        settled = true;
+        stopResolverRef.current = null;
+        audio.onended = null;
+        audio.onerror = null;
+        resolve(ok);
       };
+      stopResolverRef.current = () => finish(false);
       audio.onended = () => finish(true);
       audio.onerror = () => finish(false);
-      audio.load();
+      audio.src = src;
+      void audio.play().then(() => undefined, () => finish(false));
     });
   };
 
   const start = async () => {
     if (!scopeAyahs.length || scopeLoading) return;
-    if (surahOnly) {
-      setError("هذا القارئ يوفر ملفات السور كاملة فقط، ولا تتوفر له مقاطع آية بآية. اختر قارئًا يدعم الآيات أو اختر قارئًا آخر من قائمة السور.");
+    const firstSurah = ayahs[0]?.surah ?? scopeAyahs[0]?.surah ?? 1;
+    const surahFileUrl = surahFileUrlOf(firstSurah);
+    const cachedSurahFile = surahFileUrl ? await getCachedAudioSrc(surahFileUrl) : null;
+    const offlineNow = typeof navigator !== "undefined" && navigator.onLine === false;
+    /*
+     * الملف الكامل المخزّن محليًا يكفي لتشغيل السورة دون إنترنت (وللقراء أصحاب
+     * ملف السورة). نشغّله أيضًا للقارئ المحمّل كاملًا حتى لو كان الجهاز متصلًا.
+     */
+    const useWholeFile = Boolean(cachedSurahFile) && (offlineNow || scope === "surah" || surahOnly);
+    if (surahOnly && !useWholeFile) {
+      setError(offlineNow
+        ? "هذا القارئ غير محمّل على الجهاز. حمّل صوته من زر التحميل 📥 ثم أعد التشغيل دون إنترنت."
+        : "هذا القارئ يوفر ملفات السور كاملة فقط، ولا تتوفر له مقاطع آية بآية. اختر قارئًا يدعم الآيات أو اختر قارئًا آخر من قائمة السور.");
       return;
     }
     setError("");
@@ -409,6 +565,26 @@ export default function AyahAudioSheet({
     const passes = repeat > 0 ? repeat : Number.POSITIVE_INFINITY;
     // تكرار الفقرة يقرأ المجموعة كاملة، وتكرار الآية يعيد كل آية وحدها.
     const perAyah = Math.max(1, Math.round(ayahRepeat) || 1);
+    if (useWholeFile && cachedSurahFile) {
+      for (let index = 0; index < passes; index += 1) {
+        if (stopRef.current) return;
+        while (pausedRef.current && !stopRef.current) await sleep(150);
+        if (stopRef.current) return;
+        const ok = await playWholeSurahFile(cachedSurahFile, firstSurah);
+        if (stopRef.current) return;
+        if (!ok) {
+          stopRef.current = true;
+          setError("تعذّر تشغيل التلاوة المحمّلة. أعد تحميل السورة أو تحقّق من التخزين.");
+          setCompactMode(false);
+          return;
+        }
+      }
+      setPaused(false);
+      emitWord(null, -1);
+      setCompactMode(false);
+      onClose();
+      return;
+    }
     for (let index = 0; index < passes; index += 1) {
       if (stopRef.current) return;
       for (const ayah of scopeAyahs) {
@@ -420,7 +596,9 @@ export default function AyahAudioSheet({
           if (!ok) {
             /* نعود إلى نافذة الإعدادات (لا نغلقها) حتى تظهر الرسالة ويبقى التحديد والإعدادات. */
             stopRef.current = true;
-            setError("تعذّر تشغيل التلاوة. تحقّق من الاتصال بالإنترنت أو اختر قارئًا آخر.");
+            setError(offlineNow
+              ? "تعذّر تشغيل الصوت المحمّل. تأكد من تحميل صوت هذا القارئ كاملًا من زر التحميل 📥."
+              : "تعذّر تشغيل التلاوة. تحقّق من الاتصال بالإنترنت أو اختر قارئًا آخر.");
             setCompactMode(false);
             return;
           }
@@ -473,7 +651,10 @@ export default function AyahAudioSheet({
       <div className="mushaf-ayah-sheet ayah-audio-sheet" onClick={(event) => event.stopPropagation()}>
         <div className="mushaf-ayah-sheet-head">
           <h3>الاستماع والتكرار</h3>
-          <button type="button" onClick={() => { stop(); onClose(); }} aria-label="إغلاق">×</button>
+          <div className="mushaf-ayah-sheet-head-actions">
+            <button type="button" onClick={() => setDownloadOpen(true)} aria-label="تحميل أصوات القراء" title="تحميل"><Icon name="download" size={18} /></button>
+            <button type="button" onClick={() => { stop(); onClose(); }} aria-label="إغلاق">×</button>
+          </div>
         </div>
         <p className="mushaf-ayah-sheet-sub">
           {scope === "selected" ? `الآيات المحددة • ${arabicNumber(ayahs.length)} آيات` : scope === "page" ? `صفحة المصحف • ${arabicNumber(page)}` : `سورة ${surahNameOfNumber(ayahs[0]?.surah ?? 1)} كاملة`}
@@ -486,23 +667,50 @@ export default function AyahAudioSheet({
             <option value="surah">السورة كاملة</option>
           </select>
         </label>
-        <label className="ayah-audio-field">
+        <div className="ayah-audio-field ayah-audio-reciter-field">
           <span>القارئ</span>
-          <select value={reciterId} onChange={(event) => { stop(); setReciterId(event.target.value); }}>
-            <optgroup label="القراء المضمّنون">
-              {AYAH_RECITERS.map((reciter) => <option key={reciter.id} value={reciter.id}>{reciter.name}</option>)}
-            </optgroup>
-            {timingReciters.length ? (
-              <optgroup label="كتالوج القراء المتاحين عبر MP3Quran">
-                {timingReciters.map((reciter) => (
-                  <option key={reciter.id} value={`timing-${reciter.id}`}>
-                    {reciter.name}{reciter.rewaya ? ` — ${reciter.rewaya}` : ""}
-                  </option>
+          <button
+            type="button"
+            className="ayah-reciter-picker-btn"
+            onClick={() => { setPickerOpen(true); setReciterQuery(""); }}
+          >
+            <span>{selectedReciterName}</span>
+            <small>تغيير ▾</small>
+          </button>
+        </div>
+        {pickerOpen ? (
+          <div className="ayah-reciter-picker-backdrop" onClick={() => setPickerOpen(false)}>
+            <div className="ayah-reciter-picker" role="dialog" aria-label="اختر القارئ" onClick={(event) => event.stopPropagation()}>
+              <div className="ayah-reciter-picker-head">
+                <strong>جميع القراء ({reciterOptions.length})</strong>
+                <button type="button" onClick={() => setPickerOpen(false)} aria-label="إغلاق">×</button>
+              </div>
+              <input
+                autoFocus
+                className="ayah-reciter-search"
+                value={reciterQuery}
+                onChange={(event) => setReciterQuery(event.target.value)}
+                placeholder="ابحث باسم القارئ…"
+                aria-label="ابحث باسم القارئ"
+              />
+              <div className="ayah-reciter-list">
+                {filteredReciters.length === 0 ? <p className="ayah-reciter-empty">لا يوجد قارئ بهذا الاسم.</p> : null}
+                {filteredReciters.map((reciter, index) => (
+                  <button
+                    key={reciter.id}
+                    type="button"
+                    className={reciter.id === reciterId ? "is-active" : ""}
+                    onClick={() => { stop(); setReciterId(reciter.id); setPickerOpen(false); }}
+                  >
+                    <span>{reciter.name}</span>
+                    <small>{reciter.group}</small>
+                    {(index === 0 || filteredReciters[index - 1].group !== reciter.group) ? <em>{reciter.group}</em> : null}
+                  </button>
                 ))}
-              </optgroup>
-            ) : null}
-          </select>
-        </label>
+              </div>
+            </div>
+          </div>
+        ) : null}
         <div className="ayah-audio-field ayah-audio-repeat-field">
           <span>تكرار الفقرة</span>
           <div className="ayah-audio-repeat-controls">
@@ -596,12 +804,22 @@ export default function AyahAudioSheet({
         {surahOnly ? <p className="mushaf-ayah-sheet-note">هذا القارئ متاح بتسجيل السورة كاملة فقط؛ تشغيل نطاق آيات محدد يحتاج قارئًا يدعم ملفات الآيات.</p> : null}
         {scopeLoading ? <p className="mushaf-ayah-sheet-note">جارٍ تجهيز الآيات…</p> : null}
         <div className="ayah-audio-actions">
-          <button type="button" className="primary-button" onClick={() => void start()} disabled={surahOnly || scopeLoading || !scopeAyahs.length}>
+          <button type="button" className="primary-button" onClick={() => void start()} disabled={scopeLoading || !scopeAyahs.length}>
             تشغيل
           </button>
         </div>
         {error ? <p className="mushaf-ayah-sheet-note">{error}</p> : null}
       </div>
+      {downloadOpen ? (
+        <div
+          className="ayah-downloader-backdrop"
+          onClick={(event) => { event.stopPropagation(); setDownloadOpen(false); }}
+        >
+          <div className="mushaf-ayah-sheet ayah-downloader-sheet" onClick={(event) => event.stopPropagation()}>
+            <QuranAudioDownloads timingReciters={timingReciters} onClose={() => setDownloadOpen(false)} />
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

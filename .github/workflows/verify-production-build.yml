@@ -46,8 +46,12 @@ jobs:
           node -e '
             const fs = require("node:fs");
             const m = JSON.parse(fs.readFileSync("dist/updates/web-manifest.json", "utf8"));
-            if (m.versionName !== "1.11.19" || m.versionCode !== 42) {
-              throw new Error(`unexpected web manifest version ${m.versionName} (${m.versionCode})`);
+            if (!m.versionName || !Number.isInteger(m.versionCode) || !Array.isArray(m.files) || m.files.length === 0) {
+              throw new Error(`invalid web manifest ${m.versionName} (${m.versionCode})`);
+            }
+            const a = JSON.parse(fs.readFileSync("public/updates/android.json", "utf8"));
+            if (m.nativeVersionCode !== a.versionCode || m.nativeVersionName !== a.versionName) {
+              throw new Error(`web manifest ${m.nativeVersionName} (${m.nativeVersionCode}) does not match android ${a.versionName} (${a.versionCode})`);
             }
             console.log(`web manifest ${m.versionName} (${m.versionCode}), ${m.files.length} files`);
           '

@@ -8,7 +8,11 @@
  */
 import { loadAccounts, registerChatPeerAccount, supabase, type Account } from "./auth";
 import { ensureDirectConversation } from "./appStore";
-import { teacherStudentsAsAccounts } from "./accountsV2";
+
+/* الحسابات السحابية أُزيلت مع بوابة الدخول: لا طلاب بعيدون. */
+async function teacherStudentsAsAccounts(): Promise<Account[]> {
+  return [];
+}
 
 export type ChatPeer = {
   profileId?: string;

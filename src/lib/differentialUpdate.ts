@@ -203,12 +203,39 @@ export const PROTECTED_PATHS = new Set<string>([
   "settings",
   "quran/user",
   "recitation/user",
+  "sessions",
+  "session",
+  "db",
+  "database",
+  "databases",
+  "indexeddb",
+  "user",
+  "storage",
 ]);
 
 export function isProtectedPath(path: string): boolean {
-  const clean = path.replace(/^\/+/, "");
+  const clean = path.replace(/^\/+/, "").replace(/\\/g, "/").toLowerCase().replace(/\/+$/, "");
+  if (!clean) return false;
+  const segments = clean.split("/");
   for (const p of PROTECTED_PATHS) {
     if (clean === p || clean.startsWith(p + "/")) return true;
+  }
+  for (const p of PROTECTED_PATHS) {
+    const pSegments = p.split("/");
+    if (containsSegments(segments, pSegments)) return true;
+  }
+  if (clean.endsWith(".user.json")) return true;
+  if (clean.endsWith(".db") || clean.endsWith(".sqlite") || clean.endsWith(".sqlite3")) return true;
+  return false;
+}
+
+function containsSegments(haystack: string[], needle: string[]): boolean {
+  if (needle.length === 0 || haystack.length < needle.length) return false;
+  outer: for (let i = 0; i <= haystack.length - needle.length; i++) {
+    for (let j = 0; j < needle.length; j++) {
+      if (haystack[i + j] !== needle[j]) continue outer;
+    }
+    return true;
   }
   return false;
 }

@@ -29,6 +29,7 @@ type NativeBridge = {
   clearAccount: () => void;
   deleteToken: () => void;
   openNotificationSettings?: () => void;
+  showNotification?: (title: string, body: string, url: string, tag: string) => void;
   setKeepScreenOn?: (enabled: boolean) => void;
   log?: (message: string) => void;
 };

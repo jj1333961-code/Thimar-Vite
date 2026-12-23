@@ -141,3 +141,25 @@ await browser.close();
 
 بدون `BROWSERLESS_TOKEN` يفشل الأمر برسالة واضحة بدل الاتصال بمتصفح محلي،
 وباقي اختبارات المشروع وبناء التطبيق لا تتأثر بهذا الإعداد.
+
+## وكلاء camelRun المُدارون (Claude Managed Agents)
+
+`scripts/camelrun-managed-agent.mjs` يضيف تكاملًا من جهة الخادم مع واجهة camelRun
+المتوافقة مع Claude Managed Agents (الإصدار التجريبي `managed-agents-2026-04-01`)
+على `https://run.camelai.com/anthropic` (بدون `/v1`؛ حزمة Anthropic SDK تضيف `/v1/…`):
+
+```
+الخادم → @anthropic-ai/sdk → https://run.camelai.com/anthropic/v1/… → camelRun
+```
+
+- `CAMELRUN_API_KEY` — مفتاح مستأجر camelRun في بيئة التشغيل فقط، ولا يصل
+  إلى المتصفح ولا يُطبع في السجلات (يُستبدل بـ `***` في رسائل الخطأ).
+- ينشئ بيئة سحابية ووكيلًا وجلسة دائمة، ثم يرسل `user.message` وينتظر
+  `agent.message` و`session.status_idle` بنوع `end_turn` دون `session.error`،
+  ثم يرسل متابعة في الجلسة نفسها.
+
+```bash
+CAMELRUN_API_KEY=… npm run camelrun:smoke
+```
+
+بدون `CAMELRUN_API_KEY` يفشل الأمر برسالة واضحة، وباقي وظائف المشروع لا تتأثر.

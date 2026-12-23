@@ -29,8 +29,8 @@ export const EXPERT_DEFAULT = 34;
 /** سرعة الإجابة: ثلاث اختيارات ثابتة فقط، بلا شريط وقت. */
 export const DUEL_PACE = [
   { id: "slow", label: "بطيء", seconds: 30 },
-  { id: "medium", label: "متوسط", seconds: 18 },
-  { id: "fast", label: "سريع", seconds: 10 },
+  { id: "medium", label: "متوسط", seconds: 19 },
+  { id: "fast", label: "سريع", seconds: 12 },
 ] as const;
 
 export type DuelPace = (typeof DUEL_PACE)[number]["id"];
@@ -141,9 +141,9 @@ export const ROOM_TYPES: Array<{ id: (typeof UNIFIED_QUESTION_TYPES)[number]; la
   { id: "writenext", label: "اكتب الآية التالية" },
 ];
 
-/** سؤال «اكتب الآية السابقة» للمستوى المحترف فقط. */
+/** «اكتب الآية السابقة/التالية» تظهر في المستوى المحترف فقط. */
 export function isExpertOnlyType(id: string): boolean {
-  return id === "writeprev";
+  return id === "writeprev" || id === "writenext";
 }
 
 /** هل يُسمح بنوع السؤال في هذه الإعدادات؟ */
@@ -459,7 +459,7 @@ export function buildQuestions(
     if (!v.ok) return;
     if (seenIds.has(question.id)) return;
     /* آيات متطابقة النص (مثل «وأذنت لربها وحقت») لا تُنتج سؤالين متكررين. */
-    const signature = `${question.qtype}|${question.qtype === "order" ? question.answer : question.prompt}`;
+    const signature = `${normalizeDuelAnswer(question.prompt)}|${normalizeDuelAnswer(question.answer)}`;
     if (seenContent.has(signature)) return;
     seenIds.add(question.id);
     seenContent.add(signature);
@@ -518,17 +518,49 @@ export function buildQuestions(
       reference,
     });
 
-    // mutashabihat — خياراتها أسماء سور فيها آيات تشبه مطلع هذه الآية
+    // mutashabihat — ثلاث صيغ متناوبة: اختر اسم السورة، اكتب اسم السورة، أكمل الآية المتشابهة
     const twins = (openingIndex.get(openingKey(text)) ?? []).filter((name) => name !== ayah.surahName);
-    push({
-      id: `${idBase}-mut`,
-      type: "choice",
-      qtype: "mutashabihat",
-      prompt: `أي سورة وردت فيها هذه الآية؟\n«${text}»`,
-      options: mixedOptions(ayah.surahName, twins, namePool, rng, choiceCount),
-      answer: ayah.surahName,
-      reference,
-    });
+    const mutChoice = () =>
+      push({
+        id: `${idBase}-mut`,
+        type: "choice",
+        qtype: "mutashabihat",
+        prompt: `اختر اسم السورة التي وردت فيها هذه الآية المتشابهة:\n«${text}»`,
+        options: mixedOptions(ayah.surahName, twins, namePool, rng, choiceCount),
+        answer: ayah.surahName,
+        reference,
+      });
+    const mutForm = i % 3;
+    if (mutForm === 1) {
+      push({
+        id: `${idBase}-mut`,
+        type: "write",
+        qtype: "mutashabihat",
+        prompt: `اكتب اسم السورة التي وردت فيها هذه الآية المتشابهة:\n«${text}»`,
+        options: [],
+        answer: ayah.surahName,
+        reference,
+      });
+    } else if (mutForm === 2 && words.length >= 4) {
+      const cut = Math.max(2, Math.floor(words.length * 0.5));
+      const tail = words.slice(cut).join(" ");
+      const opts = optionsFrom(tail, tails.filter((item) => item !== tail), rng, choiceCount);
+      if (opts.length >= 2) {
+        push({
+          id: `${idBase}-mut`,
+          type: "choice",
+          qtype: "mutashabihat",
+          prompt: `أكمل الآية المتشابهة: «${words.slice(0, cut).join(" ")} …»`,
+          options: opts,
+          answer: tail,
+          reference,
+        });
+      } else {
+        mutChoice();
+      }
+    } else {
+      mutChoice();
+    }
 
     // truefalse — ادعاء صحيح وادعاء خاطئ لكل آية حتى تتسع النطاقات الصغيرة
     {
@@ -784,6 +816,61 @@ export function normalizeDuelAnswer(value: string | undefined): string {
     .replace(/\s+/g, " ");
 }
 
+/** أقصى نسبة أخطاء مسموحة في سؤال «اكتب الآية» (44٪) مع تجاهل التشكيل. */
+export const VERSE_MAX_ERROR_RATIO = 0.44;
+
+function verseLetters(value: string | undefined): string[] {
+  return Array.from(
+    String(value ?? "")
+      .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+      .replace(/[\u0623\u0625\u0622\u0671]/g, "\u0627")
+      .replace(/\u0649/g, "\u064A")
+      .replace(/\u0629/g, "\u0647")
+      .replace(/[^\u0621-\u064Aa-z0-9]+/g, ""),
+  );
+}
+
+/** مطابقة إجابة «اكتب الآية»: تتجاهل التشكيل وتسمح بخطأ حتى 44٪ (ومن ذلك نسيان الآخر). */
+export function verseAnswerMatches(
+  given: string | null | undefined,
+  expected: string | null | undefined,
+): boolean {
+  const a = verseLetters(given ?? "");
+  const b = verseLetters(expected ?? "");
+  if (!a.length || !b.length) return false;
+  const max = Math.max(a.length, b.length);
+  if (Math.abs(a.length - b.length) / max > VERSE_MAX_ERROR_RATIO) return false;
+  let prev = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i += 1) {
+    const current = [i];
+    let rowMin = i;
+    for (let j = 1; j <= b.length; j += 1) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      const value = Math.min(prev[j] + 1, current[j - 1] + 1, prev[j - 1] + cost);
+      current.push(value);
+      if (value < rowMin) rowMin = value;
+    }
+    if (rowMin / max > VERSE_MAX_ERROR_RATIO) return false;
+    prev = current;
+  }
+  return prev[b.length] / max <= VERSE_MAX_ERROR_RATIO;
+}
+
+/** هل إجابة الكتابة صحيحة؟ «اكتب الآية» تقبل التشكيل والخطأ حتى 44٪، وبقية الكتابة تُقارن بعد التوحيد. */
+export function isDuelAnswerCorrect(
+  question: Pick<DuelQuestion, "type" | "qtype" | "prompt">,
+  given: string | null | undefined,
+  expected: string | null | undefined,
+): boolean {
+  if (question.type !== "write") return false;
+  const verse =
+    question.qtype === "writeprev" ||
+    question.qtype === "writenext" ||
+    /^اكتب الآية/.test(question.prompt ?? "");
+  if (verse) return verseAnswerMatches(given, expected);
+  return normalizeDuelAnswer(given ?? "") === normalizeDuelAnswer(expected ?? "");
+}
+
 /**
  * «إجابة محيرة» القديمة (بنمط اسم السورة) لم تعد مستخدمة.
  * الوضع الجديد يعمل داخل الغرفة بأسلوب: اكتب إجابة خاطئة ثم صوّت.
@@ -903,8 +990,15 @@ export async function buildQuestionSet(
   }
 
   /* إزالة أي تكرار مع الحفاظ على ترتيب الكتل، وفلترة الأنواع المختارة. */
+  const seenContent = new Set<string>();
   const unique = Array.from(new Map(all.map((question) => [question.id, question])).values())
     .filter((question) => typeAllowed(question.qtype ?? "mcq", settings))
+    .filter((question) => {
+      const key = `${normalizeDuelAnswer(question.prompt)}|${normalizeDuelAnswer(question.answer)}`;
+      if (seenContent.has(key)) return false;
+      seenContent.add(key);
+      return true;
+    })
     .slice(0, settings.count);
   const keep = (list: DuelQuestion[]) => (isFibRoom(trickyAnswers) ? list.slice(0, targetCount) : list);
   applyTricky(unique, trickyAnswers);

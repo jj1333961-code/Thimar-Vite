@@ -1,7 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { BrandMark } from "./dashboard/ui";
-import type { V2Student } from "../lib/accountsV2";
+type V2Student = {
+  id: string;
+  fullName: string;
+  username: string;
+  photoUrl?: string | null;
+  level?: string | null;
+  currentSurah?: number | null;
+  currentJuz?: number | null;
+  tuhfaEnabled?: boolean;
+  tuhfaVerse?: number | null;
+  memorizedAmount?: string | null;
+};
 
 /**
  * بطاقة طالب قابلة للطباعة.
