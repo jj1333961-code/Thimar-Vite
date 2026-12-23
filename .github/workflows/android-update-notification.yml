@@ -135,7 +135,8 @@ jobs:
         run: |
           set -euo pipefail
           APK_PATH="packaging/android/app/build/outputs/apk/release/app-release.apk"
-          aapt2 dump permissions "$APK_PATH" | tee /tmp/thimar-apk-permissions.txt
+          AAPT="${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools/34.0.0/aapt"
+          "$AAPT" dump permissions "$APK_PATH" | tee /tmp/thimar-apk-permissions.txt
           if grep -E 'SYSTEM_ALERT_WINDOW|USE_FULL_SCREEN_INTENT|REQUEST_INSTALL_PACKAGES|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS|DISABLE_KEYGUARD|USE_EXACT_ALARM' /tmp/thimar-apk-permissions.txt; then
             echo "::error::A restricted or unnecessary permission remains in the final release APK." >&2
             exit 1
