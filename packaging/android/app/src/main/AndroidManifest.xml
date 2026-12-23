@@ -10,7 +10,6 @@
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
   <uses-permission android:name="android.permission.VIBRATE" />
   <uses-permission android:name="android.permission.WAKE_LOCK" />
-  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
   <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -18,9 +17,9 @@
   <!-- تنزيل تحديث APK داخل التطبيق (خدمة أمامية) وفتح مُثبّت النظام بالموافقة. -->
   <!--
     أذونات مستخدمة (عرض نافذة الأذان فوق التطبيقات عند وقت الصلاة، بموافقة المستخدم):
-    - SYSTEM_ALERT_WINDOW: عرض نافذة الأذان فوق التطبيقات. يُطلب الإذن صراحة من المستخدم
-      (إعدادات → تطبيقات → ثمار → عرض فوق التطبيقات). بدونه يبقى الأذان إشعارًا فقط.
     أذونات محذوفة عن قصد (سياسة «تطبيق غير ضار»):
+    - SYSTEM_ALERT_WINDOW: أُزيل من الحزمة النهائية؛ لا عرض فوق التطبيقات.
+      خدمة FloatingOverlayService تتحقق من الإذن وتتوقف بأمان، ويبقى الأذان إشعارًا.
     - USE_FULL_SCREEN_INTENT: لا شاشة كاملة قسرية؛ شاشة الأذان تُفتح من الإشعار/النافذة.
     - REQUEST_INSTALL_PACKAGES: مطلوب فقط لفتح مُثبّت النظام بعد تنزيل APK
       والتحقق من حجمه وبصمة SHA-256. لا يوجد تثبيت صامت ولا تجاوز لحماية أندرويد.

@@ -131,6 +131,17 @@ jobs:
           echo "APK: thimar-${VERSION_NAME}-release.apk, v${VERSION_NAME} (code ${VERSION_CODE}), ${SIZE} bytes, sha256=${SHA256}"
           cp "$APK_PATH" "/tmp/thimar-${VERSION_NAME}-release.apk"
 
+      - name: Verify final APK permissions
+        run: |
+          set -euo pipefail
+          APK_PATH="packaging/android/app/build/outputs/apk/release/app-release.apk"
+          aapt2 dump permissions "$APK_PATH" | tee /tmp/thimar-apk-permissions.txt
+          if grep -E 'SYSTEM_ALERT_WINDOW|USE_FULL_SCREEN_INTENT|REQUEST_INSTALL_PACKAGES|REQUEST_IGNORE_BATTERY_OPTIMIZATIONS|DISABLE_KEYGUARD|USE_EXACT_ALARM' /tmp/thimar-apk-permissions.txt; then
+            echo "::error::A restricted or unnecessary permission remains in the final release APK." >&2
+            exit 1
+          fi
+          echo "APK permissions verified."
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:

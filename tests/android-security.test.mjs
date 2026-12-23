@@ -15,7 +15,7 @@ test("Android manifest excludes unnecessary special-access permissions", () => {
     assert.equal(manifest.includes(permission), false, `unexpected permission: ${permission}`);
   }
   assert.ok(manifest.includes("android.permission.SCHEDULE_EXACT_ALARM"));
-  assert.ok(manifest.includes("android.permission.SYSTEM_ALERT_WINDOW"));
+  assert.equal(manifest.includes("android.permission.SYSTEM_ALERT_WINDOW"), false);
   assert.ok(manifest.includes('android:name=".FloatingOverlayService"'));
   assert.ok(manifest.includes('android:allowBackup="false"'));
   assert.ok(manifest.includes('android:usesCleartextTraffic="false"'));

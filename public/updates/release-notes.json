@@ -591,6 +591,7 @@
             "إصلاحات في سلوك التحديث الذاتي للأصول والتقليب في المصحف."
           ],
           "securityUpdates": [
+            "إزالة إذن العرض فوق التطبيقات (SYSTEM_ALERT_WINDOW) من الحزمة النهائية، والتحقق من أذونات APK النهائي قبل النشر.",
             "معالجة ثغرات الاعتماديات عالية الخطورة في أدوات البناء (plist) وتحديث قفل الاعتماديات.",
             "التحقق من بصمات SHA-256 لأصول نسخة المصحف، والتحقق من حجم الحزمة وبصمتها قبل التحديث."
           ]
@@ -611,6 +612,7 @@
             "Fixes for asset self-update behavior and Mushaf page flipping."
           ],
           "securityUpdates": [
+            "Removed the display-over-apps permission (SYSTEM_ALERT_WINDOW) from the final package, with final APK permissions verified before publishing.",
             "Fixed high-severity dependency vulnerabilities in the build tooling (plist) and refreshed the lockfile.",
             "Quran edition assets are verified with SHA-256 checksums, and APK size and hash are verified before updating."
           ]
