@@ -104,12 +104,12 @@ jobs:
         with:
           packages: platform-tools
       - name: Download debug APK
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: thimar-debug-apk
           path: apk
       - name: Download web dist for update test server
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: thimar-web-dist
           path: dist
