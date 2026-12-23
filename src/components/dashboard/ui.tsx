@@ -47,6 +47,21 @@ const paths: Record<string, React.ReactNode> = {
   switch: <><path d="M17 2l4 4-4 4" /><path d="M3 11V9a4 4 0 0 1 4-4h14" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v2a4 4 0 0 1-4 4H3" /></>,
   pip: <><rect x="2" y="4" width="20" height="16" rx="2" /><rect x="12" y="12" width="8" height="6" rx="1" /></>,
   trophy: <><path d="M7 4h10v4a5 5 0 0 1-10 0Z" /><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3" /><path d="M12 13v4M8 21h8M9 21c0-2 1.5-3 3-3s3 1 3 3" /></>,
+  leaf: <><path d="M11 20A7 7 0 0 1 4 13c0-5 5-9 16-9 0 9-4 16-9 16Z" /><path d="M4 21c2-5 6-9 12-12" /></>,
+  inbox: <><path d="M4 13h4l2 3h4l2-3h4" /><path d="M5 5h14l2 8v5a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-5Z" /></>,
+  cloud: <><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 8.5 3.8 3.8 0 0 1 18 16" /><path d="M12 12v8M9 17l3 3 3-3" /></>,
+  "wifi-off": <><path d="M3 3l18 18M8.5 14.5a5 5 0 0 1 7 0M5 11a10 10 0 0 1 3.2-2.2M19 11a10 10 0 0 0-7.4-3M2 8.5a15 15 0 0 1 4.2-2.8M22 8.5a15 15 0 0 0-9.2-3.9" /><circle cx="12" cy="18" r="1" /></>,
+  "alert-triangle": <><path d="M12 3 2.8 20h18.4L12 3Z" /><path d="M12 9v5M12 17.5v.5" /></>,
+  "check-circle": <><circle cx="12" cy="12" r="9" /><path d="m8 12 3 3 5-6" /></>,
+  save: <><path d="M5 3h11l3 3v15H5Z" /><path d="M8 3v6h8V3M8 21v-7h8v7" /></>,
+  printer: <><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2" /><rect x="6" y="14" width="12" height="7" /></>,
+  dice: <><rect x="3" y="3" width="18" height="18" rx="3" /><circle cx="8.5" cy="8.5" r="1" /><circle cx="15.5" cy="8.5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="8.5" cy="15.5" r="1" /><circle cx="15.5" cy="15.5" r="1" /></>,
+  "volume-x": <><path d="M11 5 6 9H3v6h3l5 4Z" /><path d="m16 9 5 6M21 9l-5 6" /></>,
+  list: <><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.5M3.5 12h.5M3.5 18h.5" /></>,
+  award: <><circle cx="12" cy="9" r="6" /><path d="m8.5 14-1.5 7 5-3 5 3-1.5-7" /></>,
+  folder: <><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" /></>,
+  upload: <><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 8l5-5 5 5M12 3v12" /></>,
+  "external-link": <><path d="M14 3h7v7M10 14 21 3M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5" /></>,
 };
 
 export type IconName = keyof typeof paths;
@@ -82,10 +97,10 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
 export function Stars({ value }: { value: number }) {
   const rounded = Math.round(value);
   return (
-    <span className="stars">
+    <span className="stars" role="img" aria-label={`${rounded} من 5`}>
       {Array.from({ length: 5 }, (_, index) => (
         <span key={index} className={index < rounded ? "star filled" : "star"}>
-          ★
+          <Icon name="star" size={15} />
         </span>
       ))}
     </span>
@@ -125,11 +140,25 @@ export function SectionCard({
   );
 }
 
-export function EmptyState({ title, body }: { title: string; body: string }) {
+export function EmptyState({
+  title,
+  body,
+  icon = "inbox",
+  action,
+}: {
+  title: string;
+  body: string;
+  icon?: IconName;
+  action?: React.ReactNode;
+}) {
   return (
-    <div className="empty-state">
+    <div className="empty-state state-panel" role="status">
+      <span className="state-panel-icon" aria-hidden="true">
+        <Icon name={icon} size={22} />
+      </span>
       <h4>{title}</h4>
       <p>{body}</p>
+      {action ? <div className="state-panel-action">{action}</div> : null}
     </div>
   );
 }

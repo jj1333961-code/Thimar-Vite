@@ -343,11 +343,11 @@ export default function TasmeeRunner({ ctl, launch, onExit }: { ctl: HifzCtl; la
           ) : null}
           <div className="hifz-actions">
             <button type="button" className="hifz-btn hifz-btn-primary" onClick={() => void beginVoice()} disabled={!ayahs || Boolean(loadError)}>
-              🎙️ بدء التسميع الصوتي
+              بدء التسميع الصوتي
             </button>
             {!voiceRequired ? (
               <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => { setWritten(focus && ayahs ? ayahs[0]?.text ?? "" : ""); setStage("written"); }} disabled={!ayahs || Boolean(loadError)}>
-                ⌨️ تسميع كتابي
+                تسميع كتابي
               </button>
             ) : null}
             {!isTest ? (
@@ -386,7 +386,7 @@ export default function TasmeeRunner({ ctl, launch, onExit }: { ctl: HifzCtl; la
             disabled={processing || stage === "processing"}
             aria-label={recorder.recording ? "إيقاف التسجيل وتقييمه" : "بدء التسجيل"}
           >
-            {processing || stage === "processing" ? "…" : recorder.recording ? "■" : "🎙️"}
+            {processing || stage === "processing" ? "…" : recorder.recording ? "■" : "تسجيل"}
           </button>
           <div className="hifz-record-time">
             {String(Math.floor(recorder.seconds / 60)).padStart(2, "0")}:{String(recorder.seconds % 60).padStart(2, "0")}
@@ -475,10 +475,10 @@ export default function TasmeeRunner({ ctl, launch, onExit }: { ctl: HifzCtl; la
               : `نسبة الأخطاء ضمن الحد المسموح (40٪). صحح الكلمات المميزة أدناه ليصل حفظك إلى الإتقان.`
             : `تجاوزت نسبة الأخطاء الحد المسموح (40٪). أُضيفت الآيات التي أخطأت فيها إلى «الآيات الصعبة» والمراجعة المكثفة تلقائيًا.`}
         </p>
-        {lastInfo?.mastered ? <p className="hifz-success">🎉 أُتقنت هذه الآيات في هذه المحاولة!</p> : null}
+        {lastInfo?.mastered ? <p className="hifz-success">أُتقنت هذه الآيات في هذه المحاولة!</p> : null}
         {isTest ? (
           <p className={`hifz-note ${passed ? "hifz-success" : "hifz-error"}`}>
-            {passed ? "اجتزت الاختبار ✓" : "لم تجتز الاختبار هذه المرة. راجع الآيات ثم أعد المحاولة."}
+            {passed ? "اجتزت الاختبار" : "لم تجتز الاختبار هذه المرة. راجع الآيات ثم أعد المحاولة."}
           </p>
         ) : null}
       </div>
@@ -519,7 +519,7 @@ export default function TasmeeRunner({ ctl, launch, onExit }: { ctl: HifzCtl; la
             {selected.surah ? (
               <>
                 <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => playAyah(selected.surah, selected.ayah)} disabled={playing}>
-                  {playing ? "جارٍ التشغيل…" : "▶ سماع القارئ للجزء الصحيح"}
+                  {playing ? "جارٍ التشغيل…" : "سماع القارئ للجزء الصحيح"}
                 </button>
                 <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => { retryAyah(selected); }}>
                   إعادة تسميع هذه الآية
@@ -548,7 +548,7 @@ export default function TasmeeRunner({ ctl, launch, onExit }: { ctl: HifzCtl; la
           <div className="hifz-actions">
             {errorAyat.slice(0, 3).map((a) => (
               <button key={`${a.surah}:${a.ayah}`} type="button" className="hifz-btn hifz-btn-ghost" onClick={() => playAyah(a.surah, a.ayah)} disabled={playing}>
-                ▶ سماع {ayahRefLabel(a.surah, a.ayah)}
+                سماع {ayahRefLabel(a.surah, a.ayah)}
               </button>
             ))}
           </div>
@@ -576,17 +576,17 @@ export default function TasmeeRunner({ ctl, launch, onExit }: { ctl: HifzCtl; la
               setStage("intro");
             }}
           >
-            🔁 محاولة أخرى
+            محاولة أخرى
           </button>
         ) : null}
         {!isTest ? (
           <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => ctl.openMushaf(firstAyah.surah, firstAyah.ayah)}>
-            📖 فتح في المصحف
+            فتح في المصحف
           </button>
         ) : null}
         {!voiceRequired && !isTest ? (
           <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => { setStage("written"); setWritten(""); setOutcome(null); }}>
-            ⌨️ تسميع كتابي
+            تسميع كتابي
           </button>
         ) : null}
         <button

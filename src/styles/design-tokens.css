@@ -1,0 +1,406 @@
+/* ==========================================================================
+   ثمار — نظام التصميم المركزي (Design Tokens)
+   المصدر الوحيد للألوان والخطوط والمسافات والزوايا والظلال والحدود.
+   الهوية: أخضر داكن + عاجي دافئ + ذهبي مميز. بلا أزرق/بنفسجي وبلا تدرجات زخرفية.
+   جميع ملفات الأنماط والمكونات الجديدة تعتمد هذه المتغيرات فقط.
+   ========================================================================== */
+
+/* ---------- الخطوط: مستضافة محليًا (لا طلبات خارجية) ---------- */
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/thimar/plex-arabic-arabic-400.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
+    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42,
+    U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B,
+    U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77,
+    U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9,
+    U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/thimar/plex-arabic-latin-400.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/thimar/plex-arabic-arabic-500.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
+    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42,
+    U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B,
+    U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77,
+    U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9,
+    U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/thimar/plex-arabic-latin-500.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/thimar/plex-arabic-arabic-600.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
+    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42,
+    U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B,
+    U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77,
+    U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9,
+    U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/thimar/plex-arabic-latin-600.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/thimar/plex-arabic-arabic-700.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
+    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42,
+    U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B,
+    U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77,
+    U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9,
+    U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+@font-face {
+  font-family: "IBM Plex Sans Arabic";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/thimar/plex-arabic-latin-700.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304,
+    U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Reem Kufi";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("/fonts/thimar/reemkufi-arabic-500.woff2") format("woff2");
+  unicode-range: U+0600-06FF, U+0750-077F, U+0870-0891, U+0897-08E1, U+08E3-08FF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FB50-FDFF, U+FE70-FE74, U+FE76-FEFC, U+102E0-102FB,
+    U+10E60-10E7E, U+10EC2-10EC7, U+10EC9-10EEE, U+10EF0-10EFF, U+1EE00-1EE03, U+1EE05-1EE1F,
+    U+1EE21-1EE22, U+1EE24, U+1EE27, U+1EE29-1EE32, U+1EE34-1EE37, U+1EE39, U+1EE3B, U+1EE42,
+    U+1EE47, U+1EE49, U+1EE4B, U+1EE4D-1EE4F, U+1EE51-1EE52, U+1EE54, U+1EE57, U+1EE59, U+1EE5B,
+    U+1EE5D, U+1EE5F, U+1EE61-1EE62, U+1EE64, U+1EE67-1EE6A, U+1EE6C-1EE72, U+1EE74-1EE77,
+    U+1EE79-1EE7C, U+1EE7E, U+1EE80-1EE89, U+1EE8B-1EE9B, U+1EEA1-1EEA3, U+1EEA5-1EEA9,
+    U+1EEAB-1EEBB, U+1EEF0-1EEF1;
+}
+
+/* ---------- الرموز الأساسية (فاتح) ---------- */
+:root {
+  color-scheme: light;
+
+  /* الألوان الأساسية: أخضر ثمار الداكن + العاجي الدافئ، والذهبي لون مميز واحد */
+  --t-green-950: #0b2b24;
+  --t-green-900: #0e332a;
+  --t-green-800: #123f34;
+  --t-green-700: #1a5445;
+  --t-green-600: #246b58;
+  --t-green-100: #e4ede8;
+  --t-green-50: #eef4f0;
+
+  --t-sand-50: #fbf8f1;
+  --t-sand-100: #f5f0e6;
+  --t-sand-200: #ece4d5;
+  --t-sand-300: #ddd3c2;
+  --t-sand-400: #c9bca7;
+
+  --t-gold-700: #7a571d;
+  --t-gold-600: #946c2a;
+  --t-gold-500: #b3873a;
+  --t-gold-300: #d7bd8b;
+  --t-gold-100: #f2e7d2;
+
+  --t-ink-900: #1c2621;
+  --t-ink-700: #33443b;
+  --t-ink-500: #5f6b63;
+  --t-ink-400: #7b867e;
+
+  --t-color-primary: var(--t-green-800);
+  --t-color-primary-hover: var(--t-green-900);
+  --t-color-primary-soft: var(--t-green-100);
+  --t-color-on-primary: #fbf7ee;
+  --t-color-accent: var(--t-gold-500);
+  --t-color-accent-strong: var(--t-gold-700);
+  --t-color-accent-soft: var(--t-gold-100);
+  --t-color-accent-contrast: var(--t-gold-600);
+
+  --t-color-bg: var(--t-sand-100);
+  --t-color-bg-subtle: var(--t-sand-50);
+  --t-color-surface: #fdfaf3;
+  --t-color-surface-raised: #fffdf8;
+  --t-color-surface-sunken: #f0e9dc;
+  --t-color-text: var(--t-ink-900);
+  --t-color-text-soft: var(--t-ink-700);
+  --t-color-text-muted: var(--t-ink-500);
+  --t-color-border: var(--t-sand-300);
+  --t-color-border-strong: var(--t-sand-400);
+  --t-color-divider: #e9e1d4;
+
+  --t-color-success: #2f6b4f;
+  --t-color-success-soft: #e5f0e9;
+  --t-color-warning: #8a5a16;
+  --t-color-warning-soft: #f6ecd8;
+  --t-color-danger: #9b3d33;
+  --t-color-danger-hover: #7f2f27;
+  --t-color-danger-soft: #f6e4e0;
+
+  --t-action: var(--t-green-800);
+  --t-action-hover: var(--t-green-900);
+  --t-on-action: #fbf7ee;
+
+  /* الخطوط */
+  --t-font-ui: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif;
+  --t-font-display: "Reem Kufi", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --t-font-latin: "IBM Plex Sans Arabic", "Segoe UI", system-ui, sans-serif;
+  --t-font-quran: "Hafs", "QuranUthmani", "Amiri", "Times New Roman", serif;
+
+  /* أحجام الخطوط (تتبع حجم خط الجهاز/التطبيق --app-font-scale) */
+  --t-text-xs: calc(11.5px * var(--app-font-scale, 1));
+  --t-text-sm: calc(13px * var(--app-font-scale, 1));
+  --t-text-md: calc(15px * var(--app-font-scale, 1));
+  --t-text-lg: calc(17px * var(--app-font-scale, 1));
+  --t-text-xl: calc(20px * var(--app-font-scale, 1));
+  --t-text-2xl: calc(24px * var(--app-font-scale, 1));
+  --t-text-3xl: calc(clamp(26px * var(--app-font-scale, 1), 7vw, 32px * var(--app-font-scale, 1)));
+  --t-leading-tight: 1.3;
+  --t-leading-normal: 1.6;
+  --t-leading-relaxed: 1.85;
+  --t-weight-regular: 400;
+  --t-weight-medium: 500;
+  --t-weight-semibold: 600;
+  --t-weight-bold: 700;
+
+  /* المسافات */
+  --t-space-1: 4px;
+  --t-space-2: 8px;
+  --t-space-3: 12px;
+  --t-space-4: 16px;
+  --t-space-5: 20px;
+  --t-space-6: 24px;
+  --t-space-8: 32px;
+  --t-space-10: 40px;
+  --t-space-12: 48px;
+
+  /* الزوايا */
+  --t-radius-xs: 6px;
+  --t-radius-sm: 8px;
+  --t-radius-md: 12px;
+  --t-radius-lg: 16px;
+  --t-radius-xl: 20px;
+  --t-radius-full: 999px;
+
+  /* الظلال: خفيفة ووظيفية فقط */
+  --t-shadow-none: none;
+  --t-shadow-xs: 0 1px 2px rgba(24, 32, 27, 0.06);
+  --t-shadow-sm: 0 4px 12px rgba(24, 32, 27, 0.06);
+  --t-shadow-md: 0 12px 28px rgba(24, 32, 27, 0.1);
+
+  /* الحدود */
+  --t-border-width: 1px;
+  --t-border-default: 1px solid var(--t-color-border);
+  --t-border-strong: 1px solid var(--t-color-border-strong);
+  --t-border-focus: 2px solid var(--t-color-accent);
+
+  /* الأيقونات */
+  --t-icon-xs: 14px;
+  --t-icon-sm: 16px;
+  --t-icon-md: 20px;
+  --t-icon-lg: 24px;
+  --t-icon-xl: 28px;
+  --t-icon-stroke: 1.8;
+
+  /* التخطيط والاستجابة (Mobile First) */
+  --t-page-max: 1120px;
+  --t-page-padding: 16px;
+  --t-touch-min: 44px;
+  --t-nav-height: calc(64px + env(safe-area-inset-bottom, 0px));
+  --t-breakpoint-sm: 480px;
+  --t-breakpoint-md: 768px;
+  --t-breakpoint-lg: 1024px;
+  --t-focus-ring: 0 0 0 3px color-mix(in srgb, var(--t-color-accent) 35%, transparent);
+
+  --t-motion-fast: 140ms;
+  --t-motion-base: 200ms;
+  --t-z-nav: 30;
+  --t-z-modal: 1200;
+
+  /* توافق المتغيرات القديمة مع النظام الجديد */
+  --bg: var(--t-color-bg);
+  --bg-2: var(--t-color-bg-subtle);
+  --card: var(--t-color-surface);
+  --surface: var(--t-color-surface);
+  --ivory: var(--t-color-bg);
+  --cream: var(--t-color-surface-sunken);
+  --text: var(--t-color-text);
+  --ink: var(--t-color-text);
+  --ink-soft: var(--t-color-text-soft);
+  --muted: var(--t-color-text-muted);
+  --primary: var(--t-color-primary);
+  --primary-2: var(--t-color-primary-hover);
+  --accent: var(--t-color-accent);
+  --gold: var(--t-color-accent);
+  --gold-soft: var(--t-color-accent-soft);
+  --sage: var(--t-color-primary);
+  --sage-dark: var(--t-green-900);
+  --sage-soft: var(--t-color-primary-soft);
+  --border: var(--t-color-border);
+  --line: var(--t-color-border);
+  --line-soft: var(--t-color-divider);
+  --danger: var(--t-color-danger);
+  --danger-soft: var(--t-color-danger-soft);
+  --success: var(--t-color-success);
+  --warning: var(--t-color-warning);
+  --shadow: var(--t-shadow-sm);
+  --shadow-soft: var(--t-shadow-sm);
+  --radius: var(--t-radius-lg);
+  --nav-h: 64px;
+  --topbar-h: 64px;
+  --font-ui: "IBM Plex Sans Arabic", "Segoe UI", Tahoma, system-ui, sans-serif !important;
+  --font-display: "Reem Kufi", "IBM Plex Sans Arabic", "Segoe UI", Tahoma, sans-serif;
+  --font-quran: "Hafs", "QuranUthmani", "Amiri", "Times New Roman", serif;
+  --thimar-emerald: var(--t-color-primary);
+  --thimar-emerald-deep: var(--t-green-900);
+  --thimar-gold: var(--t-color-accent);
+  --thimar-gold-soft: var(--t-gold-300);
+  --thimar-ivory: var(--t-color-bg);
+}
+
+/* ---------- الوضع الداكن ---------- */
+html[data-theme="dark"] {
+  color-scheme: dark;
+
+  --t-color-primary: #8bc3ad;
+  --t-color-primary-hover: #a6d2c0;
+  --t-color-primary-soft: #20332b;
+  --t-color-on-primary: #0f1713;
+  --t-color-accent: #d6ac62;
+  --t-color-accent-strong: #edcb8c;
+  --t-color-accent-soft: #352b19;
+  --t-color-accent-contrast: #e4c27f;
+
+  --t-color-bg: #101512;
+  --t-color-bg-subtle: #151c18;
+  --t-color-surface: #1a221d;
+  --t-color-surface-raised: #202a24;
+  --t-color-surface-sunken: #131a16;
+  --t-color-text: #ece7db;
+  --t-color-text-soft: #cfc9bc;
+  --t-color-text-muted: #a9aea4;
+  --t-color-border: #313d36;
+  --t-color-border-strong: #44534a;
+  --t-color-divider: #28332d;
+
+  --t-color-success: #86c7a5;
+  --t-color-success-soft: #1b3326;
+  --t-color-warning: #e0b36a;
+  --t-color-warning-soft: #352b19;
+  --t-color-danger: #ef9a90;
+  --t-color-danger-hover: #f5b1a8;
+  --t-color-danger-soft: #38201d;
+
+  --t-action: #2c735d;
+  --t-action-hover: #358a70;
+  --t-on-action: #f8f5ec;
+
+  --t-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --t-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --t-shadow-md: 0 14px 30px rgba(0, 0, 0, 0.42);
+
+  --bg: var(--t-color-bg);
+  --bg-2: var(--t-color-bg-subtle);
+  --card: var(--t-color-surface);
+  --surface: var(--t-color-surface);
+  --ivory: var(--t-color-bg);
+  --cream: var(--t-color-surface-sunken);
+  --text: var(--t-color-text);
+  --ink: var(--t-color-text);
+  --ink-soft: var(--t-color-text-soft);
+  --muted: var(--t-color-text-muted);
+  --primary: var(--t-color-primary);
+  --primary-2: var(--t-color-primary-hover);
+  --accent: var(--t-color-accent);
+  --gold: var(--t-color-accent);
+  --gold-soft: var(--t-color-accent-soft);
+  --sage: var(--t-color-primary);
+  --sage-dark: var(--t-color-primary-hover);
+  --sage-soft: var(--t-color-primary-soft);
+  --border: var(--t-color-border);
+  --line: var(--t-color-border);
+  --line-soft: var(--t-color-divider);
+  --danger: var(--t-color-danger);
+  --danger-soft: var(--t-color-danger-soft);
+  --success: var(--t-color-success);
+  --warning: var(--t-color-warning);
+  --thimar-emerald: var(--t-color-primary);
+  --thimar-emerald-deep: var(--t-green-950);
+  --thimar-gold: var(--t-color-accent);
+  --thimar-gold-soft: var(--t-gold-700);
+  --thimar-ivory: var(--t-color-bg);
+}
+
+/* وضع الورق (سيبيا) يتبع نفس البنية الدافئة */
+html[data-theme="sepia"] {
+  --t-color-bg: #f2e8d6;
+  --t-color-bg-subtle: #f7efe1;
+  --t-color-surface: #fbf4e6;
+  --t-color-surface-raised: #fdf8ee;
+  --t-color-surface-sunken: #ebe0cc;
+  --t-color-text: #2f261b;
+  --t-color-text-soft: #4c4031;
+  --t-color-text-muted: #6f604c;
+  --t-color-border: #d9c8ac;
+  --t-color-border-strong: #c4b08f;
+  --t-color-primary: #4a3720;
+  --t-color-accent: #a3752a;
+}
+
+/* ---------- قواعد الاستجابة الموحدة ---------- */
+@media (min-width: 768px) {
+  :root {
+    --t-page-padding: 24px;
+    --t-nav-height: 68px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --t-page-padding: 32px;
+  }
+}
+@media (max-width: 360px) {
+  :root {
+    --t-page-padding: 12px;
+  }
+}

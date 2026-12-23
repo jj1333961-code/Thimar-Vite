@@ -130,12 +130,12 @@ function ListenStep({ ayahs, plan, onDone }: { ayahs: HafsAyah[]; plan: HifzPlan
       </p>
       <div className="hifz-actions">
         <button type="button" className="hifz-btn hifz-btn-primary" onClick={running ? stopAll : start}>
-          {running ? "⏹ إيقاف" : "▶ استمع الآن"}
+          {running ? "إيقاف" : "استمع الآن"}
         </button>
         <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => setShowText((v) => !v)}>
           {showText ? "إخفاء الآيات" : "إظهار الآيات"}
         </button>
-        <button type="button" className="hifz-btn hifz-btn-gold" onClick={onDone}>✓ أنجزت الاستماع</button>
+        <button type="button" className="hifz-btn hifz-btn-gold" onClick={onDone}>أنجزت الاستماع</button>
       </div>
       {running ? <p className="hifz-muted hifz-small">الآية {pos + 1} من {ayahs.length} · التكرار المتبقي {repeatLeft}</p> : null}
       {showText ? (
@@ -182,16 +182,16 @@ function RepeatLookStep({ ayahs, plan, onDone }: { ayahs: HafsAyah[]; plan: Hifz
               </div>
               <p className="hifz-ayah-text" dir="rtl" style={{ textAlign: "right" }}>{ayah.text}</p>
               <div className="hifz-row">
-                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => play(ayah.surah, ayah.ayah, plan.speed)} disabled={playing === key}>▶ استماع</button>
+                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => play(ayah.surah, ayah.ayah, plan.speed)} disabled={playing === key}>استماع</button>
                 <button type="button" className={`hifz-btn${count >= plan.repeat ? " hifz-btn-gold" : " hifz-btn-primary"}`} onClick={() => setCounts((prev) => ({ ...prev, [key]: count + 1 }))}>
-                  ✓ كررتها
+                  كررتها
                 </button>
               </div>
             </div>
           );
         })}
       </div>
-      {allDone ? <p className="hifz-success">أكملت التكرار بالنظر ✓</p> : null}
+      {allDone ? <p className="hifz-success">أكملت التكرار بالنظر</p> : null}
     </div>
   );
 }
@@ -228,7 +228,7 @@ function GradualStep({ ayahs, plan, onDone }: { ayahs: HafsAyah[]; plan: HifzPla
             title={`${ayahRefLabel(segment.surah, segment.ayah)} — اضغط للاستماع والتثبيت`}
           >
             {segment.text}
-            <small>{done[segment.key] ? " ✓" : ` ▶ ${ayahRefLabel(segment.surah, segment.ayah)}`}</small>
+            <small>{done[segment.key] ? "" : ` ${ayahRefLabel(segment.surah, segment.ayah)}`}</small>
           </button>
         ))}
       </div>
@@ -256,9 +256,9 @@ function PronunciationStep({ ayahs, plan, onDone }: { ayahs: HafsAyah[]; plan: H
               <span className="hifz-ayah-ref">{ayahRefLabel(ayah.surah, ayah.ayah)}</span>
               <p className="hifz-ayah-text" dir="rtl" style={{ textAlign: "right" }}>{ayah.text}</p>
               <div className="hifz-row">
-                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => play(ayah.surah, ayah.ayah, plan.speed)} disabled={playing === key}>▶ عادي</button>
-                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => play(ayah.surah, ayah.ayah, 0.7)} disabled={playing === key}>▶ ببطء</button>
-                <button type="button" className={`hifz-btn${done[key] ? " hifz-btn-gold" : " hifz-btn-primary"}`} onClick={() => setDone((prev) => ({ ...prev, [key]: true }))}>✓ نطقتها بصوت صحيح</button>
+                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => play(ayah.surah, ayah.ayah, plan.speed)} disabled={playing === key}>عادي</button>
+                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => play(ayah.surah, ayah.ayah, 0.7)} disabled={playing === key}>ببطء</button>
+                <button type="button" className={`hifz-btn${done[key] ? " hifz-btn-gold" : " hifz-btn-primary"}`} onClick={() => setDone((prev) => ({ ...prev, [key]: true }))}>نطقتها بصوت صحيح</button>
               </div>
             </div>
           );
@@ -385,7 +385,7 @@ function WordQuizStep({
       </div>
       {chosen ? (
         <div className="hifz-actions">
-          <span className={chosen === q.answer ? "hifz-ok" : "hifz-bad"}>{chosen === q.answer ? "إجابة صحيحة ✓" : `الصحيح: ${q.answer}`}</span>
+          <span className={chosen === q.answer ? "hifz-ok" : "hifz-bad"}>{chosen === q.answer ? "إجابة صحيحة" : `الصحيح: ${q.answer}`}</span>
           <button type="button" className="hifz-btn hifz-btn-primary" onClick={next}>{index + 1 >= questions.length ? "عرض النتيجة" : "السؤال التالي"}</button>
         </div>
       ) : null}
@@ -563,7 +563,7 @@ export default function SessionPanel({ ctl }: { ctl: HifzCtl }) {
 
   const finishSession = () => {
     flushTime();
-    ctl.toast(allDone ? "أتممت جلسة اليوم كاملة، بارك الله فيك 🌿" : "حُفظ تقدّم الجلسة ويمكنك المتابعة لاحقًا");
+    ctl.toast(allDone ? "أتممت جلسة اليوم كاملة، بارك الله فيك " : "حُفظ تقدّم الجلسة ويمكنك المتابعة لاحقًا");
     ctl.go("home");
   };
 
@@ -596,11 +596,11 @@ export default function SessionPanel({ ctl }: { ctl: HifzCtl }) {
 
       {allDone ? (
         <div className="hifz-card hifz-success-card">
-          <h3>🎉 أكملت جلسة اليوم كاملة</h3>
+          <h3>أكملت جلسة اليوم كاملة</h3>
           <p className="hifz-muted">ما شاء الله! حُفظ تقدّمك محليًا، وسيظهر أثر الجلسة في التقارير والإنجازات. الوقت الفعلي: {Math.floor(elapsed / 60)} دقيقة.</p>
           <div className="hifz-actions">
             <button type="button" className="hifz-btn hifz-btn-primary" onClick={finishSession}>إنهاء الجلسة</button>
-            <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.openMushaf(units[0]?.surah ?? 1, units[0]?.from ?? 1)}>📖 فتح المقرر في المصحف</button>
+            <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.openMushaf(units[0]?.surah ?? 1, units[0]?.from ?? 1)}>فتح المقرر في المصحف</button>
           </div>
         </div>
       ) : null}
@@ -617,7 +617,7 @@ export default function SessionPanel({ ctl }: { ctl: HifzCtl }) {
               className={`hifz-step ${activeStep === step.id ? "is-active" : ""}${done ? " is-done" : ""}`}
               onClick={() => setActiveStep(step.id)}
             >
-              <span className="hifz-step-dot">{done ? "✓" : STEPS.indexOf(step) + 1}</span>
+              <span className="hifz-step-dot">{done ? "" : STEPS.indexOf(step) + 1}</span>
               <span>{step.title}</span>
             </button>
           );
@@ -630,7 +630,7 @@ export default function SessionPanel({ ctl }: { ctl: HifzCtl }) {
             <h3>{currentIndex + 1}. {current.title}</h3>
             <p className="hifz-muted hifz-small">{current.hint}</p>
           </div>
-          {isDone(current.id) ? <span className="hifz-badge is-active">مكتملة ✓</span> : null}
+          {isDone(current.id) ? <span className="hifz-badge is-active">مكتملة</span> : null}
         </div>
 
         {!day || loadError ? <p className="hifz-error">{loadError}</p> : null}
@@ -663,9 +663,9 @@ export default function SessionPanel({ ctl }: { ctl: HifzCtl }) {
                 className="hifz-btn hifz-btn-primary"
                 onClick={() => runUnitsTasmee({ units, mode: "session", kind: "session-tasmee", title: `تسميع مقرر اليوم — ${launchUnitLabel}`, step: "tasmee" })}
               >
-                🎙️ ابدأ التسميع غيبًا
+                ابدأ التسميع غيبًا
               </button>
-              <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.openMushaf(units[0]?.surah ?? 1, units[0]?.from ?? 1)}>📖 فتح في المصحف</button>
+              <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.openMushaf(units[0]?.surah ?? 1, units[0]?.from ?? 1)}>فتح في المصحف</button>
             </div>
           </div>
         ) : null}
@@ -726,7 +726,7 @@ export default function SessionPanel({ ctl }: { ctl: HifzCtl }) {
                       step: "memorized-test",
                     })}
                   >
-                    🎙️ ابدأ اختبار المحفوظ
+                    ابدأ اختبار المحفوظ
                   </button>
                 </div>
               </>
@@ -765,7 +765,7 @@ export default function SessionPanel({ ctl }: { ctl: HifzCtl }) {
                       step: "review-prior",
                     })}
                   >
-                    🎙️ ابدأ المراجعة
+                    ابدأ المراجعة
                   </button>
                   <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.go("review")}>كل المراجعات</button>
                 </div>
@@ -800,9 +800,9 @@ export default function SessionPanel({ ctl }: { ctl: HifzCtl }) {
                   setActiveStep("listen");
                 }}
               >
-                ▶ ابدأ الحفظ الجديد من الاستماع
+                ابدأ الحفظ الجديد من الاستماع
               </button>
-              <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.openMushaf(units[0]?.surah ?? 1, units[0]?.from ?? 1)}>📖 فتح في المصحف</button>
+              <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.openMushaf(units[0]?.surah ?? 1, units[0]?.from ?? 1)}>فتح في المصحف</button>
             </div>
           </div>
         ) : null}
@@ -810,7 +810,7 @@ export default function SessionPanel({ ctl }: { ctl: HifzCtl }) {
         <div className="hifz-step-nav">
           <button type="button" className="hifz-btn hifz-btn-ghost" disabled={currentIndex <= 0} onClick={() => setActiveStep(STEPS[Math.max(0, currentIndex - 1)].id)}>→ الخطوة السابقة</button>
           {!isDone(current.id) && current.id !== "tasmee" && current.id !== "complete-ayah" && current.id !== "next-word" && current.id !== "memorized-test" && current.id !== "review-prior" && current.id !== "new-portion" ? (
-            <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => markStep(current.id)}>✓ إتمام الخطوة</button>
+            <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => markStep(current.id)}>إتمام الخطوة</button>
           ) : null}
           <button type="button" className="hifz-btn hifz-btn-ghost" disabled={currentIndex >= STEPS.length - 1} onClick={() => setActiveStep(STEPS[Math.min(STEPS.length - 1, currentIndex + 1)].id)}>الخطوة التالية ←</button>
         </div>

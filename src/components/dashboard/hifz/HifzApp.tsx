@@ -29,18 +29,19 @@ import SessionPanel from "./SessionPanel";
 import SmartTasmeePanel from "./SmartTasmeePanel";
 import TasmeeRunner from "./TasmeeRunner";
 import type { HifzCtl, HifzMushafState, HifzSyncUi, HifzView, TasmeeLaunch } from "./types";
+import { Icon, type IconName } from "../ui";
 
 type Toast = { id: number; message: string; kind: "success" | "error" | "info" };
 
-const TABS: { id: HifzView; label: string; icon: string }[] = [
-  { id: "plans", label: "خططي", icon: "🗂️" },
-  { id: "session", label: "جلسة اليوم", icon: "📖" },
-  { id: "tasmee", label: "التسميع الذكي", icon: "🎙️" },
-  { id: "review", label: "المراجعة", icon: "🔁" },
-  { id: "hard", label: "الآيات الصعبة", icon: "💎" },
-  { id: "companion", label: "رفيق الحفظ", icon: "🌿" },
-  { id: "achievements", label: "إنجازاتي", icon: "🏆" },
-  { id: "reports", label: "التقارير والإحصائيات", icon: "📊" },
+const TABS: { id: HifzView; label: string; icon: IconName }[] = [
+  { id: "plans", label: "خططي", icon: "folder" },
+  { id: "session", label: "جلسة اليوم", icon: "book" },
+  { id: "tasmee", label: "التسميع الذكي", icon: "mic" },
+  { id: "review", label: "المراجعة", icon: "refresh" },
+  { id: "hard", label: "الآيات الصعبة", icon: "star" },
+  { id: "companion", label: "رفيق الحفظ", icon: "leaf" },
+  { id: "achievements", label: "إنجازاتي", icon: "trophy" },
+  { id: "reports", label: "التقارير والإحصائيات", icon: "chart" },
 ];
 
 export default function HifzApp({ account }: { account: Account }) {
@@ -81,7 +82,7 @@ export default function HifzApp({ account }: { account: Account }) {
     if (prevId.startsWith("guest-")) {
       const merged = adoptGuestState(prevId, account.id);
       setState(merged);
-      if (merged.plans.length || merged.attempts.length) toast("نُقل تقدّم جلسة الزائر إلى حسابك ودُمج دون تكرار ✓");
+      if (merged.plans.length || merged.attempts.length) toast("نُقل تقدّم جلسة الزائر إلى حسابك ودُمج دون تكرار");
     } else {
       setState(loadHifzState(account.id));
     }
@@ -115,7 +116,7 @@ export default function HifzApp({ account }: { account: Account }) {
         const result = await runHifzReminderCheck(stateRef.current);
         if (result.sent.length) {
           setState((prev) => ({ ...result.state, updatedAt: Math.max(prev.updatedAt, result.state.updatedAt) }));
-          if (result.sent.length) toast("أُرسل تذكير الحفظ 🌿", "info");
+          if (result.sent.length) toast("أُرسل تذكير الحفظ", "info");
         }
       } catch {
         /* ignore */
@@ -300,7 +301,7 @@ export default function HifzApp({ account }: { account: Account }) {
     <div className="hifz-app">
       <div className="hifz-topbar">
         <div className="hifz-brand">
-          <span className="hifz-brand-icon">🌿</span>
+          <span className="hifz-brand-icon" aria-hidden="true"><Icon name="leaf" size={22} /></span>
           <div>
             <h1 className="hifz-title">نظام الحفظ</h1>
             <p className="hifz-muted hifz-small">حفظ القرآن الكريم — خطط وتسميع ومراجعة ورفيق ذكي</p>
@@ -309,7 +310,7 @@ export default function HifzApp({ account }: { account: Account }) {
         <div className="hifz-top-actions">
           <span className="hifz-pill">المستوى {state.profile.level}: {levelName}</span>
           {isGuest ? <span className="hifz-pill" title="بياناتك محفوظة محليًا على هذا الجهاز">زائر</span> : null}
-          <button type="button" className={`hifz-icon-btn${view === "settings" ? " is-active" : ""}`} onClick={() => go("settings")} aria-label="إعدادات الحفظ" title="إعدادات الحفظ">⚙️</button>
+          <button type="button" className={`hifz-icon-btn${view === "settings" ? " is-active" : ""}`} onClick={() => go("settings")} aria-label="إعدادات الحفظ" title="إعدادات الحفظ"><Icon name="settings" size={19} /></button>
         </div>
       </div>
 
@@ -322,7 +323,7 @@ export default function HifzApp({ account }: { account: Account }) {
             onClick={() => go(tab.id)}
             aria-current={activeTab === tab.id && view !== "settings" ? "page" : undefined}
           >
-            <span aria-hidden="true">{tab.icon}</span>
+            <span aria-hidden="true"><Icon name={tab.icon} size={17} /></span>
             <span>{tab.label}</span>
           </button>
         ))}

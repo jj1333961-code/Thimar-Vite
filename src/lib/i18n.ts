@@ -88,7 +88,7 @@ const en: Dict = {
   "nav.settings": "Settings",
   "nav.homework": "Tasks",
   "nav.reports": "Reports",
-  "nav.path": "Memorization",
+  "nav.path": "Hifz",
   "nav.challenge": "Challenges",
   "nav.children": "Children",
   "common.logout": "Sign out",

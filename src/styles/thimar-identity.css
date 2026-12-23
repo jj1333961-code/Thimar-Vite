@@ -1,0 +1,2158 @@
+/* ==========================================================================
+   ثمار — طبقة الهوية البصرية المطبَّقة على التطبيق بالكامل
+   تُستورد بعد جميع ملفات الأنماط القديمة. تعتمد حصرًا على متغيرات
+   design-tokens.css، وتوحّد المكونات دون تغيير أي منطق أو وظيفة.
+   ملاحظة: أنماط نص المصحف (Hafs / QuranUthmani) لا تُمس إطلاقًا.
+   ========================================================================== */
+
+/* ---------- 1) الأساس: الخلفية، الخط، الاتجاه ---------- */
+html,
+body {
+  background: var(--t-color-bg) !important;
+  color: var(--t-color-text);
+  overflow-x: clip;
+}
+html body {
+  font-family: var(--t-font-ui) !important;
+  font-size: var(--t-text-md);
+  line-height: var(--t-leading-normal);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+body,
+.app-shell {
+  background-image: none !important;
+}
+button,
+input,
+select,
+textarea {
+  font-family: var(--t-font-ui) !important;
+}
+::selection {
+  background: color-mix(in srgb, var(--t-color-accent) 35%, transparent);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--t-color-border-strong);
+}
+/* إزالة الزخارف القديمة غير الوظيفية */
+.welcome-strip::before,
+.welcome-strip::after,
+.tasbih-page::before,
+.hero-pattern,
+.tree-sway,
+.fruit {
+  display: none !important;
+}
+.geo {
+  opacity: 0.12 !important;
+}
+
+/* ---------- 2) الخطوط والتسلسل الطباعي ---------- */
+html body h1,
+html body h2,
+html body h3,
+html body h4 {
+  font-family: var(--t-font-ui);
+  color: var(--t-color-text);
+  letter-spacing: 0;
+  line-height: var(--t-leading-tight);
+  margin-top: 0;
+}
+html body h1 {
+  font-family: var(--t-font-display);
+  font-size: var(--t-text-3xl);
+  font-weight: 600;
+  line-height: 1.5;
+  padding-bottom: 3px;
+}
+html body h2 {
+  font-family: var(--t-font-display);
+  font-size: var(--t-text-2xl);
+  font-weight: 600;
+  line-height: 1.5;
+  padding-bottom: 3px;
+}
+html body h3 {
+  font-size: var(--t-text-xl);
+  font-weight: 600;
+}
+html body h4 {
+  font-size: var(--t-text-lg);
+  font-weight: 600;
+}
+html body p {
+  line-height: var(--t-leading-normal);
+}
+html body .muted,
+html body small {
+  color: var(--t-color-text-muted);
+}
+html body .eyebrow,
+html body .hifz-eyebrow,
+html body .arena-eyebrow,
+html body .tasbih-eyebrow {
+  color: var(--t-color-accent-strong);
+  font-size: var(--t-text-xs);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* حماية نص القرآن: لا يُطبَّق عليه خط الواجهة */
+.qp-ayah-text,
+.ayah-text,
+.mushaf-ayah-text,
+.mushaf-tasmee-word,
+.hifz-ayah-text,
+.hifz-reference,
+.verse-text,
+.verse-text p,
+.hadith-text,
+.tuhfa-verse,
+.tuhfa-text,
+.quran-text {
+  font-family: var(--t-font-quran);
+}
+.hifz-ayah-card .hifz-ayah-text,
+.hifz-ayah-text {
+  font-family: var(--t-font-quran) !important;
+}
+
+/* ---------- 3) الهيكل العلوي والتنقل السفلي ---------- */
+.app-shell {
+  background: var(--t-color-bg) !important;
+  min-height: 100dvh;
+}
+html body .app-topbar,
+html body .topbar {
+  background: var(--t-color-surface) !important;
+  border: 0 !important;
+  border-bottom: var(--t-border-default) !important;
+  box-shadow: var(--t-shadow-none) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  min-height: 60px;
+  padding: 8px var(--t-page-padding) !important;
+}
+html body .app-main {
+  width: 100%;
+  max-width: var(--t-page-max);
+  margin-inline: auto;
+  padding: var(--t-page-padding) !important;
+  padding-bottom: calc(var(--t-nav-height) + var(--t-space-8)) !important;
+}
+html body .page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--t-space-5);
+  width: 100%;
+  min-width: 0;
+}
+html body .page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--t-space-3);
+}
+html body .page-head h2 {
+  margin: 0 0 var(--t-space-1);
+}
+
+html body .bottom-nav {
+  position: fixed !important;
+  inset-inline: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  transform: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  height: var(--t-nav-height) !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 4px max(8px, env(safe-area-inset-right)) env(safe-area-inset-bottom, 0px)
+    max(8px, env(safe-area-inset-left)) !important;
+  display: grid !important;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 2px;
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-top: var(--t-border-default) !important;
+  border-radius: 0 !important;
+  box-shadow: 0 -4px 16px rgba(24, 32, 27, 0.06) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  z-index: var(--t-z-nav);
+}
+html[data-theme="dark"] body .bottom-nav {
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.35) !important;
+}
+html body .nav-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: var(--t-touch-min);
+  padding: 6px 2px;
+  border: 0;
+  border-radius: var(--t-radius-md);
+  background: transparent !important;
+  color: var(--t-color-text-muted) !important;
+  font-size: min(calc(11.5px * var(--app-font-scale, 1)), 12px) !important;
+  font-weight: 500;
+  line-height: 1.2;
+  transition: color var(--t-motion-fast) ease, background var(--t-motion-fast) ease;
+}
+html body .nav-item .nav-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--t-radius-sm);
+  background: transparent !important;
+  box-shadow: none !important;
+  color: currentColor;
+}
+html body .nav-item .nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: currentColor !important;
+  font-size: inherit !important;
+  font-weight: inherit !important;
+}
+html body .nav-item.active {
+  color: var(--t-color-primary) !important;
+  background: var(--t-color-primary-soft) !important;
+  font-weight: 600;
+}
+html body .nav-item.active .nav-icon {
+  color: var(--t-color-primary) !important;
+}
+html[data-theme="dark"] body .nav-item.active {
+  color: var(--t-color-accent-strong) !important;
+  background: var(--t-color-accent-soft) !important;
+}
+html[data-theme="dark"] body .nav-item.active .nav-icon {
+  color: var(--t-color-accent-strong) !important;
+}
+html body .nav-badge {
+  background: var(--t-color-danger) !important;
+  color: #fff !important;
+  border-radius: var(--t-radius-full) !important;
+  font-size: 10px !important;
+}
+html body .brand-mark {
+  background: var(--t-green-800) !important;
+  background-image: none !important;
+  color: var(--t-gold-300) !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+  border: 1px solid var(--t-gold-500) !important;
+}
+html body .thimar-wordmark,
+html body .wordmark {
+  font-family: var(--t-font-display) !important;
+  color: var(--t-color-text) !important;
+  font-weight: 600;
+}
+html body .thimar-avatar {
+  background: var(--t-color-primary) !important;
+  background-image: none !important;
+  color: var(--t-color-on-primary) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: var(--t-radius-full) !important;
+}
+
+/* ---------- 4) الصف الرئيسي: الترحيب، الصلاة، مربع الأقسام ---------- */
+html body .welcome-strip {
+  position: relative;
+  isolation: auto;
+  overflow: visible;
+  transform: none !important;
+  background: var(--t-green-800) !important;
+  background-image: none !important;
+  color: var(--t-color-on-primary) !important;
+  border: 0 !important;
+  border-radius: var(--t-radius-lg) !important;
+  box-shadow: var(--t-shadow-none) !important;
+  padding: var(--t-space-6) !important;
+  gap: var(--t-space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+html[data-theme="dark"] body .welcome-strip {
+  background: #173a30 !important;
+  border: 1px solid var(--t-color-border) !important;
+}
+html body .welcome-strip h1 {
+  color: #fffdf7 !important;
+  text-shadow: none !important;
+  margin: var(--t-space-2) 0 0 !important;
+  font-size: calc(clamp(24px * var(--app-font-scale, 1), 7vw, 30px * var(--app-font-scale, 1)));
+}
+html body .welcome-date {
+  color: var(--t-gold-300) !important;
+  font-size: var(--t-text-sm) !important;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+html body .welcome-strip .hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--t-space-2);
+}
+html body .welcome-strip .chip {
+  background: transparent !important;
+  background-image: none !important;
+  border: 1px solid rgba(231, 213, 168, 0.4) !important;
+  color: #f7efe0 !important;
+  border-radius: var(--t-radius-full) !important;
+  padding: 6px 12px;
+  font-size: var(--t-text-xs);
+  backdrop-filter: none !important;
+  min-height: 32px;
+}
+html body .welcome-strip .chip svg {
+  color: var(--t-gold-300) !important;
+}
+
+html body .prayer-hero {
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  color: var(--t-color-text) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-lg) !important;
+  box-shadow: var(--t-shadow-xs) !important;
+  overflow: hidden;
+}
+html body .prayer-hero-bg {
+  display: none !important;
+}
+html body .prayer-hero-inner {
+  padding: var(--t-space-5) !important;
+  gap: var(--t-space-4) !important;
+}
+html body .prayer-eyebrow,
+html body .prayer-next-big > span {
+  color: var(--t-color-accent-strong) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+}
+html body .prayer-city {
+  color: var(--t-color-primary) !important;
+  font-weight: 600;
+}
+html[data-theme="dark"] body .prayer-city {
+  color: var(--t-color-text) !important;
+}
+html body .prayer-date,
+html body .prayer-next-big small {
+  color: var(--t-color-text-muted) !important;
+}
+html body .prayer-next-big > strong {
+  color: var(--t-color-primary) !important;
+  text-shadow: none !important;
+  font-weight: 700;
+  font-size: calc(clamp(36px * var(--app-font-scale, 1), 11vw, 52px * var(--app-font-scale, 1))) !important;
+  letter-spacing: 0;
+}
+html[data-theme="dark"] body .prayer-next-big > strong {
+  color: var(--t-color-text) !important;
+}
+html body .prayer-countdown {
+  color: var(--t-color-text-soft) !important;
+  font-weight: 600;
+}
+html body .prayer-time-card {
+  background: var(--t-color-surface-sunken) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  padding: 8px 4px;
+}
+html body .prayer-time-card span {
+  color: var(--t-color-text-muted) !important;
+  font-size: var(--t-text-xs);
+}
+html body .prayer-time-card strong {
+  color: var(--t-color-text) !important;
+  font-size: var(--t-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+html body .prayer-time-card.next {
+  background: var(--t-color-accent-soft) !important;
+  border: 1px solid var(--t-color-accent) !important;
+  box-shadow: none !important;
+}
+html body .prayer-controls select,
+html body .prayer-locate,
+html body .prayer-card-btn {
+  background: var(--t-color-surface) !important;
+  color: var(--t-color-text) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-md) !important;
+  min-height: var(--t-touch-min);
+  font-size: var(--t-text-sm);
+  font-weight: 500;
+  box-shadow: none !important;
+}
+html body .prayer-locate {
+  color: var(--t-color-primary) !important;
+  border-color: var(--t-color-border-strong) !important;
+}
+html[data-theme="dark"] body .prayer-locate {
+  color: var(--t-color-accent-strong) !important;
+}
+html body .prayer-error {
+  background: var(--t-color-danger-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--t-color-danger) 35%, transparent) !important;
+  color: var(--t-color-text) !important;
+  border-radius: var(--t-radius-md) !important;
+}
+html body .prayer-warning {
+  color: var(--t-color-warning) !important;
+}
+html body .prayer-skeleton {
+  background: var(--t-color-surface-sunken) !important;
+  border-radius: var(--t-radius-md) !important;
+}
+html body .prayer-loading-note {
+  margin: 4px 0 0;
+  color: var(--t-color-text-muted) !important;
+  font-size: var(--t-text-sm);
+  line-height: 1.6;
+}
+html body .adhan-bar {
+  border-top: var(--border-divider, 1px solid var(--t-color-divider)) !important;
+}
+html body .prayer-times-row {
+  gap: 6px;
+}
+
+/* مربع الأقسام: شبكة ثابتة بلا تمرير أفقي ولا عناصر مقتطعة */
+html body .home-hub {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: var(--t-space-3) !important;
+  overflow: visible !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  scroll-snap-type: none !important;
+}
+html body .hub-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--t-space-3);
+  min-width: 0;
+  min-height: 108px;
+  padding: var(--t-space-4) var(--t-space-2) !important;
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-lg) !important;
+  box-shadow: var(--t-shadow-none) !important;
+  color: var(--t-color-text) !important;
+  transition: border-color var(--t-motion-fast) ease, background var(--t-motion-fast) ease;
+  transform: none !important;
+}
+@media (hover: hover) {
+  html body .hub-tile:hover {
+    border-color: var(--t-color-accent) !important;
+    background: var(--t-color-surface-raised) !important;
+    transform: none !important;
+    box-shadow: var(--t-shadow-none) !important;
+  }
+}
+html body .hub-tile strong,
+html body .hub-tile span {
+  font-size: var(--t-text-sm) !important;
+  font-weight: 600 !important;
+  line-height: 1.4;
+  color: var(--t-color-text) !important;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+html body .hub-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: var(--t-radius-md) !important;
+  background: var(--t-color-primary-soft) !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--t-color-primary) !important;
+}
+html[data-theme="dark"] body .hub-icon {
+  color: var(--t-color-primary) !important;
+}
+html body .hub-tasbih-beads,
+html body .hub-tasbih-core {
+  display: none !important;
+}
+html[data-theme="dark"] body .hub-tile {
+  background: var(--t-color-surface) !important;
+}
+@media (min-width: 720px) {
+  html body .home-hub {
+    grid-template-columns: repeat(8, minmax(0, 1fr)) !important;
+  }
+}
+
+/* ---------- 5) البطاقات المشتركة ---------- */
+html body .section-card,
+html body .hero-card,
+html body .stat-card,
+html body .feature-card,
+html body .game-card,
+html body .question-card,
+html body .exam-card,
+html body .exam-lock-card,
+html body .panel,
+html body .hello-card,
+html body .ch-card,
+html body .challenge-modal,
+html body .fatwa-card,
+html body .adhkar-card,
+html body .adhkar-detail-card,
+html body .adhkar-category-card,
+html body .adhan2-card,
+html body .adhan-panel-card,
+html body .adhan-month-card,
+html body .audio-download-card,
+html body .complaint-card,
+html body .feedback-card,
+html body .approval-card,
+html body .admin-teacher-card,
+html body .arena-card,
+html body .arena-mode-card,
+html body .arena-room-card,
+html body .arena-ranking-card,
+html body .arena-question-card,
+html body .arena-turn-card,
+html body .arena-sheet-card,
+html body .arena-offline-card,
+html body .duel-card,
+html body .duel-sheet,
+html body .hifz-card,
+html body .hifz-hero-card,
+html body .hifz-session .hifz-success-card,
+html body .hifz-settings,
+html body .hifz-cert,
+html body .hifz-badge-card,
+html body .tasbih-settings,
+html body .tasbih-current,
+html body .tasbih-toolbar,
+html body .settings-page .section-card {
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-lg) !important;
+  box-shadow: var(--t-shadow-none) !important;
+  color: var(--t-color-text);
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  transform: none !important;
+}
+@media (hover: hover) {
+  html body .section-card:hover,
+  html body .stat-card:hover,
+  html body .hero-card:hover,
+  html body .game-card:hover,
+  html body .arena-room-card:hover,
+  html body .hifz-card:hover {
+    transform: none !important;
+    box-shadow: var(--t-shadow-none) !important;
+    border-color: var(--t-color-border-strong) !important;
+  }
+}
+html body .section-card,
+html body .hifz-card,
+html body .arena-card,
+html body .duel-card {
+  padding: var(--t-space-5) !important;
+}
+html body .section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--t-space-3);
+  margin-bottom: var(--t-space-4);
+}
+html body .section-head h3 {
+  margin: 0 0 var(--t-space-1);
+  color: var(--t-color-text) !important;
+  font-size: var(--t-text-lg);
+}
+html body .section-head p {
+  margin: 0;
+  color: var(--t-color-text-muted);
+  font-size: var(--t-text-sm);
+}
+html body .stat-card {
+  display: flex;
+  align-items: center;
+  gap: var(--t-space-3);
+  padding: var(--t-space-4) !important;
+  min-width: 0;
+  text-align: start;
+}
+html body .stat-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: var(--t-radius-md) !important;
+  background: var(--t-color-primary-soft) !important;
+  color: var(--t-color-primary) !important;
+}
+html body .stat-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+html body .stat-value {
+  color: var(--t-color-text) !important;
+  font-size: var(--t-text-xl) !important;
+  font-weight: 700;
+  line-height: 1.2;
+}
+html body .stat-label {
+  color: var(--t-color-text-soft) !important;
+  font-size: var(--t-text-sm);
+}
+html body .stat-hint {
+  color: var(--t-color-text-muted) !important;
+  font-size: var(--t-text-xs);
+}
+html body .stat-warning .stat-icon {
+  background: var(--t-color-warning-soft) !important;
+  color: var(--t-color-warning) !important;
+}
+html body .stat-danger .stat-icon {
+  background: var(--t-color-danger-soft) !important;
+  color: var(--t-color-danger) !important;
+}
+html body .stat-success .stat-icon {
+  background: var(--t-color-success-soft) !important;
+  color: var(--t-color-success) !important;
+}
+
+/* ---------- 6) الأزرار: أساسي / ثانوي / هادئ / خطر ---------- */
+html body .primary-button,
+html body .btn-primary,
+html body .btn-primary:not(.btn-ghost),
+html body .success-button,
+html body .arena-primary,
+html body .duel-gold-button,
+html body .hifz-btn-primary,
+html body .adhan-perm-btn,
+html body .adhan-log-btn,
+html body .send-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--t-space-2);
+  min-height: var(--t-touch-min);
+  padding: 10px 18px !important;
+  background: var(--t-action) !important;
+  background-image: none !important;
+  color: var(--t-on-action) !important;
+  border: 1px solid transparent !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+  font-family: var(--t-font-ui) !important;
+  font-size: var(--t-text-md) !important;
+  font-weight: 600 !important;
+  line-height: 1.4;
+  cursor: pointer;
+  text-decoration: none;
+  filter: none !important;
+  transform: none !important;
+  transition: background var(--t-motion-fast) ease, border-color var(--t-motion-fast) ease,
+    color var(--t-motion-fast) ease;
+}
+html body .primary-button:hover:not(:disabled),
+html body .btn-primary:hover:not(:disabled),
+html body .success-button:hover:not(:disabled),
+html body .arena-primary:hover:not(:disabled),
+html body .duel-gold-button:hover:not(:disabled),
+html body .hifz-btn-primary:hover:not(:disabled),
+html body .adhan-perm-btn:hover:not(:disabled),
+html body .send-button:hover:not(:disabled) {
+  background: var(--t-action-hover) !important;
+  filter: none !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body .hifz-btn-primary,
+html[data-theme="dark"] body .arena-primary,
+html[data-theme="dark"] body .duel-gold-button,
+html[data-theme="dark"] body .primary-button {
+  color: var(--t-on-action) !important;
+}
+
+/* ثانوي: سطح بحدود واضحة */
+html body .ghost-button,
+html body .btn,
+html body .btn-ghost,
+html body .duel-ghost-button,
+html body .hifz-btn-ghost,
+html body .hifz-btn,
+html body .arena-ghost,
+html body .chip-toggle,
+html body .back-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--t-space-2);
+  min-height: var(--t-touch-min);
+  padding: 9px 16px !important;
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  color: var(--t-color-text) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+  font-family: var(--t-font-ui) !important;
+  font-size: var(--t-text-sm) !important;
+  font-weight: 500 !important;
+  line-height: 1.4;
+  cursor: pointer;
+  filter: none !important;
+  transform: none !important;
+  transition: background var(--t-motion-fast) ease, border-color var(--t-motion-fast) ease;
+}
+html body .ghost-button:hover:not(:disabled),
+html body .btn-ghost:hover:not(:disabled),
+html body .duel-ghost-button:hover:not(:disabled),
+html body .hifz-btn-ghost:hover:not(:disabled),
+html body .hifz-btn:hover:not(:disabled),
+html body .chip-toggle:hover:not(:disabled) {
+  background: var(--t-color-surface-sunken) !important;
+  border-color: var(--t-color-border-strong) !important;
+  filter: none !important;
+  transform: none !important;
+}
+html body .btn {
+  border-color: var(--t-color-border-strong) !important;
+}
+html body .btn-ghost {
+  border-color: var(--t-color-border) !important;
+}
+html body .btn-sm,
+html body .hifz-btn.hifz-small {
+  min-height: 36px;
+  padding: 6px 12px !important;
+  font-size: var(--t-text-xs) !important;
+}
+html body .btn-icon,
+html body .icon-button,
+html body .hifz-icon-btn,
+html body .duel-icon-button {
+  display: grid;
+  place-items: center;
+  width: var(--t-touch-min);
+  height: var(--t-touch-min);
+  padding: 0 !important;
+  background: var(--t-color-surface) !important;
+  color: var(--t-color-text) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+}
+html body .hifz-icon-btn.is-active,
+html body .icon-button.active {
+  background: var(--t-color-primary-soft) !important;
+  color: var(--t-color-primary) !important;
+  border-color: var(--t-color-primary) !important;
+}
+html body .hifz-btn-gold {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--t-space-2);
+  min-height: var(--t-touch-min);
+  padding: 10px 18px !important;
+  background: var(--t-color-accent-soft) !important;
+  background-image: none !important;
+  color: var(--t-color-accent-strong) !important;
+  border: 1px solid var(--t-color-accent) !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+  font-size: var(--t-text-md) !important;
+  font-weight: 600 !important;
+  transform: none !important;
+}
+html body .hifz-btn-gold:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--t-color-accent-soft) 80%, var(--t-color-accent) 20%) !important;
+  transform: none !important;
+}
+html body .hifz-btn-danger,
+html body .danger-button,
+html body .btn-danger,
+html[data-theme="dark"] body .danger-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--t-space-2);
+  min-height: var(--t-touch-min);
+  padding: 9px 16px !important;
+  background: var(--t-color-danger-soft) !important;
+  color: var(--t-color-danger) !important;
+  border: 1px solid color-mix(in srgb, var(--t-color-danger) 45%, transparent) !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+  font-size: var(--t-text-sm) !important;
+  font-weight: 600 !important;
+  transform: none !important;
+}
+html body .danger-button:hover:not(:disabled),
+html body .hifz-btn-danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--t-color-danger-soft) 75%, var(--t-color-danger) 25%) !important;
+}
+html body .hifz-btn.hifz-danger {
+  border-color: color-mix(in srgb, var(--t-color-danger) 45%, transparent) !important;
+}
+html body button:disabled,
+html body .btn:disabled {
+  opacity: 0.5 !important;
+  cursor: not-allowed;
+}
+html body button .emoji,
+html body .btn .emoji {
+  display: none;
+}
+
+/* شريط الإجراءات */
+html body .action-strip,
+html body .hifz-actions,
+html body .form-actions,
+html body .arena-actions,
+html body .duel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--t-space-3);
+  align-items: center;
+}
+
+/* ---------- 7) الحقول والاختيارات ---------- */
+html body input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([type="hidden"]),
+html body select,
+html body textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--t-touch-min);
+  padding: 10px 12px !important;
+  background: var(--t-color-surface-raised) !important;
+  color: var(--t-color-text) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+  font-family: var(--t-font-ui) !important;
+  font-size: var(--t-text-md) !important;
+  line-height: 1.5;
+  transition: border-color var(--t-motion-fast) ease, box-shadow var(--t-motion-fast) ease;
+}
+html body textarea {
+  min-height: 96px;
+  line-height: var(--t-leading-relaxed);
+}
+html body input::placeholder,
+html body textarea::placeholder {
+  color: var(--t-color-text-muted);
+  opacity: 0.8;
+}
+html body input:focus-visible,
+html body select:focus-visible,
+html body textarea:focus-visible,
+html body button:focus-visible,
+html body a:focus-visible,
+html body [role="button"]:focus-visible,
+html body .nav-item:focus-visible {
+  outline: 2px solid var(--t-color-accent) !important;
+  outline-offset: 2px !important;
+  box-shadow: var(--t-focus-ring) !important;
+}
+html body input:focus:not(:focus-visible),
+html body select:focus:not(:focus-visible),
+html body textarea:focus:not(:focus-visible) {
+  border-color: var(--t-color-accent) !important;
+}
+html body .field,
+html body .hifz-field,
+html body .arena-field,
+html body .duel-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--t-space-2);
+  min-width: 0;
+}
+html body .field-label,
+html body .hifz-field > span,
+html body .arena-field-label,
+html body .duel-field > span {
+  color: var(--t-color-text-soft) !important;
+  font-size: var(--t-text-sm) !important;
+  font-weight: 600 !important;
+}
+html body .field-hint,
+html body .hifz-small {
+  color: var(--t-color-text-muted) !important;
+  font-size: var(--t-text-xs) !important;
+}
+html body .field-error,
+html body .hifz-error,
+html body .game-error,
+html body .arena-error,
+html body .duel-error,
+html body .error-box {
+  background: var(--t-color-danger-soft) !important;
+  color: var(--t-color-danger) !important;
+  border: 1px solid color-mix(in srgb, var(--t-color-danger) 35%, transparent) !important;
+  border-radius: var(--t-radius-md) !important;
+  padding: 10px 12px !important;
+  font-size: var(--t-text-sm);
+  font-weight: 500;
+}
+html body input[type="checkbox"],
+html body input[type="radio"] {
+  accent-color: var(--t-color-primary);
+}
+html body input[type="range"] {
+  accent-color: var(--t-color-primary);
+}
+
+/* ---------- 8) التبويبات والشرائح والوسوم ---------- */
+html body .hifz-tabs,
+html body .adhkar-tabs,
+html body .adhkar-kind-tabs,
+html body .chip-row,
+html body .hifz-chips,
+html body .arena-chips,
+html body .fatwa-chips,
+html body .duel-actions,
+html body .form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--t-space-2);
+  align-items: center;
+}
+html body .hifz-tabs {
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  margin-bottom: var(--t-space-4) !important;
+  gap: var(--t-space-2) !important;
+}
+html body .hifz-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--t-touch-min);
+  padding: 8px 12px !important;
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  color: var(--t-color-text-soft) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-full) !important;
+  box-shadow: none !important;
+  font-size: var(--t-text-sm) !important;
+  font-weight: 500 !important;
+  white-space: normal;
+}
+html body .hifz-tab.is-active,
+html body .hifz-chip.is-active,
+html body .arena-chip.on,
+html body .duel-seg button.is-on {
+  background: var(--t-color-primary) !important;
+  background-image: none !important;
+  color: var(--t-color-on-primary) !important;
+  border-color: var(--t-color-primary) !important;
+  box-shadow: none !important;
+}
+html[data-theme="dark"] body .hifz-tab.is-active,
+html[data-theme="dark"] body .hifz-chip.is-active,
+html[data-theme="dark"] body .arena-chip.on,
+html[data-theme="dark"] body .duel-seg button.is-on {
+  background: var(--t-action) !important;
+  color: var(--t-on-action) !important;
+  border-color: var(--t-action) !important;
+}
+html body .chip,
+html body .hifz-chip,
+html body .arena-chip,
+html body .arena-segment,
+html body .level-chip,
+html body .badge,
+html body .role-pill,
+html body .meta-chip,
+html body .hifz-level-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px !important;
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  color: var(--t-color-text-soft) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-full) !important;
+  box-shadow: none !important;
+  font-size: var(--t-text-xs) !important;
+  font-weight: 500 !important;
+}
+html body .badge-success,
+html body .badge-info {
+  background: var(--t-color-success-soft) !important;
+  color: var(--t-color-success) !important;
+  border-color: color-mix(in srgb, var(--t-color-success) 30%, transparent) !important;
+}
+html body .badge-warning {
+  background: var(--t-color-warning-soft) !important;
+  color: var(--t-color-warning) !important;
+  border-color: color-mix(in srgb, var(--t-color-warning) 35%, transparent) !important;
+}
+html body .badge-danger {
+  background: var(--t-color-danger-soft) !important;
+  color: var(--t-color-danger) !important;
+  border-color: color-mix(in srgb, var(--t-color-danger) 35%, transparent) !important;
+}
+html body .hifz-chip {
+  background: var(--t-color-surface) !important;
+  color: var(--t-color-text-soft) !important;
+}
+html body .chip.active,
+html body .tab.active,
+html body .tab.is-active,
+html body .arena-segment.on,
+html body .arena-level.on,
+html body .arena-option.picked,
+html body .arena-word.picked,
+html body .arena-avatar-choice.on,
+html body .juz-chip.active,
+html body .shape-dot.active {
+  background: var(--t-color-primary) !important;
+  background-image: none !important;
+  color: var(--t-color-on-primary) !important;
+  border-color: var(--t-color-primary) !important;
+}
+
+/* ---------- 9) النوافذ المنبثقة والأوراق السفلية ---------- */
+html body .modal-backdrop,
+html body .hifz-modal-backdrop,
+html body .arena-sheet-backdrop,
+html body .duel-sheet-backdrop,
+html body .fatwa-sheet-backdrop,
+html body .audio-downloader-modal-backdrop,
+html body .ayah-audio-sheet-backdrop {
+  background: rgba(12, 20, 16, 0.55) !important;
+  backdrop-filter: blur(2px) !important;
+  -webkit-backdrop-filter: blur(2px) !important;
+}
+html body .modal,
+html body .hifz-modal,
+html body .arena-sheet,
+html body .arena-sheet-card,
+html body .duel-sheet,
+html body .fatwa-sheet,
+html body .fatwa-sheet-a,
+html body .audio-downloader-modal,
+html body .ayah-audio-sheet,
+html body .mushaf-ayah-sheet {
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  color: var(--t-color-text) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-xl) !important;
+  box-shadow: var(--t-shadow-md) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html body .modal h3,
+html body .hifz-modal h3,
+html body .arena-sheet-head h3,
+html body .fatwa-sheet-q,
+html body .duel-sheet h3 {
+  color: var(--t-color-text) !important;
+  font-family: var(--t-font-ui);
+  font-weight: 600;
+}
+html body .hifz-modal {
+  border-color: var(--t-color-border) !important;
+}
+
+/* ---------- 10) الحفظ والتسميع ---------- */
+html body .hifz-app {
+  --h-bg: var(--t-color-bg);
+  --h-card: var(--t-color-surface);
+  --h-card-2: var(--t-color-surface-sunken);
+  --h-text: var(--t-color-text);
+  --h-muted: var(--t-color-text-muted);
+  --h-border: var(--t-color-border);
+  --h-gold: var(--t-color-accent);
+  --h-gold-strong: var(--t-color-accent-strong);
+  --h-gold-soft: var(--t-color-accent-soft);
+  --h-green: var(--t-color-primary);
+  --h-green-2: var(--t-color-primary-hover);
+  --h-green-soft: var(--t-color-primary-soft);
+  --h-danger: var(--t-color-danger);
+  --h-danger-soft: var(--t-color-danger-soft);
+  --h-warn: var(--t-color-warning);
+  --h-warn-soft: var(--t-color-warning-soft);
+  --h-ok: var(--t-color-success);
+  --h-shadow: none;
+  --h-radius: var(--t-radius-lg);
+  color: var(--t-color-text);
+  padding: var(--t-space-4) var(--t-page-padding) var(--t-space-10) !important;
+  background: transparent !important;
+  font-family: var(--t-font-ui) !important;
+  line-height: var(--t-leading-normal);
+}
+html[data-theme="dark"] body .hifz-app {
+  --h-bg: var(--t-color-bg);
+  --h-card: var(--t-color-surface);
+  --h-card-2: var(--t-color-surface-sunken);
+  --h-text: var(--t-color-text);
+  --h-muted: var(--t-color-text-muted);
+  --h-border: var(--t-color-border);
+  --h-gold: var(--t-color-accent);
+  --h-gold-strong: var(--t-color-accent-strong);
+  --h-gold-soft: var(--t-color-accent-soft);
+  --h-green: var(--t-color-primary);
+  --h-green-2: var(--t-color-primary-hover);
+  --h-green-soft: var(--t-color-primary-soft);
+  --h-danger: var(--t-color-danger);
+  --h-danger-soft: var(--t-color-danger-soft);
+  --h-warn: var(--t-color-warning);
+  --h-warn-soft: var(--t-color-warning-soft);
+  --h-ok: var(--t-color-success);
+  --h-shadow: none;
+}
+html body .hifz-hero-card {
+  border-color: var(--t-color-border) !important;
+}
+html body .hifz-brand-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--t-radius-md) !important;
+  background: var(--t-color-primary-soft) !important;
+  background-image: none !important;
+  border: 0 !important;
+  color: var(--t-color-primary) !important;
+  font-size: 1.25rem;
+}
+html body .hifz-title {
+  color: var(--t-color-text) !important;
+  font-family: var(--t-font-display) !important;
+  font-size: var(--t-text-2xl) !important;
+  font-weight: 600 !important;
+  line-height: 1.5 !important;
+  padding-bottom: 2px;
+}
+html body .hifz-h2 {
+  color: var(--t-color-text) !important;
+  font-family: var(--t-font-ui) !important;
+  font-size: var(--t-text-xl) !important;
+  font-weight: 600 !important;
+}
+html body .hifz-card h3,
+html body .hifz-card h4,
+html body .hifz-panel h3 {
+  color: var(--t-color-text) !important;
+  font-family: var(--t-font-ui);
+  font-weight: 600 !important;
+}
+html body .hifz-card h3 { font-size: var(--t-text-lg) !important; }
+html body .hifz-card h4 { font-size: var(--t-text-md) !important; }
+html body .hifz-muted,
+html body .hifz-empty p {
+  color: var(--t-color-text-muted) !important;
+}
+html body .hifz-note {
+  background: var(--t-color-surface-sunken) !important;
+  border-inline-start: 3px solid var(--t-color-accent) !important;
+  border-radius: var(--t-radius-sm) !important;
+  color: var(--t-color-text-soft) !important;
+}
+html body .hifz-btn {
+  border-radius: var(--t-radius-md) !important;
+  border-color: var(--t-color-border) !important;
+  font-weight: 600 !important;
+  min-height: var(--t-touch-min);
+  font-size: var(--t-text-sm) !important;
+}
+html body .hifz-btn-primary {
+  border-color: transparent !important;
+  color: var(--t-on-action) !important;
+}
+html body .hifz-btn-gold {
+  color: var(--t-color-accent-strong) !important;
+}
+html body .hifz-btn-ghost {
+  background: transparent !important;
+}
+html body .hifz-chip {
+  min-height: 36px;
+  padding: 6px 12px !important;
+  border-radius: var(--t-radius-full) !important;
+}
+html body .hifz-field select,
+html body .hifz-field input,
+html body .hifz-input,
+html body .hifz-textarea,
+html body .hifz-chat-form input {
+  background: var(--t-color-surface-raised) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-md) !important;
+  color: var(--t-color-text) !important;
+  font-size: var(--t-text-md) !important;
+}
+html body .hifz-field input:focus,
+html body .hifz-field select:focus,
+html body .hifz-input:focus,
+html body .hifz-textarea:focus {
+  outline: 2px solid var(--t-color-accent) !important;
+  outline-offset: 1px;
+  box-shadow: var(--t-focus-ring) !important;
+}
+html body .hifz-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--t-space-3);
+  padding: var(--t-space-8) var(--t-space-4);
+  text-align: center;
+  background: var(--t-color-surface);
+  border: 1px dashed var(--t-color-border-strong);
+  border-radius: var(--t-radius-lg);
+}
+html body .hifz-progress,
+html body .hifz-bar {
+  background: var(--t-color-surface-sunken) !important;
+  border-radius: var(--t-radius-full) !important;
+}
+html body .hifz-progress span,
+html body .hifz-bar span {
+  background: var(--t-color-primary) !important;
+  background-image: none !important;
+  border-radius: var(--t-radius-full) !important;
+}
+html body .hifz-ayah-card {
+  background: var(--t-color-surface-raised) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+}
+html body .hifz-step.is-active {
+  background: var(--t-color-surface) !important;
+  border-color: var(--t-color-accent) !important;
+  background-image: none !important;
+}
+html body .hifz-step-dot {
+  background: var(--t-color-primary-soft) !important;
+  color: var(--t-color-primary) !important;
+  background-image: none !important;
+}
+html body .hifz-bubble.is-user,
+html body .hifz-bubble.is-me {
+  background: var(--t-color-primary) !important;
+  background-image: none !important;
+  color: var(--t-color-on-primary) !important;
+}
+html[data-theme="dark"] body .hifz-bubble.is-user,
+html[data-theme="dark"] body .hifz-bubble.is-me {
+  background: var(--t-action) !important;
+  color: var(--t-on-action) !important;
+}
+html body .hifz-absence-card,
+html body .hifz-level-row.is-current,
+html body .hifz-badge-card.is-earned {
+  background: var(--t-color-accent-soft) !important;
+  background-image: none !important;
+  border-color: var(--t-color-accent) !important;
+}
+html body .hifz-mic {
+  background: var(--t-action) !important;
+  background-image: none !important;
+  color: var(--t-on-action) !important;
+  box-shadow: none !important;
+}
+html body .hifz-modal {
+  border-color: var(--t-color-border) !important;
+  border-radius: var(--t-radius-xl) !important;
+  box-shadow: var(--t-shadow-md) !important;
+}
+html body .hifz-runner-layer {
+  background: var(--t-color-bg) !important;
+  color: var(--t-color-text) !important;
+}
+html body .hifz-badge-icon {
+  background: var(--t-color-accent-soft) !important;
+  border-radius: var(--t-radius-md) !important;
+}
+html body .hifz-error {
+  border-radius: var(--t-radius-md) !important;
+}
+html body .hifz-success,
+html body .hifz-ok {
+  color: var(--t-color-success) !important;
+}
+html body .hifz-bad,
+html body .hifz-danger {
+  color: var(--t-color-danger) !important;
+}
+
+/* ---------- 11) التحديات والساحة والمبارزات ---------- */
+html body .arena-page,
+html body .duel-page,
+html body .challenge-page,
+html body .arena-page * {
+  --arena-radius: var(--t-radius-lg);
+}
+html body .arena-page,
+html body .duel-page,
+html body .challenge-page {
+  background: transparent !important;
+  color: var(--t-color-text) !important;
+  min-height: 0 !important;
+}
+html body .arena-hero,
+html body .arena-hero-mini,
+html body .arena-result-hero,
+html body .ch-hero,
+html body .duel-rank-box {
+  background: var(--t-green-800) !important;
+  background-image: none !important;
+  color: var(--t-color-on-primary) !important;
+  border: 0 !important;
+  border-radius: var(--t-radius-lg) !important;
+  box-shadow: var(--t-shadow-none) !important;
+  padding: var(--t-space-5) !important;
+}
+html[data-theme="dark"] body .arena-hero,
+html[data-theme="dark"] body .arena-hero-mini,
+html[data-theme="dark"] body .arena-result-hero,
+html[data-theme="dark"] body .ch-hero,
+html[data-theme="dark"] body .duel-rank-box {
+  background: #173a30 !important;
+  border: 1px solid var(--t-color-border) !important;
+}
+html body .arena-hero h1,
+html body .arena-hero-mini h2,
+html body .arena-hero h2,
+html body .arena-result-hero h2,
+html body .ch-hero h2 {
+  color: #fffdf7 !important;
+  font-family: var(--t-font-display) !important;
+  font-weight: 600;
+}
+html body .arena-hero p,
+html body .arena-hero-mini p,
+html body .arena-eyebrow,
+html body .arena-hero .arena-muted,
+html body .ch-hero p {
+  color: rgba(255, 251, 242, 0.8) !important;
+}
+html body .arena-hero .arena-eyebrow,
+html body .ch-hero .eyebrow {
+  color: var(--t-gold-300) !important;
+}
+html body .arena-mode-card,
+html body .arena-offline-card,
+html body .arena-room-card,
+html body .arena-ranking-card,
+html body .arena-code-card,
+html body .arena-turn-card,
+html body .arena-history-row,
+html body .arena-scoreboard,
+html body .arena-player,
+html body .arena-question-card,
+html body .arena-option,
+html body .arena-word,
+html body .arena-steps,
+html body .duel-sheet,
+html body .duel-card,
+html body .duel-history-row {
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  color: var(--t-color-text) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-lg) !important;
+  box-shadow: var(--t-shadow-none) !important;
+}
+html body .arena-mode-icon {
+  background: var(--t-color-primary-soft) !important;
+  background-image: none !important;
+  color: var(--t-color-primary) !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+}
+html body .arena-mode-card strong,
+html body .arena-card h3,
+html body .arena-mode-card h3,
+html body .duel-card h3,
+html body .ch-card h3 {
+  color: var(--t-color-text) !important;
+}
+html body .arena-muted,
+html body .arena-page .muted,
+html body .duel-hint {
+  color: var(--t-color-text-muted) !important;
+}
+html body .arena-primary,
+html body .duel-gold-button {
+  background: var(--t-action) !important;
+  color: var(--t-on-action) !important;
+  border-color: transparent !important;
+  min-height: var(--t-touch-min);
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+}
+html body .arena-option.correct,
+html body .arena-correct {
+  background: var(--t-color-success-soft) !important;
+  border-color: var(--t-color-success) !important;
+  color: var(--t-color-success) !important;
+}
+html body .arena-option.wrong,
+html body .arena-error,
+html body .duel-error {
+  background: var(--t-color-danger-soft) !important;
+  border-color: var(--t-color-danger) !important;
+  color: var(--t-color-danger) !important;
+}
+html body .arena-error,
+html body .duel-error {
+  border: 1px solid color-mix(in srgb, var(--t-color-danger) 35%, transparent) !important;
+  border-radius: var(--t-radius-md) !important;
+}
+html body .arena-note,
+html body .duel-notice-card {
+  background: var(--t-color-warning-soft) !important;
+  color: var(--t-color-warning) !important;
+  border: 1px solid color-mix(in srgb, var(--t-color-warning) 35%, transparent) !important;
+  border-radius: var(--t-radius-md) !important;
+}
+html body .arena-chip,
+html body .arena-pill,
+html body .arena-result-chip {
+  background: var(--t-color-surface) !important;
+  border: var(--t-border-default) !important;
+  color: var(--t-color-text-soft) !important;
+  background-image: none !important;
+}
+html body .arena-rank,
+html body .arena-avatar,
+html body .arena-history-rank,
+html body .duel-avatar,
+html body .duel-rank {
+  background: var(--t-color-primary-soft) !important;
+  background-image: none !important;
+  color: var(--t-color-primary) !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+}
+html body .arena-trophy,
+html body .duel-trophy,
+html body .duel-cup-glow,
+html body .duel-cup-halo,
+html body .duel-trophy-rays,
+html body .duel-trophy-spotlights,
+html body .arena-cup-spark,
+html body .arena-celebrate-emoji {
+  display: none !important;
+}
+html body .duel-tiles {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: var(--t-space-3) !important;
+}
+html body .duel-tile {
+  min-width: 0;
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-lg) !important;
+  box-shadow: var(--t-shadow-none) !important;
+  color: var(--t-color-text) !important;
+}
+html body .duel-tile::after,
+html body .duel-tile::before {
+  display: none !important;
+}
+html body .duel-tile-glyph,
+html body .duel-tile-gold .duel-tile-glyph,
+html body .duel-tile-sand .duel-tile-glyph,
+html body .duel-tile-teal .duel-tile-glyph {
+  background: var(--t-color-primary-soft) !important;
+  background-image: none !important;
+  color: var(--t-color-primary) !important;
+  border: 0 !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: none !important;
+}
+html body .duel-tile-title {
+  color: var(--t-color-text) !important;
+  font-weight: 600 !important;
+}
+html body .duel-tile-copy,
+html body .duel-tile small {
+  color: var(--t-color-text-muted) !important;
+}
+html body .duel-rank-box {
+  border: 0 !important;
+  border-radius: var(--t-radius-lg) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html body .duel-gold-button {
+  min-height: var(--t-touch-min);
+}
+html body .arena-room-code,
+html body .arena-code,
+html body .duel-room-code {
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace !important;
+  letter-spacing: 0.08em;
+}
+html body .ch-track,
+html body .ch-bar {
+  background: var(--t-color-surface-sunken) !important;
+  border-radius: var(--t-radius-full) !important;
+}
+html body .ch-bar > span {
+  background: var(--t-color-primary) !important;
+  background-image: none !important;
+}
+html body .ch-level.is-done {
+  background: var(--t-color-success-soft) !important;
+  color: var(--t-color-success) !important;
+  background-image: none !important;
+}
+
+/* ---------- 12) التسبيح والأذكار والأذان ---------- */
+html body .tasbih-page {
+  background: transparent !important;
+  color: var(--t-color-text) !important;
+}
+html body .tasbih-head h2 {
+  color: var(--t-color-text) !important;
+  font-family: var(--t-font-display) !important;
+  font-weight: 600 !important;
+}
+html body .tasbih-eyebrow {
+  background: var(--t-color-accent-soft) !important;
+  border: 1px solid var(--t-color-accent) !important;
+  color: var(--t-color-accent-strong) !important;
+  border-radius: var(--t-radius-full) !important;
+}
+html body .tasbih-current {
+  background: var(--t-color-surface) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-lg) !important;
+  box-shadow: var(--t-shadow-none) !important;
+}
+html body .tasbih-current p {
+  color: var(--t-color-primary) !important;
+  font-family: var(--t-font-quran) !important;
+  text-shadow: none !important;
+}
+html body .tasbih-current-label,
+html body .tasbih-selected-meta {
+  color: var(--t-color-accent-strong) !important;
+}
+html body .tasbih-selected-meta span {
+  background: var(--t-color-surface-sunken) !important;
+  border: 1px solid var(--t-color-border) !important;
+}
+html body .tasbih-toolbar {
+  background: var(--t-color-surface) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-lg) !important;
+  backdrop-filter: none !important;
+}
+html body .shape-dot {
+  background: var(--t-color-surface) !important;
+  border: var(--t-border-default) !important;
+  color: var(--t-color-text-soft) !important;
+  border-radius: var(--t-radius-full) !important;
+}
+html body .tasbih-dhikr-list .chip {
+  background: var(--t-color-surface) !important;
+  border: var(--t-border-default) !important;
+}
+html body .tasbih-dhikr-list .chip.active {
+  background: var(--t-color-primary) !important;
+  color: var(--t-color-on-primary) !important;
+  border-color: var(--t-color-primary) !important;
+}
+html body .tasbih-ring,
+html body .tasbih-inner,
+html body .tasbih-cord,
+html body .tasbih-tassel,
+html body .tasbih-imame,
+html body .tasbih-progress-glow,
+html body .tasbih-halo {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html body .tasbih-ring,
+html body .tasbih-inner {
+  background: var(--t-color-surface) !important;
+  border: 1px solid var(--t-color-border) !important;
+}
+html body .tasbih-progress-glow,
+html body .tasbih-halo {
+  background: transparent !important;
+  border: 1px dashed var(--t-color-border-strong) !important;
+}
+html body .beads-ring .bead,
+html body .tasbih-beads .bead {
+  background: var(--t-color-surface-raised) !important;
+  border: 1px solid var(--t-color-border-strong) !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html body .beads-ring .bead.lit,
+html body .tasbih-beads .bead.lit {
+  background: var(--t-color-primary) !important;
+  border-color: var(--t-color-primary) !important;
+}
+html body .tasbih-beads .bead.is-marker,
+html body .tasbih-imame,
+html body .tasbih-tassel {
+  background: var(--t-color-accent) !important;
+  border-color: var(--t-color-accent) !important;
+}
+html body .adhkar-tabs button,
+html body .adhkar-kind-tabs button,
+html body .adhkar-category-item {
+  background: var(--t-color-surface) !important;
+  border: var(--t-border-default) !important;
+  color: var(--t-color-text-soft) !important;
+  border-radius: var(--t-radius-full) !important;
+  box-shadow: none !important;
+}
+html body .adhkar-tabs button.active,
+html body .adhkar-kind-tabs button.active,
+html body .adhkar-category-item.active,
+html body .adhkar-category-item.is-active {
+  background: var(--t-color-primary) !important;
+  color: var(--t-color-on-primary) !important;
+  border-color: var(--t-color-primary) !important;
+}
+html body .adhan2-glow,
+html body .adhan-panel-hero-glow,
+html body .adhan-play-btn.is-playing {
+  display: none !important;
+}
+html body .adhan-panel-hero,
+html body .adhan2-card,
+html body .adhan-tone-current {
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  border: var(--t-border-default) !important;
+  color: var(--t-color-text) !important;
+  box-shadow: none !important;
+  border-radius: var(--t-radius-lg) !important;
+}
+html body .adhan-switch.is-on .adhan-switch-track,
+html body .adhan-pill-switch.is-on,
+html body .adhan-play-btn.is-playing {
+  background: var(--t-color-primary) !important;
+  background-image: none !important;
+  color: var(--t-color-on-primary) !important;
+  border-color: var(--t-color-primary) !important;
+}
+html body .adhan-prayer-badge {
+  background: var(--t-color-accent-soft) !important;
+  color: var(--t-color-accent-strong) !important;
+  background-image: none !important;
+  border-radius: var(--t-radius-full) !important;
+}
+html body .adhan2-stop {
+  background: var(--t-color-danger-soft) !important;
+  color: var(--t-color-danger) !important;
+  background-image: none !important;
+}
+
+/* ---------- 13) المصادقة والحساب ---------- */
+html body .auth-shell {
+  background: var(--t-color-bg) !important;
+  background-image: none !important;
+  padding: var(--t-space-4) !important;
+}
+html body .auth-card {
+  background: var(--t-color-surface) !important;
+  background-image: none !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-xl) !important;
+  box-shadow: var(--t-shadow-sm) !important;
+  min-height: 0 !important;
+  width: min(980px, 100%) !important;
+}
+html body .login-veil {
+  display: none !important;
+}
+html body .tree-layer {
+  opacity: 0.18 !important;
+}
+html body .form-pane {
+  width: min(420px, 100%) !important;
+  padding: clamp(20px, 5vw, 40px) !important;
+  gap: var(--t-space-5) !important;
+}
+html body .brand-tag {
+  color: var(--t-color-accent-strong) !important;
+  letter-spacing: 0.02em !important;
+  font-size: var(--t-text-xs) !important;
+  font-weight: 600 !important;
+}
+html body .segmented,
+html body .tabs,
+html body .type-tabs {
+  background: var(--t-color-surface-sunken) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-md) !important;
+  padding: 3px !important;
+  box-shadow: none !important;
+}
+html body .segment {
+  min-height: 38px;
+  border-radius: var(--t-radius-sm) !important;
+  color: var(--t-color-text-soft) !important;
+  font-size: var(--t-text-sm);
+  background: transparent !important;
+}
+html body .segment.is-on {
+  background: var(--t-color-surface-raised) !important;
+  color: var(--t-color-primary) !important;
+  box-shadow: var(--t-shadow-xs) !important;
+  font-weight: 600;
+}
+html body .hello-card {
+  background: var(--t-color-surface) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-lg) !important;
+  box-shadow: none !important;
+  padding: var(--t-space-5) !important;
+}
+html body .portal-grid {
+  gap: var(--t-space-4) !important;
+}
+html body .app-user .badge {
+  background: var(--t-color-primary-soft) !important;
+  color: var(--t-color-primary) !important;
+}
+
+/* ---------- 14) حالات التحميل والخطأ والفراغ والنجاح ---------- */
+html body .empty-state,
+html body .state-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--t-space-2);
+  padding: var(--t-space-8) var(--t-space-4);
+  background: var(--t-color-surface);
+  border: 1px dashed var(--t-color-border-strong);
+  border-radius: var(--t-radius-lg);
+  color: var(--t-color-text-soft);
+  text-align: center;
+  min-height: 140px;
+}
+html body .empty-state h4,
+html body .state-panel h4 {
+  margin: 0;
+  color: var(--t-color-text) !important;
+  font-size: var(--t-text-lg) !important;
+  font-weight: 600;
+}
+html body .empty-state p,
+html body .state-panel p {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--t-color-text-muted);
+  font-size: var(--t-text-sm);
+  line-height: var(--t-leading-normal);
+}
+html body .state-panel-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--t-radius-full);
+  background: var(--t-color-primary-soft);
+  color: var(--t-color-primary);
+  margin-bottom: var(--t-space-1);
+}
+html body .state-panel[data-tone="error"] .state-panel-icon,
+html body .state-panel[data-tone="offline"] .state-panel-icon {
+  background: var(--t-color-danger-soft);
+  color: var(--t-color-danger);
+}
+html body .state-panel[data-tone="success"] .state-panel-icon {
+  background: var(--t-color-success-soft);
+  color: var(--t-color-success);
+}
+html body .state-panel[data-tone="warning"] .state-panel-icon,
+html body .state-panel[data-tone="sync"] .state-panel-icon {
+  background: var(--t-color-warning-soft);
+  color: var(--t-color-warning);
+}
+html body .state-panel-action {
+  margin-top: var(--t-space-3);
+}
+html body .skeleton-line {
+  background: var(--t-color-surface-sunken) !important;
+  background-image: none !important;
+  border-radius: var(--t-radius-sm) !important;
+  animation: thimar-pulse 1.6s ease-in-out infinite;
+}
+html body .spinner,
+html body .duel-spinner {
+  border: 2px solid var(--t-color-border) !important;
+  border-top-color: var(--t-color-primary) !important;
+  border-radius: 50% !important;
+}
+html body .badge-info,
+html body .hifz-success,
+html body .hifz-saved-report,
+html body .hifz-note.success {
+  border-radius: var(--t-radius-md);
+}
+html body .notice,
+html body .alert,
+html body .flash,
+html body .toast,
+html body .floating-toast {
+  background: var(--t-color-surface-raised) !important;
+  color: var(--t-color-text) !important;
+  border: var(--t-border-default) !important;
+  border-radius: var(--t-radius-md) !important;
+  box-shadow: var(--t-shadow-sm) !important;
+}
+html body .internet-status,
+html body .offline-banner {
+  background: var(--t-color-warning-soft) !important;
+  color: var(--t-color-warning) !important;
+  border: 1px solid color-mix(in srgb, var(--t-color-warning) 35%, transparent) !important;
+  border-radius: var(--t-radius-md) !important;
+}
+html body .connection-row,
+html body .student-row,
+html body .notification-card,
+html body .submission-chip,
+html body .conversation-item,
+html body .ayah-row {
+  border-radius: var(--t-radius-md) !important;
+  border-color: var(--t-color-border) !important;
+}
+html body .conversation-item.active {
+  background: var(--t-color-primary-soft) !important;
+  background-image: none !important;
+}
+html body .conversation-avatar,
+html body .chat-sidebar,
+html body .chat-thread,
+html body .thread-messages,
+html body .message.mine,
+html body .robot-glow,
+html body .robot-head,
+html body .robot-body,
+html body .robot-panel-head {
+  background-image: none !important;
+  box-shadow: none !important;
+}
+html body .conversation-avatar,
+html body .message.mine,
+html body .send-button {
+  background-color: var(--t-action) !important;
+  color: var(--t-on-action) !important;
+}
+html body .chat-sidebar,
+html body .chat-thread {
+  background: var(--t-color-surface) !important;
+}
+html body .message.mine {
+  background: var(--t-color-primary) !important;
+  color: var(--t-color-on-primary) !important;
+  border-radius: var(--t-radius-md) !important;
+}
+html body .chat-composer,
+html body .composer {
+  background: var(--t-color-surface) !important;
+  border-top: var(--t-border-default) !important;
+}
+
+/* ---------- 15) التفاصيل الصغيرة: النجوم، الفواصل، الحركة ---------- */
+html body .stars {
+  color: var(--t-color-border-strong) !important;
+  gap: 2px;
+}
+html body .star.filled {
+  color: var(--t-color-accent) !important;
+}
+html body hr {
+  border: 0;
+  border-top: 1px solid var(--t-color-divider);
+}
+html body a {
+  color: var(--t-color-primary);
+  text-underline-offset: 3px;
+}
+html[data-theme="dark"] body a {
+  color: var(--t-color-primary);
+}
+html body :focus:not(:focus-visible) {
+  outline: none;
+}
+html body [aria-disabled="true"],
+html body .is-disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+@keyframes thimar-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* ---------- 16) RTL / LTR: استخدام الخصائص المنطقية ---------- */
+html[dir="rtl"] body {
+  direction: rtl;
+  text-align: start;
+}
+html[dir="ltr"] body {
+  direction: ltr;
+  text-align: start;
+}
+html body .welcome-strip,
+html body .section-head,
+html body .page-head,
+html body .hifz-card-head,
+html body .stat-card,
+html body .welcome-strip .hero-chips {
+  text-align: start;
+}
+html[dir="ltr"] body .welcome-strip .hero-chips {
+  justify-content: flex-end;
+}
+html body .hifz-field-btn {
+  justify-content: flex-end;
+}
+html[dir="rtl"] body .hifz-field-btn {
+  justify-content: flex-end;
+}
+html[dir="ltr"] body .hifz-field-btn {
+  justify-content: flex-start;
+}
+html body .back-button svg,
+html body .icon-button svg {
+  flex: 0 0 auto;
+}
+html[dir="ltr"] body .back-button svg,
+html[dir="ltr"] body .icon-button svg {
+  transform: none;
+}
+
+/* ---------- 17) الاستجابة والشاشات الصغيرة ---------- */
+@media (max-width: 420px) {
+  html body .welcome-strip {
+    padding: var(--t-space-5) !important;
+    border-radius: var(--t-radius-lg) !important;
+  }
+  html body .home-hub {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: var(--t-space-2) !important;
+  }
+  html body .hub-tile {
+    min-height: 96px;
+    padding: var(--t-space-3) 4px !important;
+    gap: var(--t-space-2);
+  }
+  html body .hub-icon {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+  html body .hub-tile strong {
+    font-size: var(--t-text-xs) !important;
+  }
+  html body .prayer-times-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  html body .hifz-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    overflow: visible !important;
+  }
+  html body .hifz-tab {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 56px;
+    padding: 7px 4px !important;
+    font-size: min(calc(12px * var(--app-font-scale, 1)), 13px) !important;
+    line-height: 1.25;
+    white-space: normal;
+  }
+  html body .hifz-app {
+    padding-inline: var(--t-page-padding) !important;
+  }
+  html body .section-card,
+  html body .hifz-card,
+  html body .arena-card,
+  html body .duel-card {
+    padding: var(--t-space-4) !important;
+  }
+  html body .hifz-actions .hifz-btn,
+  html body .hifz-actions .primary-button,
+  html body .form-actions > button {
+    flex: 1 1 auto;
+  }
+}
+@media (max-width: 360px) {
+  html body .home-hub {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (min-width: 768px) {
+  html body .app-main {
+    padding-top: var(--t-space-6) !important;
+  }
+  html body .hifz-app {
+    padding-top: var(--t-space-6) !important;
+  }
+}
+
+/* مساحة علوية كافية لصعود خط العناوين العربية (Reem Kufi) داخل حاوية الصفحة القابلة للتمرير */
+html body .page-head {
+  padding-top: 2px;
+}
+html body .page-head h2,
+html body .page-head h1,
+html body .tasbih-head h2,
+html body .hifz-title {
+  line-height: 1.75 !important;
+}
+
+/* hub التحفة: بطاقات مستطيلة بدل الدوائر الزجاجية */
+html body .tuhfa-hub-shell {
+  align-items: center;
+  justify-content: center;
+}
+html body .tuhfa-hub-shell .circular-hub {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: var(--t-space-3) !important;
+  width: 100%;
+  padding: 92px 0 40px !important;
+  justify-items: stretch !important;
+}
+html body .tuhfa-hub-shell .hub-circle {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 122px;
+  padding: var(--t-space-4) var(--t-space-2) !important;
+  gap: var(--t-space-2) !important;
+  border-radius: var(--t-radius-lg) !important;
+  border: var(--t-border-default) !important;
+  background: var(--t-color-surface) !important;
+  box-shadow: none !important;
+  transform: none !important;
+  grid-column: auto !important;
+}
+html body .tuhfa-hub-shell .hub-circle::after {
+  display: none !important;
+}
+html body .tuhfa-hub-shell .hub-circle:hover {
+  background: var(--t-color-surface-raised) !important;
+  border-color: var(--t-color-primary) !important;
+  transform: none !important;
+}
+html body .tuhfa-hub-shell .hub-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--t-radius-md) !important;
+  background: var(--t-color-primary-soft) !important;
+  color: var(--t-color-primary) !important;
+}
+html body .tuhfa-hub-shell .hub-label {
+  font-family: var(--t-font-ui) !important;
+  font-size: var(--t-text-sm) !important;
+  font-weight: 600 !important;
+  color: var(--t-color-text) !important;
+  letter-spacing: 0;
+}
+
+/* ضمان أولوية الزر الأساسي فوق تعريفات .btn و.hifz-btn العامة */
+html body .btn.btn-primary,
+html body .hifz-btn.hifz-btn-primary {
+  background: var(--t-action) !important;
+  background-image: none !important;
+  border-color: transparent !important;
+  color: var(--t-on-action) !important;
+}
+html body .btn.btn-primary:hover:not(:disabled),
+html body .hifz-btn.hifz-btn-primary:hover:not(:disabled) {
+  background: var(--t-action-hover) !important;
+}
+html body .hifz-btn.hifz-btn-gold {
+  background: var(--t-color-accent-soft) !important;
+  color: var(--t-color-accent-strong) !important;
+  border-color: var(--t-color-accent) !important;
+}
+html body .hifz-btn.hifz-danger {
+  color: var(--t-color-danger) !important;
+}
+@media (max-width: 360px) {
+  html body .hifz-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+/* ---------- 18) إمكانية الوصول والحركة المخفضة ---------- */
+@media (prefers-reduced-motion: reduce) {
+  html body *,
+  html body *::before,
+  html body *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  html body button,
+  html body .section-card,
+  html body input,
+  html body select {
+    border: 1px solid ButtonText !important;
+  }
+}
