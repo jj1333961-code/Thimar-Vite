@@ -44,6 +44,8 @@ RAW_METADATA_URL="${RAW_METADATA_URL:-https://raw.githubusercontent.com/${REPO}/
 # يعتمد الإصدار على نسخة المستودع التي تدفعها هذه الخطوة نفسها،
 # فلا يتوقف الإشعار على نشر الموقع (والموقع يبقى المصدر الأسرع داخل التطبيق).
 METADATA_URL="$RAW_METADATA_URL"
+# دالة الإشعار تقبل فقط نطاق ثمار الرسمي، فتقرأ النسخة المنشورة على الموقع.
+NOTIFY_METADATA_URL="${NOTIFY_METADATA_URL:-https://thimar.freebuff.page/updates/android.json}"
 FUNCTION_URL="${SUPABASE_FUNCTION_URL:-https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/send-update-notification}"
 
 if [[ -z "${THIMAR_PUSH_SECRET:-}" ]]; then
@@ -173,6 +175,14 @@ if [[ "$LIVE" != "$VERSION_NAME" ]]; then
 fi
 
 # ---------- 6) إشعار التحديث ----------
+# تأكيد أن مصدر البيانات الذي ستقرأه دالة الإشعار (نطاق ثمار الرسمي) يعرض
+# الإصدار الجديد فعلًا، فلا يُرسل إشعار قديم أو عن إصدار غير منشور.
+echo "Verifying notification metadata ${NOTIFY_METADATA_URL} reports ${VERSION_NAME}..."
+NOTIFY_LIVE="$(curl -fsS "${NOTIFY_METADATA_URL}?t=$(date +%s)" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const m=JSON.parse(s);process.stdout.write(String(m.versionName||"")+(m.available===true?"":"|unpublished"))}catch{}})')" || NOTIFY_LIVE=""
+if [[ "$NOTIFY_LIVE" != "$VERSION_NAME" ]]; then
+  echo "Notification metadata source reports '${NOTIFY_LIVE:-unreachable}', expected ${VERSION_NAME}; refusing to notify with stale metadata." >&2
+  exit 1
+fi
 # قبول المزوّد (FCM) يُسجَّل كما هو؛ وهو ليس دليلًا على وصول الإشعار إلى الأجهزة.
 # الرمز المخصّص لـCI: يُرسل في Authorization (Bearer) ويُتحقق منه كـSHA-256 في
 # جدول إعدادات الدفع، فلا يعتمد الإشعار على مطابقة السر المشترك.
@@ -183,7 +193,7 @@ HTTP_CODE=$(curl -sS -o "$RESPONSE_FILE" -w "%{http_code}" -X POST "${FUNCTION_U
   -H "Authorization: Bearer ${PUSH_TOKEN}" \
   -H "X-Push-Secret: ${THIMAR_PUSH_SECRET}" \
   -H "Content-Type: application/json" \
-  -d "{\"metadataUrl\":\"${METADATA_URL}\"}" || echo "000")
+  -d "{\"metadataUrl\":\"${NOTIFY_METADATA_URL}\"}" || echo "000")
 
 RESPONSE="$(cat "$RESPONSE_FILE" 2>/dev/null || true)"
 echo "Notification response: HTTP ${HTTP_CODE} ${RESPONSE}"
