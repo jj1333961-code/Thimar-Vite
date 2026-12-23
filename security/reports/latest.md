@@ -1,17 +1,17 @@
-# تقرير الفحص الأمني والجودة — 2026-12-16T21:27:26.259Z
+# تقرير الفحص الأمني والجودة — 2026-12-23T19:49:32.070Z
 
 - الحالة: ناجح ✅
-- الفرع: `fcm-range-hardening` — الالتزام: `dc32a42`
+- الفرع: `fcm-range-hardening` — الالتزام: `e8c4a89`
 - الخطوات الفاشلة: لا شيء
 
 | الفحص | النتيجة | الزمن (ث) |
 |---|---|---|
-| secret-scan | ناجح | 1.7 |
+| secret-scan | ناجح | 1.4 |
 | hardening-checks | ناجح | 0 |
-| migration-pglite | ناجح | 1.6 |
-| security-regression | ناجح | 0.7 |
-| typecheck | ناجح | 28.4 |
-| build | ناجح | 7.8 |
-| npm-audit-high | متجاوز | - |
+| migration-pglite | ناجح | 1.4 |
+| security-regression | ناجح | 0.5 |
+| typecheck | ناجح | 21.1 |
+| build | ناجح | 6 |
+| npm-audit-high | ناجح | 0.4 |
 
 لا توجد مشكلات جديدة.

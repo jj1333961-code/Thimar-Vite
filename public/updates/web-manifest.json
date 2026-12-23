@@ -1,13 +1,13 @@
 {
   "platform": "web",
-  "versionName": "1.11.22",
-  "versionCode": 45,
-  "resourceVersion": "1.11.22",
-  "resourceVersionCode": 45,
-  "nativeVersionCode": 45,
-  "nativeVersionName": "1.11.22",
+  "versionName": "1.11.23",
+  "versionCode": 46,
+  "resourceVersion": "1.11.23",
+  "resourceVersionCode": 46,
+  "nativeVersionCode": 46,
+  "nativeVersionName": "1.11.23",
   "baseUrl": "/",
-  "generatedAt": "2026-12-23T18:55:18.163Z",
+  "generatedAt": "2026-12-23T19:50:02.490Z",
   "files": [
     {
       "path": "adhan/afasy-fajr.mp3",

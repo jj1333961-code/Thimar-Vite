@@ -51,17 +51,16 @@ test("remember-this-device is explicit opt-in and survives only when selected", 
   });
 });
 
-test("application wiring respects the user's explicit choice", async () => {
-  const [app, login, register, auth] = await Promise.all([
+test("guest-only application wiring never auto-remembers an account", async () => {
+  const [app, auth] = await Promise.all([
     readFile(new URL("../src/App.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/LoginPage.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../src/components/RegisterPage.tsx", import.meta.url), "utf8"),
     readFile(new URL("../src/lib/auth.ts", import.meta.url), "utf8"),
   ]);
 
+  /* التطبيق يفتح بجلسة زائر محلية؛ لا شاشات دخول/تسجيل ولا استرجاع تلقائي لحساب محفوظ. */
   assert.equal(app.includes("rememberThisDevice("), false);
-  assert.equal(register.includes("rememberThisDevice("), false);
-  assert.equal(login.includes("const [remember, setRemember] = useState(false)"), true);
-  assert.equal(auth.split("if (remember) {").length - 1, 2);
-  assert.equal(auth.split("clearRememberedDevice();").length - 1, 4);
+  assert.equal(app.includes("restoreRememberedAccount("), false);
+  assert.ok(app.includes("startGuestSession("));
+  assert.ok(auth.includes("export function restoreRememberedAccount"));
+  assert.ok(auth.split("clearRememberedDevice();").length - 1 >= 4);
 });
