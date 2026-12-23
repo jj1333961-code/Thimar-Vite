@@ -1,8 +1,8 @@
 {
-  "generatedAt": "2026-12-23T19:49:32.070Z",
-  "commit": "e8c4a89",
-  "branch": "fcm-range-hardening",
-  "host": "gbgafp3sb6",
+  "generatedAt": "2026-12-23T19:54:32.310Z",
+  "commit": "77149b3",
+  "branch": "main",
+  "host": "runnervmee2he",
   "ok": true,
   "failedSteps": [],
   "steps": [
@@ -11,7 +11,7 @@
       "ok": true,
       "exitCode": 0,
       "seconds": 1.4,
-      "outputTail": "SECRETS_OK: فحص 1151 ملفًا متتبعًا، لا أسرار جديدة."
+      "outputTail": "SECRETS_OK: فحص 1152 ملفًا متتبعًا، لا أسرار جديدة."
     },
     {
       "name": "hardening-checks",
@@ -24,7 +24,7 @@
       "name": "migration-pglite",
       "ok": true,
       "exitCode": 0,
-      "seconds": 1.4,
+      "seconds": 1.1,
       "outputTail": "PASS  precondition: old elapsed marker exists\nPASS  precondition: anon can execute cleanup\nPASS  elapsed computed from question_started_at\nPASS  name derived from accounts/guest session\nPASS  guest rate limit keyed by server IP\nPASS  anon cannot execute arena cleanup\nPASS  authenticated cannot execute arena cleanup\nPASS  security status hides counts\nPASS  migration is idempotent\nPASS  security status callable and returns lock state\nPASS  rollback restores client elapsed marker\nPASS  rollback restores client name marker\nPASS  rollback restores guest device rate key\nPASS  rollback restores cleanup grants\nPASS  rollback restores old security status\nMIGRATION_TEST_OK"
     },
     {
@@ -32,13 +32,13 @@
       "ok": true,
       "exitCode": 0,
       "seconds": 0.5,
-      "outputTail": "s when the review is limited to 20 matches (159.982514ms)\n✔ two accounts on the same device do not share the challenge name (1.554201ms)\n✔ new challenge options start enabled and stay separate per account (0.355664ms)\n✔ each account gets its own storage key and an empty account gets defaults (0.320238ms)\n✔ legacy shared key does not leak into any account (0.230173ms)\n✔ send-push rejects forged service_role JWT (34.461132ms)\n✔ send-push accepts only the shared secret and then requires FCM config (7.382566ms)\n✔ send-push fails closed when push secret is not configured (4.876757ms)\n✔ send-update-notification rejects forged service_role JWT (7.415884ms)\n✔ send-update-notification blocks SSRF metadata URLs before fetching (11.535075ms)\n✔ send-update-notification fetches only official metadata host (7.525971ms)\n✔ worker rejects anonymous /api/push/send (32.48677ms)\n✔ worker rejects forged service_role JWT on push send (2.408765ms)\n✔ worker hides push health without server secret (0.806835ms)\n✔ push edge functions never accept unsigned JWT role (0.649388ms)\n✔ send-update-notification restricts metadataUrl to official hosts (0.337273ms)\n✔ arena hardening migration computes elapsed time and name server-side (0.190448ms)\n✔ RLS lockdown remains in place (0.255938ms)\n✔ StudentCard escapes title before document.write (0.165362ms)\n✔ puzzles page removed from navigation and code (0.517499ms)\nℹ tests 38\nℹ suites 0\nℹ pass 38\nℹ fail 0\nℹ cancelled 0\nℹ skipped 0\nℹ todo 0\nℹ duration_ms 496.445242"
+      "outputTail": "ype: 'test'\n  ...\n# Subtest: worker rejects forged service_role JWT on push send\nok 31 - worker rejects forged service_role JWT on push send\n  ---\n  duration_ms: 1.146423\n  type: 'test'\n  ...\n# Subtest: worker hides push health without server secret\nok 32 - worker hides push health without server secret\n  ---\n  duration_ms: 0.716775\n  type: 'test'\n  ...\n# Subtest: push edge functions never accept unsigned JWT role\nok 33 - push edge functions never accept unsigned JWT role\n  ---\n  duration_ms: 0.621483\n  type: 'test'\n  ...\n# Subtest: send-update-notification restricts metadataUrl to official hosts\nok 34 - send-update-notification restricts metadataUrl to official hosts\n  ---\n  duration_ms: 0.443529\n  type: 'test'\n  ...\n# Subtest: arena hardening migration computes elapsed time and name server-side\nok 35 - arena hardening migration computes elapsed time and name server-side\n  ---\n  duration_ms: 0.274127\n  type: 'test'\n  ...\n# Subtest: RLS lockdown remains in place\nok 36 - RLS lockdown remains in place\n  ---\n  duration_ms: 0.342339\n  type: 'test'\n  ...\n# Subtest: StudentCard escapes title before document.write\nok 37 - StudentCard escapes title before document.write\n  ---\n  duration_ms: 0.261999\n  type: 'test'\n  ...\n# Subtest: puzzles page removed from navigation and code\nok 38 - puzzles page removed from navigation and code\n  ---\n  duration_ms: 0.618459\n  type: 'test'\n  ...\n1..38\n# tests 38\n# suites 0\n# pass 38\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 513.981644"
     },
     {
       "name": "typecheck",
       "ok": true,
       "exitCode": 0,
-      "seconds": 21.1,
+      "seconds": 17.3,
       "outputTail": "> thimar@0.1.0 typecheck\n> tsc --noEmit"
     },
     {
@@ -46,13 +46,13 @@
       "ok": true,
       "exitCode": 0,
       "seconds": 6,
-      "outputTail": "ets/ort.bundle.min-Cme17g1k.js        418.29 kB │ gzip: 114.94 kB\ndist/assets/index-DDQ0MkDG.js                 652.63 kB │ gzip: 195.91 kB\ndist/assets/tilawaRecitation-omKjt82z.js    1,055.73 kB │ gzip: 281.58 kB\n✓ built in 5.24s\nSkipped 4 large server-provided file(s): assets/ort.bundle.min-Cme17g1k.js, quran/search-index.json, quran/tajweed.json, quran/tajweed.json.gz\nGenerated 284 entries for 1.11.23 (46) -> public/updates/manifests/1.11.23.json\n\n▲ [WARNING] Duplicate key \"build\" in object literal [duplicate-object-key]\n\n    package.json:39:4:\n      39 │     \"build\": \"vite build && node scripts/generate-web-manifest.mjs...\n         ╵     ~~~~~~~\n\n  The original key \"build\" is here:\n\n    package.json:8:4:\n      8 │     \"build\": \"vite build\",\n        ╵     ~~~~~~~\n\n▲ [WARNING] Duplicate key \"build:pages\" in object literal [duplicate-object-key]\n\n    package.json:40:4:\n      40 │     \"build:pages\": \"node scripts/stage-ort-wasm.mjs && vite build ...\n         ╵     ~~~~~~~~~~~~~\n\n  The original key \"build:pages\" is here:\n\n    package.json:9:4:\n      9 │     \"build:pages\": \"node scripts/stage-ort-wasm.mjs && vite build &...\n        ╵     ~~~~~~~~~~~~~\n\n\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit."
+      "outputTail": " \u001b[39m\u001b[1m\u001b[33m  652.62 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 195.92 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mtilawaRecitation-omKjt82z.js    \u001b[39m\u001b[1m\u001b[33m1,055.73 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 281.58 kB\u001b[22m\n\u001b[32m✓ built in 5.37s\u001b[39m\nSkipped 4 large server-provided file(s): assets/ort.bundle.min-Cme17g1k.js, quran/search-index.json, quran/tajweed.json, quran/tajweed.json.gz\nGenerated 284 entries for 1.11.23 (46) -> public/updates/manifests/1.11.23.json\n\n▲ [WARNING] Duplicate key \"build\" in object literal [duplicate-object-key]\n\n    package.json:39:4:\n      39 │     \"build\": \"vite build && node scripts/generate-web-manifest.mjs...\n         ╵     ~~~~~~~\n\n  The original key \"build\" is here:\n\n    package.json:8:4:\n      8 │     \"build\": \"vite build\",\n        ╵     ~~~~~~~\n\n▲ [WARNING] Duplicate key \"build:pages\" in object literal [duplicate-object-key]\n\n    package.json:40:4:\n      40 │     \"build:pages\": \"node scripts/stage-ort-wasm.mjs && vite build ...\n         ╵     ~~~~~~~~~~~~~\n\n  The original key \"build:pages\" is here:\n\n    package.json:9:4:\n      9 │     \"build:pages\": \"node scripts/stage-ort-wasm.mjs && vite build &...\n        ╵     ~~~~~~~~~~~~~\n\n\u001b[33m\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m"
     },
     {
       "name": "npm-audit-high",
       "ok": true,
       "exitCode": 0,
-      "seconds": 0.4,
+      "seconds": 0.3,
       "outputTail": "found 0 vulnerabilities"
     }
   ]
