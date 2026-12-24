@@ -165,8 +165,8 @@
     "en": "Update 1.11.24 — restores the previous interface look and registers guest devices automatically for update notifications."
   },
   "resourceSize": 4480018,
-  "fileName": "thimar-1.11.23-release.apk",
-  "fileSize": 74281518,
-  "sha256": "f81a0772cebf79e11c4e2a54d71691f4cb256f414619a2ef5a60c67fc18d285c",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.23/thimar-1.11.23-release.apk"
+  "fileName": "thimar-1.11.24-release.apk",
+  "fileSize": 74013421,
+  "sha256": "d0d03c1ca389c5adb383a606b8e3174eb57c8238126546c43d003e44dceacf53",
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.24/thimar-1.11.24-release.apk"
 }
