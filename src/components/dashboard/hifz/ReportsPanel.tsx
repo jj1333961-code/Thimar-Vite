@@ -133,7 +133,7 @@ export default function ReportsPanel({ ctl }: { ctl: HifzCtl }) {
     }
     const now = Date.now();
     const entry = { id: newId("rep"), period, at: now, from: report.from, to: report.to, text, source } as const;
-    ctl.update((prev) => ({ ...prev, reports: [...prev.reports, entry].slice(-30) }), source === "ai" ? "وُلّد التقرير الذكي عبر Gemini" : "وُلّد التقرير محليًا من أرقامك الحقيقية");
+    ctl.update((prev) => ({ ...prev, reports: [...prev.reports, entry].slice(-30) }), source === "ai" ? "وُلّد التقرير الذكي عبر Gemini ✓" : "وُلّد التقرير محليًا من أرقامك الحقيقية");
     setGenerating(false);
   }
 
@@ -209,9 +209,9 @@ export default function ReportsPanel({ ctl }: { ctl: HifzCtl }) {
         <h3>تصدير وتقرير ذكي</h3>
         <p className="hifz-note">تصدير PDF يتم عبر نافذة الطباعة (اختر «حفظ كـ PDF») بتصميم ثمار وبالعربية. التقرير الذكي يستخدم Gemini عبر خادم ثمار الآمن عند توفر الإنترنت، وإلا يُولَّد محليًا من أرقامك.</p>
         <div className="hifz-actions">
-          <button type="button" className="hifz-btn hifz-btn-gold" onClick={downloadBackupOfReport}>تصدير التقرير PDF</button>
+          <button type="button" className="hifz-btn hifz-btn-gold" onClick={downloadBackupOfReport}>🖨️ تصدير التقرير PDF</button>
           <button type="button" className="hifz-btn hifz-btn-primary" disabled={generating} onClick={() => void generateAiReport()}>
-            {generating ? "جارٍ التوليد…" : "توليد تقرير ذكي"}
+            {generating ? "جارٍ التوليد…" : "✨ توليد تقرير ذكي"}
           </button>
         </div>
         {aiError ? <p className="hifz-warn">{aiError}</p> : null}
@@ -238,7 +238,7 @@ export default function ReportsPanel({ ctl }: { ctl: HifzCtl }) {
                         window.setTimeout(() => { try { w.print(); } catch { /* ignore */ } }, 400);
                       }}
                     >
-                      طباعة / PDF
+                      🖨️ طباعة / PDF
                     </button>
                     <button
                       type="button"

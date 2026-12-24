@@ -129,7 +129,7 @@ export default function HomePage({
       <section className="welcome-strip">
         <div>
           <span className="welcome-date">{hijri}</span>
-          <h1>{isGuestAccount(account) ? "مرحبًا" : `مرحبًا، ${account.fullName}`}</h1>
+          <h1>مرحبًا، {isGuestAccount(account) ? "" : account.fullName}</h1>
         </div>
         <div className="hero-chips">
           <span className="chip" title="أيام الدخول المتتالية">
@@ -155,9 +155,16 @@ export default function HomePage({
             className={`hub-tile hub-tile-${tile.id}`}
             onClick={() => openHub(tile.id)}
           >
-            <span className="hub-icon" aria-hidden="true">
-              <Icon name={tile.icon} size={24} />
-            </span>
+            {tile.id === "tasbih" ? (
+              <span className="hub-icon hub-tasbih" aria-hidden="true">
+                <span className="hub-tasbih-beads" />
+                <span className="hub-tasbih-core">✿</span>
+              </span>
+            ) : (
+              <span className="hub-icon">
+                <Icon name={tile.icon} size={26} />
+              </span>
+            )}
             <strong>{tile.label}</strong>
           </button>
         ))}

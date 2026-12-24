@@ -12,7 +12,6 @@ import {
 } from "../../../lib/hifz/engine";
 import { TOTAL_AYAT, juzUnits, unitsAyahKeys } from "../../../lib/hifz/quranMeta";
 import type { HifzCtl } from "./types";
-import { Icon } from "../ui";
 
 const REPORT_PERIOD_LABEL = { daily: "يومي", weekly: "أسبوعي", monthly: "شهري" } as const;
 
@@ -99,7 +98,7 @@ export default function AchievementsPanel({ ctl }: { ctl: HifzCtl }) {
     try {
       const result = await issueCertificate(ctl.state, holderName.trim() || "حافظ القرآن");
       if (result.certificate) {
-        ctl.update(() => result.state, "صدرت شهادة إتمام حفظ القرآن");
+        ctl.update(() => result.state, "صدرت شهادة إتمام حفظ القرآن ✓");
         setVerifyCode(result.certificate.code);
         setVerifyHash(result.certificate.hash);
       } else {
@@ -112,7 +111,7 @@ export default function AchievementsPanel({ ctl }: { ctl: HifzCtl }) {
 
   async function verify() {
     const result = await verifyCertificate(ctl.state, verifyCode, verifyHash);
-    setVerifyResult(result.valid ? `الشهادة صحيحة — ${result.certificate?.holderName} — ${result.certificate?.code}` : "رمز الشهادة أو بصمة التحقق غير مطابقة. تأكد من نسخهما كما هما.");
+    setVerifyResult(result.valid ? `الشهادة صحيحة ✓ — ${result.certificate?.holderName} — ${result.certificate?.code}` : "رمز الشهادة أو بصمة التحقق غير مطابقة. تأكد من نسخهما كما هما.");
   }
 
   function printCert() {
@@ -193,7 +192,7 @@ export default function AchievementsPanel({ ctl }: { ctl: HifzCtl }) {
                 <div key={level.index} className={`hifz-level-row${isCurrent ? " is-current" : ""}${reached ? " is-reached" : ""}`}>
                   <div className="hifz-level-num">{level.index}</div>
                   <div>
-                    <strong>{level.name} {isCurrent ? "← مستواك الحالي" : reached ? "" : ""}</strong>
+                    <strong>{level.name} {isCurrent ? "← مستواك الحالي" : reached ? "✓" : ""}</strong>
                     <p className="hifz-muted hifz-small">{level.hint}</p>
                   </div>
                 </div>
@@ -215,7 +214,7 @@ export default function AchievementsPanel({ ctl }: { ctl: HifzCtl }) {
               const earned = state.badges.find((b) => b.id === badge.id);
               return (
                 <div key={badge.id} className={`hifz-badge-card${has ? " is-earned" : ""}`}>
-                  <span className="hifz-badge-icon" aria-hidden="true"><Icon name={has ? "award" : "lock"} size={22} /></span>
+                  <span className="hifz-badge-icon">{has ? badge.icon : "🔒"}</span>
                   <strong>{badge.title}</strong>
                   <small>{badge.description}</small>
                   {earned ? <small className="hifz-ok">نُلت {new Date(earned.earnedAt).toLocaleDateString("ar-EG")}</small> : <small className="hifz-muted">لم تُنل بعد</small>}
@@ -249,7 +248,7 @@ export default function AchievementsPanel({ ctl }: { ctl: HifzCtl }) {
                     title={result?.passed ? `ناجح ${Math.round(result.score * 100)}٪ — إعادة الاختبار` : memorized ? "ابدأ اختبار الجزء" : "أكمل حفظ هذا الجزء أولًا"}
                   >
                     <span>الجزء {juz}</span>
-                    <small>{result?.passed ? `${Math.round(result.score * 100)}٪` : result ? `أعد المحاولة (${Math.round(result.score * 100)}٪)` : memorized ? "ابدأ الاختبار" : "🔒 غير مكتمل الحفظ"}</small>
+                    <small>{result?.passed ? `✓ ${Math.round(result.score * 100)}٪` : result ? `أعد المحاولة (${Math.round(result.score * 100)}٪)` : memorized ? "ابدأ الاختبار" : "🔒 غير مكتمل الحفظ"}</small>
                   </button>
                 );
               })}
@@ -271,7 +270,7 @@ export default function AchievementsPanel({ ctl }: { ctl: HifzCtl }) {
             ) : null}
             <div className="hifz-actions">
               <button type="button" className="hifz-btn hifz-btn-primary" disabled={!completion.allMemorized || !completion.juzAllPassed} onClick={startFinalTest}>
-                {state.finalTest?.attempts ? "إعادة الاختبار النهائي الشامل" : "ابدأ الاختبار النهائي الشامل"}
+                🎓 {state.finalTest?.attempts ? "إعادة الاختبار النهائي الشامل" : "ابدأ الاختبار النهائي الشامل"}
               </button>
               {state.finalTest ? (
                 <span className="hifz-muted hifz-small">المحاولات: {state.finalTest.attempts} · آخر نتيجة: {Math.round(state.finalTest.score * 100)}٪</span>
@@ -283,25 +282,25 @@ export default function AchievementsPanel({ ctl }: { ctl: HifzCtl }) {
             <h3>الشهادة</h3>
             {cert ? (
               <div className="hifz-cert">
-                <p>شهادة إتمام حفظ القرآن الكريم صادرة باسم <strong>{cert.holderName}</strong>.</p>
+                <p>🎉 شهادة إتمام حفظ القرآن الكريم صادرة باسم <strong>{cert.holderName}</strong>.</p>
                 <p className="hifz-muted hifz-small">رمز الشهادة: <code dir="ltr">{cert.code}</code> · تاريخ الإصدار: {new Date(cert.issuedAt).toLocaleDateString("ar-EG")} · الدرجة النهائية: {Math.round(cert.finalScore * 100)}٪ · الأجزاء: {cert.juzPassed}/30</p>
                 <p className="hifz-muted hifz-small" style={{ wordBreak: "break-all" }}>بصمة التحقق SHA-256: <code dir="ltr">{cert.hash}</code></p>
                 <div className="hifz-actions">
-                  <button type="button" className="hifz-btn hifz-btn-gold" onClick={printCert}>طباعة الشهادة / حفظ PDF</button>
+                  <button type="button" className="hifz-btn hifz-btn-gold" onClick={printCert}>🖨️ طباعة الشهادة / حفظ PDF</button>
                 </div>
               </div>
             ) : (
               <>
                 <p className="hifz-note">الشهادة لا تُمنح بمجرد اكتمال الخطة أو حفظ الآيات؛ شروطها:</p>
                 <ul className="hifz-simple-list">
-                  <li className={completion.allMemorized ? "hifz-ok" : ""}>{completion.allMemorized ? "" : "○"} حفظ القرآن كاملًا ({stats.memorized} / {TOTAL_AYAT})</li>
-                  <li className={completion.juzAllPassed ? "hifz-ok" : ""}>{completion.juzAllPassed ? "" : "○"} اجتياز اختبارات الأجزاء الثلاثين ({completion.juzPassed} / 30)</li>
-                  <li className={completion.finalPassed ? "hifz-ok" : ""}>{completion.finalPassed ? "" : "○"} اجتياز الاختبار النهائي الشامل الصوتي</li>
+                  <li className={completion.allMemorized ? "hifz-ok" : ""}>{completion.allMemorized ? "✓" : "○"} حفظ القرآن كاملًا ({stats.memorized} / {TOTAL_AYAT})</li>
+                  <li className={completion.juzAllPassed ? "hifz-ok" : ""}>{completion.juzAllPassed ? "✓" : "○"} اجتياز اختبارات الأجزاء الثلاثين ({completion.juzPassed} / 30)</li>
+                  <li className={completion.finalPassed ? "hifz-ok" : ""}>{completion.finalPassed ? "✓" : "○"} اجتياز الاختبار النهائي الشامل الصوتي</li>
                 </ul>
                 <div className="hifz-actions">
                   <input className="hifz-input" value={holderName} onChange={(e) => setHolderName(e.target.value)} placeholder="الاسم كما يُكتب في الشهادة" aria-label="اسم صاحب الشهادة" style={{ maxWidth: 280 }} />
                   <button type="button" className="hifz-btn hifz-btn-primary" disabled={!completion.eligible || issuing} onClick={() => void issue()}>
-                    {issuing ? "جارٍ الإصدار…" : "إصدار الشهادة"}
+                    {issuing ? "جارٍ الإصدار…" : "📜 إصدار الشهادة"}
                   </button>
                 </div>
               </>

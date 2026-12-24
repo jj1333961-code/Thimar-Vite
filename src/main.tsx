@@ -20,9 +20,6 @@ import "./styles-lighting.css";
 import "./styles-auth-feedback.css";
 import "./styles-adhan.css";
 import "./styles-device-auto.css";
-/* الهوية البصرية الموحدة: الرموز المركزية ثم طبقة التطبيق (آخر ملفين لضمان الأولوية) */
-import "./styles/design-tokens.css";
-import "./styles/thimar-identity.css";
 
 /* مراقبة أخطاء الإنتاج: مستمعات عامة + سياق الحساب عند الدخول. */
 installErrorMonitoring();

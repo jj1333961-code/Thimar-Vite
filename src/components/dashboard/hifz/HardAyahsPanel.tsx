@@ -99,8 +99,8 @@ function DrillModal({ ctl, entry, type, onClose }: { ctl: HifzCtl; entry: HardAy
           <div className="hifz-step-body">
             <p className="hifz-ayah-text" dir="rtl" style={{ textAlign: "right" }}>{texts.current}</p>
             <div className="hifz-actions">
-              <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => playAyah(entry.surah, entry.ayah)}>استمع للقارئ</button>
-              <button type="button" className="hifz-btn hifz-btn-primary" onClick={() => setRepeats((n) => n + 1)}>كررت الآية</button>
+              <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => playAyah(entry.surah, entry.ayah)}>▶ استمع للقارئ</button>
+              <button type="button" className="hifz-btn hifz-btn-primary" onClick={() => setRepeats((n) => n + 1)}>🔁 كررت الآية</button>
             </div>
             <p className="hifz-note">كررت الآية {repeats} مرة. الهدف 5 مرات على الأقل مع النظر ثم غيبًا.</p>
             {repeats >= 5 ? <p className="hifz-success">أحسنت! الآن أعد التسميع غيبًا من زر «إعادة التسميع».</p> : null}
@@ -131,9 +131,9 @@ function DrillModal({ ctl, entry, type, onClose }: { ctl: HifzCtl; entry: HardAy
               </div>
               {selected ? (
                 <div className="hifz-actions">
-                  <span className={selected === answer ? "hifz-ok" : "hifz-bad"}>{selected === answer ? "إجابة صحيحة" : `الصحيح: ${answer}`}</span>
+                  <span className={selected === answer ? "hifz-ok" : "hifz-bad"}>{selected === answer ? "إجابة صحيحة ✓" : `الصحيح: ${answer}`}</span>
                   <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => { setSelected(null); }}>إعادة</button>
-                  <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => playAyah(entry.surah, entry.ayah)}>استمع للآية</button>
+                  <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => playAyah(entry.surah, entry.ayah)}>▶ استمع للآية</button>
                 </div>
               ) : null}
             </div>
@@ -152,7 +152,7 @@ function DrillModal({ ctl, entry, type, onClose }: { ctl: HifzCtl; entry: HardAy
             const expected = firstHalf.map((w) => normalizeQuranAsrWord(w));
             const ok = enteredWords.length === expected.length && enteredWords.every((w, i) => w === expected[i]);
             void entered;
-            setFeedback(ok ? "إجابة صحيحة أكملت بداية الآية من منتصفها." : `ليست مطابقة تمامًا. البداية الصحيحة: ${firstHalf.join(" ")}`);
+            setFeedback(ok ? "إجابة صحيحة ✓ أكملت بداية الآية من منتصفها." : `ليست مطابقة تمامًا. البداية الصحيحة: ${firstHalf.join(" ")}`);
           };
           return (
             <div className="hifz-step-body">
@@ -160,7 +160,7 @@ function DrillModal({ ctl, entry, type, onClose }: { ctl: HifzCtl; entry: HardAy
               <textarea className="hifz-textarea" rows={3} dir="rtl" value={input} onChange={(e) => setInput(e.target.value)} placeholder="اكتب بداية الآية الناقصة هنا…" aria-label="إكمال من منتصف الآية" />
               <div className="hifz-actions">
                 <button type="button" className="hifz-btn hifz-btn-primary" onClick={check} disabled={!input.trim()}>تحقق</button>
-                <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => playAyah(entry.surah, entry.ayah)}>استمع للآية</button>
+                <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => playAyah(entry.surah, entry.ayah)}>▶ استمع للآية</button>
               </div>
               {feedback ? <p className={feedback.startsWith("إجابة") ? "hifz-success" : "hifz-warn"}>{feedback}</p> : null}
             </div>
@@ -195,11 +195,11 @@ function DrillModal({ ctl, entry, type, onClose }: { ctl: HifzCtl; entry: HardAy
               </div>
               {selected ? (
                 <p className={selected === targetWords ? "hifz-success" : "hifz-warn"}>
-                  {selected === targetWords ? "إجابة صحيحة" : `الصحيح: ${targetWords} …`}
+                  {selected === targetWords ? "إجابة صحيحة ✓" : `الصحيح: ${targetWords} …`}
                 </p>
               ) : null}
               <div className="hifz-actions">
-                <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => playAyah(entry.surah, askNext ? entry.ayah + 1 : entry.ayah - 1)}>استمع للآية المجاورة</button>
+                <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => playAyah(entry.surah, askNext ? entry.ayah + 1 : entry.ayah - 1)}>▶ استمع للآية المجاورة</button>
               </div>
             </div>
           );
@@ -290,14 +290,14 @@ export default function HardAyahsPanel({ ctl }: { ctl: HifzCtl }) {
                     affectMastery: true,
                   })}
                 >
-                  إعادة التسميع حتى الإتقان
+                  🎙️ إعادة التسميع حتى الإتقان
                 </button>
-                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => setDrill({ entry, type: "repeat" })}>تكرار</button>
+                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => setDrill({ entry, type: "repeat" })}>🔁 تكرار</button>
                 <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => setDrill({ entry, type: "next-word" })}>الكلمة التالية</button>
                 <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => setDrill({ entry, type: "middle" })}>إكمال من المنتصف</button>
                 <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => setDrill({ entry, type: "neighbor" })}>ربط بالمجاورة</button>
-                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => setDrill({ entry, type: "random" })}>اختبار عشوائي</button>
-                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.openMushaf(entry.surah, entry.ayah)}>المصحف</button>
+                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => setDrill({ entry, type: "random" })}>🎲 اختبار عشوائي</button>
+                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.openMushaf(entry.surah, entry.ayah)}>📖 المصحف</button>
                 <button type="button" className="hifz-btn hifz-btn-ghost hifz-danger" onClick={() => ctl.update((prev) => removeHardAyah(prev, entry.key), "أُزيلت الآية من قائمة الآيات الصعبة")}>إزالة</button>
               </div>
               {entry.lastErrorRate !== undefined ? (
@@ -310,7 +310,7 @@ export default function HardAyahsPanel({ ctl }: { ctl: HifzCtl }) {
 
       {mastered.length ? (
         <div className="hifz-card">
-          <h3>آيات صعبة أُتقنت ({mastered.length})</h3>
+          <h3>آيات صعبة أُتقنت ✓ ({mastered.length})</h3>
           <ul className="hifz-simple-list">
             {mastered.map((entry) => (
               <li key={entry.key}>

@@ -240,10 +240,9 @@ export default function PrayerHero({
       <div className="prayer-hero-bg" />
       <div className="prayer-hero-inner">
         {loading && !data ? (
-          <div className="prayer-loading" role="status">
+          <div className="prayer-loading">
             <span className="prayer-skeleton" />
             <span className="prayer-skeleton short" />
-            <p className="prayer-loading-note">جارٍ تحديد موقعك لمواعيد الصلاة…</p>
           </div>
         ) : error && !data ? (
           <div className="prayer-error">

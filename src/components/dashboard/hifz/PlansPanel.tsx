@@ -344,7 +344,7 @@ export default function PlansPanel({ ctl }: { ctl: HifzCtl }) {
                     ctl.update((prev) => pausePlan(prev, plan.id, paused), paused ? "أُوقفت الخطة مؤقتًا، وتقدّمك محفوظ" : "استُئنفت الخطة");
                   }}
                 >
-                  {plan.status === "paused" ? "استئناف" : "⏸ إيقاف مؤقت"}
+                  {plan.status === "paused" ? "▶ استئناف" : "⏸ إيقاف مؤقت"}
                 </button>
                 <button
                   type="button"
@@ -357,7 +357,7 @@ export default function PlansPanel({ ctl }: { ctl: HifzCtl }) {
                     setEditSessions(plan.sessionsPerDay);
                   }}
                 >
-                  تعديل
+                  ✎ تعديل
                 </button>
                 <button type="button" className="hifz-btn hifz-btn-ghost hifz-danger" onClick={() => { setDeleteTarget(plan.id); setDeleteProgress(false); setDeleteHistory(false); }}>🗑 حذف</button>
               </div>

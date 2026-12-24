@@ -183,7 +183,7 @@ export default function CompanionPanel({ ctl }: { ctl: HifzCtl }) {
             <p className="hifz-muted">رفيق ذكي يحفظ معك: يشرح الأخطاء ويقترح طرق الحفظ والمراجعة وينظم وقتك ويشجعك. يتكيف أسلوبه تلقائيًا مع كلامك وأدائك.</p>
           </div>
           <button type="button" className={`hifz-btn ${muted ? "hifz-btn-ghost" : "hifz-btn-gold"}`} onClick={toggleVoice}>
-            {muted ? "الصوت مكتوم" : "الصوت مفعّل"}
+            {muted ? "🔇 الصوت مكتوم" : "🔊 الصوت مفعّل"}
           </button>
         </div>
         {notice ? <p className="hifz-note">{notice}</p> : null}
@@ -194,7 +194,7 @@ export default function CompanionPanel({ ctl }: { ctl: HifzCtl }) {
 
       {showAbsence ? (
         <div className="hifz-card hifz-absence-card">
-          <h3>اشتقنا إليك</h3>
+          <h3>🌿 اشتقنا إليك</h3>
           <p>
             مضى <strong>{absence.days} أيام</strong> منذ آخر جلسة ({absence.lastActive}). حفظك السابق ومستواك محفوظان ولم تفقد شيئًا. فاتك {absence.missedDays} مقررًا، ولديك {dueCount} مراجعة مستحقة{intensiveCount ? ` و${intensiveCount} آية تحتاج تدريبًا` : ""}.
           </p>
@@ -251,7 +251,7 @@ export default function CompanionPanel({ ctl }: { ctl: HifzCtl }) {
             disabled={transcribing || sending}
             aria-label={listening || recorder.recording ? "إيقاف الإدخال الصوتي" : "إدخال صوتي"}
           >
-            {transcribing ? "…" : listening || recorder.recording ? "إيقاف" : "تسجيل"}
+            {transcribing ? "…" : listening || recorder.recording ? "⏹ إيقاف" : "🎙️"}
           </button>
           <input
             value={input}

@@ -2,6 +2,53 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionName": "1.11.24",
+      "versionCode": 47,
+      "releaseDate": "2026-12-24",
+      "shortDescription": {
+        "ar": "تحديث 1.11.24 — إعادة الشكل القديم للواجهة، وتسجيل أجهزة الزوار تلقائيًا لتصلك إشعارات التحديث.",
+        "en": "Update 1.11.24 — restores the previous interface look and registers guest devices automatically for update notifications."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "إعادة الشكل القديم للواجهة كما كان قبل تحديث الهوية البصرية.",
+            "تسجيل تلقائي لأجهزة أندرويد (بجلسة زائر) في خدمة الإشعارات ليصل إشعار «تحديث جديد» إلى الهاتف."
+          ],
+          "improvements": [
+            "استمرار جميع الوظائف الحالية: الحفظ والمصحف والأذكار والتحديات والإعدادات.",
+            "تحقّق تلقائي من إصدار التحديث بعد إعادة التصميم."
+          ],
+          "bugFixes": [
+            "إصلاح عدم وصول إشعار التحديث إلى الهواتف: كانت قاعدة رموز الأجهزة فارغة.",
+            "منع استيلاء تسجيل أجهزة الزوار على أي حساب أو جهاز مربوط بحساب حقيقي."
+          ],
+          "securityUpdates": [
+            "تسجيل أجهزة التحديث عبر دالة خادمية فقط، بتحقق من شكل الرمز وتحديد المعدل، ومن دون أي وصول مباشر للجدول.",
+            "استمرار فحوص الأمان وفحص أذونات APK قبل النشر."
+          ]
+        },
+        "en": {
+          "features": [
+            "Restores the previous interface look from before the visual identity update.",
+            "Automatically registers Android devices (guest session) with the notification service so “new update” notifications reach the phone."
+          ],
+          "improvements": [
+            "All existing features remain: memorization, Mushaf, Adhkar, challenges and settings.",
+            "Automatic version check after the redesign."
+          ],
+          "bugFixes": [
+            "Fixed update notifications not reaching phones: the device token table was empty.",
+            "Guest device registration cannot take over any real account or account-bound device."
+          ],
+          "securityUpdates": [
+            "Update device registration runs through a server-side function only, with token format validation and rate limiting, and no direct table access.",
+            "Security checks and final APK permission verification continue before publishing."
+          ]
+        }
+      }
+    },
+    {
       "versionName": "1.11.1",
       "versionCode": 23,
       "releaseDate": "2026-11-22",

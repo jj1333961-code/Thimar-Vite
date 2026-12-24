@@ -101,7 +101,7 @@ export default function ReviewPanel({ ctl }: { ctl: HifzCtl }) {
           </p>
           <div className="hifz-actions">
             <button type="button" className="hifz-btn hifz-btn-primary" onClick={() => startGroup(weekly.slice(0, 10), "weekly", "المراجعة الأسبوعية الشاملة")} disabled={!weekly.length}>
-              ابدأ المراجعة الأسبوعية ({Math.min(10, weekly.length)} آية)
+              ▶ ابدأ المراجعة الأسبوعية ({Math.min(10, weekly.length)} آية)
             </button>
           </div>
         </div>
@@ -114,7 +114,7 @@ export default function ReviewPanel({ ctl }: { ctl: HifzCtl }) {
           </p>
           <div className="hifz-actions">
             <button type="button" className="hifz-btn hifz-btn-primary" onClick={() => startGroup(daily.slice(0, 8), "smart", "المراجعة الذكية")} disabled={!daily.length}>
-              ابدأ المراجعة الذكية ({Math.min(8, daily.length)} آية)
+              ▶ ابدأ المراجعة الذكية ({Math.min(8, daily.length)} آية)
             </button>
           </div>
         </div>
@@ -127,7 +127,7 @@ export default function ReviewPanel({ ctl }: { ctl: HifzCtl }) {
           </p>
           <div className="hifz-actions">
             <button type="button" className="hifz-btn hifz-btn-primary" onClick={() => startGroup(intensive.slice(0, 5), "intensive", "المراجعة المكثفة")} disabled={!intensive.length}>
-              ابدأ المراجعة المكثفة ({Math.min(5, intensive.length)} آية)
+              ▶ ابدأ المراجعة المكثفة ({Math.min(5, intensive.length)} آية)
             </button>
           </div>
         </div>
@@ -152,7 +152,7 @@ export default function ReviewPanel({ ctl }: { ctl: HifzCtl }) {
                 </p>
               </div>
               <div className="hifz-row">
-                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.openMushaf(item.surah, item.ayah)}>المصحف</button>
+                <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => ctl.openMushaf(item.surah, item.ayah)}>📖 المصحف</button>
                 <button
                   type="button"
                   className="hifz-btn hifz-btn-primary"

@@ -997,7 +997,8 @@ export default function TasmeeReader({
             }}
             aria-live="polite"
           >
-            <span>جارٍ التسجيل</span>
+            <span>⏺️</span>
+            <span>⏸️</span>
           </div>
         ) : null}
         <button type="button" className="tasmee-close" onClick={() => { stopRecitation(); setPhase("config"); }} aria-label="إغلاق">×</button>

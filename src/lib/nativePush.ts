@@ -229,6 +229,38 @@ export async function unregisterNativePush(accountId?: string): Promise<void> {
 }
 
 /**
+ * يسجّل رمز الجهاز لإشعارات تحديثات التطبيق حتى لو كان التطبيق بجلسة زائر.
+ * الخادم يحفظه بمعرّف محجوز (update:) ولا يستولي على أي حساب أو جهاز حقيقي.
+ */
+export async function registerUpdateDevice(): Promise<boolean> {
+  const native = bridge();
+  if (!native || typeof native.token !== "function" || typeof native.deviceId !== "function") return false;
+  let token = "";
+  try {
+    token = native.token() || localStorage.getItem(STORAGE_KEY) || "";
+  } catch {
+    token = "";
+  }
+  if (!token) return false;
+  try {
+    const params: Record<string, unknown> = {
+      p_token: token,
+      p_device_id: native.deviceId(),
+      p_platform: native.platform?.() || "android",
+      p_app_version: native.appVersion?.() ?? "",
+      p_app_version_code: native.appVersionCode?.() ?? getInstalledVersionCode() ?? null,
+    };
+    const { error } = await cloud.rpc("thimar_register_update_device", params);
+    if (error) throw error;
+    localStorage.setItem(STORAGE_KEY, token);
+    return true;
+  } catch (error) {
+    log("تعذّر تسجيل الجهاز لإشعارات التحديث: " + String(error));
+    return false;
+  }
+}
+
+/**
  * يجهّز إشعارات الجهاز: إذن، قناة، رمز، وربطه بالحساب.
  * آمن للاستدعاء عند كل فتح للتطبيق أو تغيير الحساب.
  */
@@ -259,6 +291,7 @@ export async function registerNativePush(
 
     const existing = native.token();
     if (existing) await bindTokenToAccount(existing, accountId);
+    void registerUpdateDevice();
 
     const pending = native.takePendingUrl?.();
     if (pending && pending !== "/") openInApp(pending);
@@ -300,6 +333,7 @@ function installHandlers() {
       if (token) {
         localStorage.setItem(STORAGE_KEY, token);
         if (account) void bindTokenToAccount(token, account);
+        void registerUpdateDevice();
       }
       return;
     }
@@ -310,11 +344,14 @@ function installHandlers() {
     if (event === "permission") {
       const granted = Boolean(payload?.granted);
       log("إذن الإشعارات: " + (granted ? "ممنوح" : "مرفوض"));
-      if (granted && account) {
+      if (granted) {
         const native = bridge();
         native?.register();
-        const token = native?.token();
-        if (token) void bindTokenToAccount(token, account);
+        if (account) {
+          const token = native?.token();
+          if (token) void bindTokenToAccount(token, account);
+        }
+        void registerUpdateDevice();
       }
       window.dispatchEvent(new CustomEvent("thimar:push-permission", { detail: { granted } }));
       return;

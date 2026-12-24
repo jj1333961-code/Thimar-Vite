@@ -1,10 +1,10 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.23",
-  "versionCode": 46,
-  "resourceVersionName": "1.11.23",
-  "resourceVersionCode": 46,
+  "versionName": "1.11.24",
+  "versionCode": 47,
+  "resourceVersionName": "1.11.24",
+  "resourceVersionCode": 47,
   "minSupportedVersionCode": 1,
   "available": true,
   "apkRequired": true,
@@ -114,57 +114,55 @@
     {
       "versionName": "1.11.23",
       "versionCode": 46
+    },
+    {
+      "versionName": "1.11.24",
+      "versionCode": 47
     }
   ],
-  "releaseDate": "2026-12-23",
-  "publishedAt": "2026-12-23",
+  "releaseDate": "2026-12-24",
+  "publishedAt": "2026-12-24",
   "releaseNotes": {
     "ar": {
       "features": [
-        "هوية بصرية جديدة متكاملة: أخضر داكن وعاجي دافئ ولمسة ذهبية، بخطوط عربية احترافية (IBM Plex Sans Arabic للواجهة وReem Kufi للعناوين) موحّدة في جميع الصفحات.",
-        "نظام حفظ جديد بالكامل: خطط حفظ، جلسة حفظ من عشر خطوات، تسميع محلي، مراجعات، آيات صعبة، رفيق حفظ، إنجازات وتقارير.",
-        "التطبيق يفتح مباشرة بجلسة زائر محلية دون الحاجة إلى تسجيل دخول، مع صفحات الخصوصية والشروط وحذف البيانات."
+        "إعادة الشكل القديم للواجهة كما كان قبل تحديث الهوية البصرية.",
+        "تسجيل تلقائي لأجهزة أندرويد (بجلسة زائر) في خدمة الإشعارات ليصل إشعار «تحديث جديد» إلى الهاتف."
       ],
       "improvements": [
-        "تحسينات شاملة في القراءة والوضوح: مظهر فاتح وداكن، اتجاه عربي/إنجليزي، دعم أحجام الخطوط، وحالات تحميل وفراغ وأخطاء موحّدة.",
-        "إزالة الرموز التعبيرية من الأزرار والعناوين واستبدالها بأيقونات موحّدة.",
-        "تحديث صفحات الإعدادات والأذكار والتسبيح والمصحف والتحديات بمظهر متّسق."
+        "استمرار جميع الوظائف الحالية: الحفظ والمصحف والأذكار والتحديات والإعدادات.",
+        "تحقّق تلقائي من إصدار التحديث بعد إعادة التصميم."
       ],
       "bugFixes": [
-        "إصلاح إرسال إشعار «تحديث جديد» تلقائيًا عند نشر أي إصدار على GitHub.",
-        "إصلاحات في سلوك التحديث الذاتي للأصول والتقليب في المصحف."
+        "إصلاح عدم وصول إشعار التحديث إلى الهواتف: كانت قاعدة رموز الأجهزة فارغة.",
+        "منع استيلاء تسجيل أجهزة الزوار على أي حساب أو جهاز مربوط بحساب حقيقي."
       ],
       "securityUpdates": [
-        "إزالة إذن العرض فوق التطبيقات (SYSTEM_ALERT_WINDOW) من الحزمة النهائية، والتحقق من أذونات APK النهائي قبل النشر.",
-        "معالجة ثغرات الاعتماديات عالية الخطورة في أدوات البناء (plist) وتحديث قفل الاعتماديات.",
-        "التحقق من بصمات SHA-256 لأصول نسخة المصحف، والتحقق من حجم الحزمة وبصمتها قبل التحديث."
+        "تسجيل أجهزة التحديث عبر دالة خادمية فقط، بتحقق من شكل الرمز وتحديد المعدل، ومن دون أي وصول مباشر للجدول.",
+        "استمرار فحوص الأمان وفحص أذونات APK قبل النشر."
       ]
     },
     "en": {
       "features": [
-        "A complete new visual identity: deep green, warm ivory and a gold accent, with professional Arabic fonts (IBM Plex Sans Arabic for the interface and Reem Kufi for headings) unified across every page.",
-        "A fully rebuilt memorization system: plans, a 10-step session, local recitation practice, reviews, hard verses, a companion, achievements and reports.",
-        "The app opens directly with a local guest session without sign-in, with privacy, terms and data-deletion pages."
+        "Restores the previous interface look from before the visual identity update.",
+        "Automatically registers Android devices (guest session) with the notification service so “new update” notifications reach the phone."
       ],
       "improvements": [
-        "Broad readability improvements: light and dark themes, Arabic/English direction, font-size support, and unified loading, empty and error states.",
-        "Emojis are removed from buttons and headings and replaced with a unified icon set.",
-        "Settings, Adhkar, Tasbih, Mushaf and challenges pages now share the same visual language."
+        "All existing features remain: memorization, Mushaf, Adhkar, challenges and settings.",
+        "Automatic version check after the redesign."
       ],
       "bugFixes": [
-        "Fixed the automatic “new update” notification when a release is published on GitHub.",
-        "Fixes for asset self-update behavior and Mushaf page flipping."
+        "Fixed update notifications not reaching phones: the device token table was empty.",
+        "Guest device registration cannot take over any real account or account-bound device."
       ],
       "securityUpdates": [
-        "Removed the display-over-apps permission (SYSTEM_ALERT_WINDOW) from the final package, with final APK permissions verified before publishing.",
-        "Fixed high-severity dependency vulnerabilities in the build tooling (plist) and refreshed the lockfile.",
-        "Quran edition assets are verified with SHA-256 checksums, and APK size and hash are verified before updating."
+        "Update device registration runs through a server-side function only, with token format validation and rate limiting, and no direct table access.",
+        "Security checks and final APK permission verification continue before publishing."
       ]
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.23 — هوية بصرية جديدة بخطوط عربية احترافية، نظام حفظ متكامل، تباين أوضح، وإشعار تلقائي بكل تحديث.",
-    "en": "Update 1.11.23 — a new visual identity with professional Arabic fonts, a full memorization system, clearer contrast, and automatic update notifications."
+    "ar": "تحديث 1.11.24 — إعادة الشكل القديم للواجهة، وتسجيل أجهزة الزوار تلقائيًا لتصلك إشعارات التحديث.",
+    "en": "Update 1.11.24 — restores the previous interface look and registers guest devices automatically for update notifications."
   },
   "resourceSize": 4480018,
   "fileName": "thimar-1.11.23-release.apk",

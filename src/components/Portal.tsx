@@ -210,7 +210,7 @@ export default function Portal({
         <section className="hello-card">
           <div>
             <p className="eyebrow">تم تسجيل الدخول بنجاح</p>
-            <h1>أهلًا، {firstName}</h1>
+            <h1>أهلًا، {firstName} 👋</h1>
             <p className="hello-sub">
               {current.type === "student"
                 ? "خطوتك الأولى هي الاختبار التمهيدي، ثم نضبط لك خطة الحفظ على مستواك."
@@ -221,7 +221,7 @@ export default function Portal({
           </div>
           <div className="hello-meta">
             <span className="meta-chip">
-              {country ? <span aria-hidden="true">{flagOf(country.code)}</span> : null}
+              <span aria-hidden="true">{country ? flagOf(country.code) : "🌍"}</span>
               {country?.ar ?? "—"}
             </span>
             <span className="meta-chip" dir="ltr">

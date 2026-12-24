@@ -130,7 +130,7 @@ export default function SmartTasmeePanel({ ctl }: { ctl: HifzCtl }) {
           </div>
         ) : null}
         <div className="hifz-actions">
-          <button type="button" className="hifz-btn hifz-btn-primary" onClick={launch}>ابدأ التسميع الذكي</button>
+          <button type="button" className="hifz-btn hifz-btn-primary" onClick={launch}>🎙️ ابدأ التسميع الذكي</button>
         </div>
       </div>
 

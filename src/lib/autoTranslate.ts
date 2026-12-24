@@ -22,7 +22,7 @@ const DICT: Record<string, string> = {
   "المهمات": "Tasks",
   "التقارير": "Reports",
   "الألغاز": "Puzzles",
-  "الحفظ": "Hifz",
+  "الحفظ": "Memorization",
   "تحدي": "Challenge",
   "الأبناء": "Children",
   "رجوع": "Back",
@@ -69,8 +69,6 @@ const DICT: Record<string, string> = {
   "المصحف": "Mushaf",
   "صفحة قراءة متصلة": "Continuous reading page",
   "تحفة الأطفال": "Tuhfat Al-Atfal",
-  "التحفة": "Tuhfa",
-  "الأرشيف": "Archive",
   "النظم كاملًا بالصوت": "Full poem with audio",
   "تفسير القرآن": "Quran tafsir",
   "لكل آية": "For every verse",
@@ -132,8 +130,6 @@ const DICT: Record<string, string> = {
 
   "جارٍ التحديد…": "Locating…",
   "مرحبًا،": "Welcome,",
-  "مرحبًا": "Welcome",
-  "جارٍ تحديد موقعك لمواعيد الصلاة…": "Finding your location for prayer times…",
   "مسؤول النظام": "System Admin",
   "لوحة التحكم — راقب التسجيلات والشكاوى واعتمادات المعلمين.": "Dashboard — monitor recordings, complaints and teacher approvals.",
   "حجم خط التطبيق": "App font size",
@@ -1475,49 +1471,19 @@ const RULES: TranslateRule[] = [
   },
 ];
 
-/**
- * إزالة الرموز التعبيرية الزخرفية من مفاتيح الترجمة وقيمها الإنجليزية،
- * حتى تبقى الترجمة تعمل بعد إزالة الإيموجي من الأزرار والعناوين.
- */
-const EMOJI_RE = /[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u200D]/gu;
-function plainText(value: string): string {
-  return value.replace(EMOJI_RE, "").replace(/\s+/g, " ").trim();
-}
-const PLAIN_DICT: Record<string, string> = {};
-for (const [key, value] of Object.entries(DICT)) {
-  const plainKey = plainText(key);
-  if (plainKey && !Object.prototype.hasOwnProperty.call(DICT, plainKey) && !PLAIN_DICT[plainKey]) {
-    PLAIN_DICT[plainKey] = plainText(value);
-  }
-}
-
-/** ترجمة نص واحد: قاموس مباشر، ثم قاموس بلا إيموجي، ثم قواعد ديناميكية، ثم قالب أرقام (#) مع إعادة الأرقام. */
+/** ترجمة نص واحد: قاموس مباشر، ثم قواعد ديناميكية، ثم قالب أرقام (#) مع إعادة الأرقام. */
 function translateString(key: string): string | null {
-  if (Object.prototype.hasOwnProperty.call(DICT, key)) return plainText(DICT[key]);
-  if (Object.prototype.hasOwnProperty.call(PLAIN_DICT, key)) return PLAIN_DICT[key];
-  const plainKey = plainText(key);
-  if (plainKey !== key) {
-    if (Object.prototype.hasOwnProperty.call(DICT, plainKey)) return plainText(DICT[plainKey]);
-    if (Object.prototype.hasOwnProperty.call(PLAIN_DICT, plainKey)) return PLAIN_DICT[plainKey];
-  }
+  if (Object.prototype.hasOwnProperty.call(DICT, key)) return DICT[key];
   for (const rule of RULES) {
     const match = key.match(rule.re);
-    if (match) return plainText(rule.to(match));
+    if (match) return rule.to(match);
   }
   if (!/[0-9\u0660-\u0669]/.test(key)) return null;
   const numbers = key.match(/[0-9\u0660-\u0669]+/g) ?? [];
   const norm = key.replace(/[0-9\u0660-\u0669]+/g, "#");
-  const normPlain = plainText(norm);
-  const template = Object.prototype.hasOwnProperty.call(DICT, norm)
-    ? DICT[norm]
-    : Object.prototype.hasOwnProperty.call(DICT, normPlain)
-      ? DICT[normPlain]
-      : Object.prototype.hasOwnProperty.call(PLAIN_DICT, normPlain)
-        ? PLAIN_DICT[normPlain]
-        : null;
-  if (!template) return null;
+  if (!Object.prototype.hasOwnProperty.call(DICT, norm)) return null;
   let index = 0;
-  return plainText(template.replace(/#/g, () => numbers[index++] ?? "#"));
+  return DICT[norm].replace(/#/g, () => numbers[index++] ?? "#");
 }
 
 const ATTRS = ["placeholder", "title", "aria-label", "alt"];

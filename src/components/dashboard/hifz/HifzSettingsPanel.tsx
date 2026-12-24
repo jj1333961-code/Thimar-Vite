@@ -69,7 +69,7 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
         return;
       }
       const ok = await syncHifzNotifications(draft, ctl.account.id);
-      ctl.toast(ok ? "حُفظت الإعدادات وجُدولت الإشعارات" : "حُفظت الإعدادات، لكن جدولة إشعارات النظام غير متاحة في هذه البيئة.");
+      ctl.toast(ok ? "حُفظت الإعدادات وجُدولت الإشعارات ✓" : "حُفظت الإعدادات، لكن جدولة إشعارات النظام غير متاحة في هذه البيئة.");
     } else {
       await cancelHifzNotifications().catch(() => undefined);
       ctl.toast("حُفظت الإعدادات وأُوقفت إشعارات الحفظ.");
@@ -94,7 +94,7 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
 
   function exportBackup() {
     downloadText(`thimar-hifz-backup-${new Date().toISOString().slice(0, 10)}.json`, exportHifzState(state));
-    ctl.toast("نُزّل ملف النسخة الاحتياطية (JSON)");
+    ctl.toast("نُزّل ملف النسخة الاحتياطية (JSON) ✓");
   }
 
   async function onImportFile(file: File) {
@@ -139,7 +139,7 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
           <>
             <div className="hifz-actions">
               <button type="button" className="hifz-btn hifz-btn-primary" disabled={sync.busy} onClick={() => void sync.enable()}>
-                {sync.busy ? "جارٍ التفعيل..." : "تفعيل المزامنة على هذا الجهاز"}
+                {sync.busy ? "جارٍ التفعيل..." : "🔗 تفعيل المزامنة على هذا الجهاز"}
               </button>
             </div>
             <div className="hifz-field">
@@ -165,7 +165,7 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
                   if (ok) setSyncInput("");
                 }}
               >
-                ربط بمفتاح موجود
+                📥 ربط بمفتاح موجود
               </button>
             </div>
           </>
@@ -190,7 +190,7 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
                   try {
                     await navigator.clipboard.writeText(sync.config?.key ?? "");
                     setSyncCopied(true);
-                    ctl.toast("نُسخ مفتاح المزامنة");
+                    ctl.toast("نُسخ مفتاح المزامنة ✓");
                     window.setTimeout(() => setSyncCopied(false), 2000);
                   } catch {
                     setShowSyncKey(true);
@@ -198,10 +198,10 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
                   }
                 }}
               >
-                {syncCopied ? "نُسخ" : "نسخ المفتاح"}
+                {syncCopied ? "✓ نُسخ" : "📋 نسخ المفتاح"}
               </button>
               <button type="button" className="hifz-btn hifz-btn-primary" disabled={sync.busy} onClick={() => void sync.syncNow(true)}>
-                {sync.busy ? "جارٍ المزامنة..." : "مزامنة الآن"}
+                {sync.busy ? "جارٍ المزامنة..." : "🔄 مزامنة الآن"}
               </button>
             </div>
             <p className="hifz-muted hifz-small">
@@ -210,10 +210,10 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
             </p>
             <div className="hifz-actions">
               <button type="button" className="hifz-btn hifz-btn-ghost" disabled={sync.busy} onClick={() => void sync.disable(false)}>
-                إيقاف الربط على هذا الجهاز
+                ⏸️ إيقاف الربط على هذا الجهاز
               </button>
               <button type="button" className="hifz-btn hifz-btn-ghost hifz-danger" disabled={sync.busy} onClick={() => setConfirmDeleteRemote(true)}>
-                إيقاف الربط وحذف النسخة السحابية
+                🗑️ إيقاف الربط وحذف النسخة السحابية
               </button>
             </div>
           </>
@@ -316,9 +316,9 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
           <label className="hifz-check"><input type="checkbox" checked={draft.notificationsEnabled} onChange={(e) => patch({ notificationsEnabled: e.target.checked })} /><span>تفعيل التذكير اليومي: «{HIFZ_BODY}»</span></label>
           <label className="hifz-check"><input type="checkbox" checked={draft.absenceNudge} onChange={(e) => patch({ absenceNudge: e.target.checked })} /><span>إشعار تشجيعي لطيف عند الانقطاع عن الحفظ</span></label>
         </div>
-        <p className="hifz-muted hifz-small">حالة إذن الإشعارات: {permission === "granted" ? "مسموح" : permission === "denied" ? "مرفوض" : permission === "unsupported" ? "غير مدعوم في هذا المتصفح/الجهاز" : "سيُطلب عند التفعيل"}. على الويب يعمل التذكير والتشجيع أثناء فتح التطبيق (فحص كل دقيقة). على Android: إن توفر جسر الجدولة الأصلي في التطبيق تُجدول الإشعارات محليًا لتعمل بعد إغلاق التطبيق وبعد إعادة التشغيل، وإلا تعمل أثناء فتح التطبيق فقط عبر إشعارات النظام.</p>
+        <p className="hifz-muted hifz-small">حالة إذن الإشعارات: {permission === "granted" ? "مسموح ✓" : permission === "denied" ? "مرفوض" : permission === "unsupported" ? "غير مدعوم في هذا المتصفح/الجهاز" : "سيُطلب عند التفعيل"}. على الويب يعمل التذكير والتشجيع أثناء فتح التطبيق (فحص كل دقيقة). على Android: إن توفر جسر الجدولة الأصلي في التطبيق تُجدول الإشعارات محليًا لتعمل بعد إغلاق التطبيق وبعد إعادة التشغيل، وإلا تعمل أثناء فتح التطبيق فقط عبر إشعارات النظام.</p>
         <div className="hifz-actions">
-          <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => void sendTestNotification()}>إرسال إشعار تجريبي</button>
+          <button type="button" className="hifz-btn hifz-btn-ghost" onClick={() => void sendTestNotification()}>🔔 إرسال إشعار تجريبي</button>
         </div>
       </div>
 
@@ -332,7 +332,7 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
       </div>
 
       <div className="hifz-actions">
-        <button type="button" className="hifz-btn hifz-btn-primary" onClick={() => void save()} disabled={!dirty}>حفظ الإعدادات</button>
+        <button type="button" className="hifz-btn hifz-btn-primary" onClick={() => void save()} disabled={!dirty}>💾 حفظ الإعدادات</button>
         {dirty ? <span className="hifz-warn hifz-small">لديك تغييرات غير محفوظة</span> : null}
       </div>
 
@@ -340,7 +340,7 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
         <h3>النسخ الاحتياطي والاستيراد</h3>
         <p className="hifz-muted hifz-small">التصدير ينشئ ملف JSON كاملًا لبيانات الحفظ. الاستيراد يحفظ نسخة احتياطية تلقائية من بياناتك الحالية قبل الدمج أو الاستبدال.</p>
         <div className="hifz-actions">
-          <button type="button" className="hifz-btn hifz-btn-gold" onClick={exportBackup}>تصدير نسخة احتياطية</button>
+          <button type="button" className="hifz-btn hifz-btn-gold" onClick={exportBackup}>⬇️ تصدير نسخة احتياطية</button>
         </div>
         <div className="hifz-chips">
           <button type="button" className={`hifz-chip${importMode === "merge" ? " is-active" : ""}`} onClick={() => setImportMode("merge")}>دمج آمن مع الحالي</button>
@@ -373,7 +373,7 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
         <h4>إعادة تعيين نظام الحفظ</h4>
         <p className="hifz-muted hifz-small">تحذير: إعادة التعيين تحذف خططك وتقدمك ومحاولاتك وآياتك الصعبة وإنجازاتك وشهادتك من هذا الجهاز. لن تُحذف بيانات بقية التطبيق (الأذكار، الأذان، التحديات، الحساب…). قبل الحذف يُنزَّل ملف نسخة احتياطية تلقائيًا.</p>
         <div className="hifz-actions">
-          <button type="button" className="hifz-btn hifz-btn-ghost hifz-danger" onClick={() => setConfirmReset(true)}>إعادة تعيين نظام الحفظ</button>
+          <button type="button" className="hifz-btn hifz-btn-ghost hifz-danger" onClick={() => setConfirmReset(true)}>🗑️ إعادة تعيين نظام الحفظ</button>
         </div>
       </div>
 

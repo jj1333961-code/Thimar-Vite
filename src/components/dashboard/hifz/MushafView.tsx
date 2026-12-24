@@ -30,7 +30,7 @@ export default function MushafView({ ctl }: { ctl: HifzCtl }) {
           {surahNameOf(mushaf.surah)} · الآية {mushaf.ayah} · صفحة {mushaf.page}
         </span>
         <button type="button" className="hifz-btn hifz-btn-gold" onClick={() => setAskTasmee(true)}>
-          تسميع هذه الآية
+          🎙️ تسميع هذه الآية
         </button>
       </div>
       {askTasmee ? (
