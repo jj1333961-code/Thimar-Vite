@@ -118,6 +118,10 @@
     {
       "versionName": "1.11.24",
       "versionCode": 47
+    },
+    {
+      "versionName": "1.11.25",
+      "versionCode": 48
     }
   ],
   "releaseDate": "2026-12-24",
@@ -165,8 +169,8 @@
     "en": "Update 1.11.24 — restores the previous interface look and registers guest devices automatically for update notifications."
   },
   "resourceSize": 4480018,
-  "fileName": "thimar-1.11.24-release.apk",
-  "fileSize": 74013421,
-  "sha256": "d0d03c1ca389c5adb383a606b8e3174eb57c8238126546c43d003e44dceacf53",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.24/thimar-1.11.24-release.apk"
+  "fileName": "thimar-1.11.25-release.apk",
+  "fileSize": 74013619,
+  "sha256": "1ac9e433a1b903bdf7dbb6f9d6cd7f8292b723b92efec00c9aaefc4e6bfbd23a",
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.25/thimar-1.11.25-release.apk"
 }
