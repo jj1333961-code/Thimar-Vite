@@ -483,6 +483,21 @@ export default function TasmeeRunner({ ctl, launch, onExit }: { ctl: HifzCtl; la
         ) : null}
       </div>
 
+      {outcome.summary.skippedPassages.length ? (
+        <div className="hifz-card">
+          <h3>آيات ومقاطع منسية</h3>
+          <p className="hifz-muted">
+            {outcome.summary.skippedPassages
+              .slice(0, 6)
+              .map((passage) => `${ayahRefLabel(passage.surah, passage.ayahFrom)}${passage.ayahTo !== passage.ayahFrom ? ` – ${ayahRefLabel(passage.surah, passage.ayahTo)}` : ""}`)
+              .join("، ")}
+            {outcome.summary.skippedAyahs > 0
+              ? ` — منها ${outcome.summary.skippedAyahs} آية كاملة.`
+              : " — كلمات متروكة داخل الآيات."}
+          </p>
+        </div>
+      ) : null}
+
       {!isTest ? (
         <div className="hifz-words" role="list" aria-label="تصحيح كلمة بكلمة">
           {outcome.nodes.map((node) => (

@@ -1315,6 +1315,21 @@ export default function LevelSession({ ctl, launch, onExit }: { ctl: HifzCtl; la
                 ))}
               </div>
             ) : null}
+            {finalOutcome.summary.skippedPassages.length ? (
+              <p className="hv-warn hv-small">
+                {tr(
+                  lang,
+                  `آيات ومقاطع منسية: ${finalOutcome.summary.skippedPassages
+                    .slice(0, 4)
+                    .map((passage) => `${ayahRefLabel(passage.surah, passage.ayahFrom)}${passage.ayahTo !== passage.ayahFrom ? ` – ${ayahRefLabel(passage.surah, passage.ayahTo)}` : ""}`)
+                    .join("، ")}${finalOutcome.summary.skippedAyahs > 0 ? ` (منها ${finalOutcome.summary.skippedAyahs} آية كاملة)` : ""}`,
+                  `Forgotten passages: ${finalOutcome.summary.skippedPassages
+                    .slice(0, 4)
+                    .map((passage) => `${ayahRefLabel(passage.surah, passage.ayahFrom)}${passage.ayahTo !== passage.ayahFrom ? ` – ${ayahRefLabel(passage.surah, passage.ayahTo)}` : ""}`)
+                    .join(", ")}${finalOutcome.summary.skippedAyahs > 0 ? ` (${finalOutcome.summary.skippedAyahs} complete verses)` : ""}`,
+                )}
+              </p>
+            ) : null}
           </div>
           <div className="hv-actions">
             {!finalInfo.mastered ? (

@@ -36,6 +36,7 @@ import {
   type TasmeeEngineMode,
   type TasmeeMicCapture,
 } from "../../lib/tasmeeEngines";
+import { readTasmeeSpeed, TASMEE_SPEED_PROFILES } from "../../lib/tasmeeInsights";
 import { ayahAudioUrl, reciters } from "../../data/reciters";
 import { vibrate } from "../../lib/sound";
 import { surahs } from "../../data/surahs";
@@ -711,15 +712,18 @@ export default function MushafTasmeeSheet({
       const tilawa = await loadTilawa();
       const scoped = wordsRef.current;
       const scopeSurahs = Array.from(new Set(scoped.map((word) => word.surah)));
+      /* سرعة القراءة تضبط زمن تثبيت الخطأ: المتأنّي ينتظر أطول والسريع أقصر. */
+      const speedProfile = TASMEE_SPEED_PROFILES[readTasmeeSpeed()];
+      const policy = { confirm: speedProfile.confirm, minConfidence: speedProfile.minConfidence };
       let active: TilawaSession;
       if (scopeSurahs.length === 1) {
         const ayahNumbers = scoped.filter((word) => word.surah === scopeSurahs[0]).map((word) => word.ayah);
         active = tilawa.startMemorization(
           { surah: scopeSurahs[0], fromAyah: Math.min(...ayahNumbers), toAyah: Math.max(...ayahNumbers) },
-          { confirm: { after: "next-word" } },
+          policy,
         );
       } else {
-        active = tilawa.startFreeRecitation();
+        active = tilawa.startFreeRecitation(policy);
       }
       sessionRef.current = active;
       if (modeUsesQuranAsr(mode)) {

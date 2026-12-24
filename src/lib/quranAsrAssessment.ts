@@ -193,9 +193,19 @@ type SpokenWord = { text: string; startMs?: number; endMs?: number; confidence?:
 const OMISSION_COST = 1.05;
 const INSERTION_COST = 1;
 
-function substitutionCost(spoken: string, expected: string): number {
-  const a = normalizeQuranAsrWord(spoken);
-  const b = expected;
+/*
+ * رموز عمليات المحاذاة في بايت واحد لكل خلية داخل النطاق. سابقًا كان يُحفظ
+ * مؤشر نصي لكل خلية من مصفوفة n×m كاملة؛ سورة البقرة وحدها كانت تستهلك
+ * نحو 290 م.ب. الآن الذاكرة تتناسب مع عرض النطاق فقط (بضعة م.ب).
+ */
+const OP_MATCH = 0;
+const OP_SUBSTITUTION = 1;
+const OP_OMISSION = 2;
+const OP_INSERTION = 3;
+const ALIGN_OPS: AlignmentOp[] = ["match", "substitution", "omission", "insertion"];
+
+/** تكلفة استبدال كلمة منطوقة (مطبَّعة مسبقًا) بكلمة مرجعية مطبَّعة. */
+function substitutionCostNormalized(a: string, b: string): number {
   if (!a) return 1;
   if (a === b) return 0;
   const distance = levenshtein(a, b);
@@ -216,39 +226,44 @@ function align(spoken: SpokenWord[], expected: AssessmentRefWord[]): AlignmentCe
 
   const width = Math.max(40, Math.ceil(Math.abs(n - m)) + 24);
   const ratio = m / n;
+  /* تطبيع الكلمات المنطوقة مرة واحدة، بدل تكرار التطبيع لكل خلية في النطاق. */
+  const spokenNormalized = spoken.map((word) => normalizeQuranAsrWord(word.text));
   let previous = new Float64Array(m + 1);
   let current = new Float64Array(m + 1);
-  const pointers: AlignmentOp[][] = Array.from({ length: n + 1 }, () => new Array(m + 1).fill("match"));
-  for (let j = 1; j <= m; j += 1) {
-    previous[j] = j * OMISSION_COST;
-    pointers[0][j] = "omission";
-  }
+  current.fill(Number.POSITIVE_INFINITY);
+  for (let j = 1; j <= m; j += 1) previous[j] = j * OMISSION_COST;
+
+  const rowStart = (row: number) => Math.max(1, Math.floor(row * ratio - width));
+  const rowEnd = (row: number) => Math.min(m, Math.ceil(row * ratio + width));
+  const stride = Math.min(m, 2 * width + 2) + 2;
+  const pointers = new Uint8Array((n + 1) * stride);
+  const pointerAt = (row: number, col: number) => row * stride + (col - rowStart(row));
+
   for (let i = 1; i <= n; i += 1) {
-    const center = i * ratio;
-    const lo = Math.max(1, Math.floor(center - width));
-    const hi = Math.min(m, Math.ceil(center + width));
+    const lo = rowStart(i);
+    const hi = rowEnd(i);
     current.fill(Number.POSITIVE_INFINITY);
     current[0] = i * INSERTION_COST;
-    pointers[i][0] = "insertion";
+    const spokenNorm = spokenNormalized[i - 1];
     for (let j = lo; j <= hi; j += 1) {
-      const cost = substitutionCost(spoken[i - 1].text, expected[j - 1].normalized);
+      const cost = substitutionCostNormalized(spokenNorm, expected[j - 1].normalized);
       const diagonal = previous[j - 1] + cost;
       /* الصعود (i-1): كلمة منطوقة بلا نظير مرجعي = إدراج/تكرار. */
       const up = previous[j] + INSERTION_COST;
       /* اليسار (j-1): كلمة مرجعية بلا نطق = حذف/نقص. */
       const left = current[j - 1] + OMISSION_COST;
       let best = diagonal;
-      let op: AlignmentOp = cost === 0 ? "match" : "substitution";
+      let opCode = cost === 0 ? OP_MATCH : OP_SUBSTITUTION;
       if (up < best) {
         best = up;
-        op = "insertion";
+        opCode = OP_INSERTION;
       }
       if (left < best) {
         best = left;
-        op = "omission";
+        opCode = OP_OMISSION;
       }
       current[j] = best;
-      pointers[i][j] = op;
+      pointers[pointerAt(i, j)] = opCode;
     }
     const swap = previous;
     previous = current;
@@ -260,9 +275,15 @@ function align(spoken: SpokenWord[], expected: AssessmentRefWord[]): AlignmentCe
   let j = m;
   while (i > 0 || j > 0) {
     if (i > 0 && j > 0) {
-      const op = pointers[i][j] as AlignmentOp;
+      const lo = rowStart(i);
+      const hi = rowEnd(i);
+      /* المسار يبقى داخل النطاق المحسوب؛ خارجه نختار الأرجح بحسب تطابق الكلمتين. */
+      const opCode = j >= lo && j <= hi
+        ? pointers[pointerAt(i, j)]
+        : (spokenNormalized[i - 1] === expected[j - 1].normalized ? OP_MATCH : OP_SUBSTITUTION);
+      const op = ALIGN_OPS[opCode] ?? "substitution";
       const cost = op === "match" || op === "substitution"
-        ? substitutionCost(spoken[i - 1].text, expected[j - 1].normalized)
+        ? substitutionCostNormalized(spokenNormalized[i - 1], expected[j - 1].normalized)
         : op === "omission"
           ? OMISSION_COST
           : INSERTION_COST;

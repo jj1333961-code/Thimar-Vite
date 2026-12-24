@@ -11,6 +11,7 @@ import {
   type AssessmentItem,
   type RecitationAssessment,
 } from "../quranAsrAssessment.ts";
+import { summarizeTasmeeRun, type TasmeeRunSummary } from "../tasmeeInsights.ts";
 import type { ErrorKind, RawError } from "./types.ts";
 import { computeErrorRate, uniqueCertainErrors } from "./engine.ts";
 
@@ -44,6 +45,8 @@ export type TasmeeWordNode = {
 
 export type TasmeeOutcome = {
   assessment: RecitationAssessment;
+  /** ملخص المقطع المنسي/الآيات المتروكة (Best-Drop LCS على نتيجة المحاذاة). */
+  summary: TasmeeRunSummary;
   nodes: TasmeeWordNode[];
   errors: RawError[];
   resolvedWords: string[];
@@ -113,6 +116,7 @@ export function filterNonSpeechWords(spoken: SpokenWord[], ayahs: AssessmentAyah
 export function evaluateSpoken(ayahs: AssessmentAyah[], spokenInput: SpokenWord[]): TasmeeOutcome {
   const spoken = filterNonSpeechWords(spokenInput, ayahs);
   const assessment = assessRecitationAgainstAyahs(ayahs, spoken);
+  const summary = summarizeTasmeeRun(assessment, ayahs);
   const counts = assessment.counts;
   const nodes: TasmeeWordNode[] = assessment.items.map((item, index) => {
     let state: TasmeeWordState = "ok";
@@ -160,6 +164,7 @@ export function evaluateSpoken(ayahs: AssessmentAyah[], spokenInput: SpokenWord[
 
   return {
     assessment,
+    summary,
     nodes,
     errors,
     resolvedWords,
