@@ -2,6 +2,47 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionName": "1.11.25",
+      "versionCode": 48,
+      "releaseDate": "2026-12-24",
+      "shortDescription": {
+        "ar": "تحديث 1.11.25 — تحسين استقرار الإشعارات والتحديث التلقائي.",
+        "en": "Update 1.11.25 — improves notifications stability and automatic updates."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "إشعار «تحديث جديد» يصل الآن إلى الهواتف المسجّلة."
+          ],
+          "improvements": [
+            "تحسين استقرار تسجيل أجهزة الإشعارات.",
+            "استمرار جميع الوظائف الحالية دون تغيير."
+          ],
+          "bugFixes": [
+            "إصلاح مشكلة عدم وصول الإشعارات إلى الهواتف."
+          ],
+          "securityUpdates": [
+            "استمرار فحوص الأمان قبل النشر."
+          ]
+        },
+        "en": {
+          "features": [
+            "“New update” notifications now reach registered phones."
+          ],
+          "improvements": [
+            "More reliable device registration for notifications.",
+            "All existing features remain unchanged."
+          ],
+          "bugFixes": [
+            "Fixed notifications not reaching phones."
+          ],
+          "securityUpdates": [
+            "Security checks continue before publishing."
+          ]
+        }
+      }
+    },
+    {
       "versionName": "1.11.24",
       "versionCode": 47,
       "releaseDate": "2026-12-24",
