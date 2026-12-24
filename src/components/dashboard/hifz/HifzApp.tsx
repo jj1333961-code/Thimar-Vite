@@ -14,7 +14,7 @@ import {
 } from "../../../lib/hifz/cloudSync";
 import type { HifzSyncConfig } from "../../../lib/hifz/cloudSync";
 import { globalAyahOf } from "../../../lib/hifz/quranMeta";
-import type { HifzState } from "../../../lib/hifz/types";
+import type { HifzPlan, HifzState } from "../../../lib/hifz/types";
 import { loadHafsPages } from "../../../lib/mushafText";
 import AchievementsPanel from "./AchievementsPanel";
 import CompanionPanel from "./CompanionPanel";
@@ -22,31 +22,38 @@ import HardAyahsPanel from "./HardAyahsPanel";
 import HifzSettingsPanel from "./HifzSettingsPanel";
 import MushafView from "./MushafView";
 import PlacementPanel from "./PlacementPanel";
-import PlansPanel from "./PlansPanel";
 import ReportsPanel from "./ReportsPanel";
-import ReviewPanel from "./ReviewPanel";
-import SessionPanel from "./SessionPanel";
 import SmartTasmeePanel from "./SmartTasmeePanel";
 import TasmeeRunner from "./TasmeeRunner";
+import DailyHome from "./DailyHome";
+import ErrorsPanel from "./ErrorsPanel";
+import ReviewPanelV2 from "./ReviewPanelV2";
+import PlanWizard from "./PlanWizard";
+import LevelSession, { type LevelLaunch } from "./LevelSession";
+import { Icon, tr, useHifzLang } from "./ui";
 import type { HifzCtl, HifzMushafState, HifzSyncUi, HifzView, TasmeeLaunch } from "./types";
 
 type Toast = { id: number; message: string; kind: "success" | "error" | "info" };
+type MainView = "today" | "errors" | "review" | "achievements" | "settings";
+type LegacyView = "reports" | "placement" | "companion" | "tasmee" | "hard";
 
-const TABS: { id: HifzView; label: string; icon: string }[] = [
-  { id: "plans", label: "خططي", icon: "🗂️" },
-  { id: "session", label: "جلسة اليوم", icon: "📖" },
-  { id: "tasmee", label: "التسميع الذكي", icon: "🎙️" },
-  { id: "review", label: "المراجعة", icon: "🔁" },
-  { id: "hard", label: "الآيات الصعبة", icon: "💎" },
-  { id: "companion", label: "رفيق الحفظ", icon: "🌿" },
-  { id: "achievements", label: "إنجازاتي", icon: "🏆" },
-  { id: "reports", label: "التقارير والإحصائيات", icon: "📊" },
+const NAV: { id: MainView; icon: string; ar: string; en: string }[] = [
+  { id: "today", icon: "book", ar: "الحفظ اليوم", en: "Today's memorization" },
+  { id: "errors", icon: "alert", ar: "الأخطاء", en: "Errors" },
+  { id: "review", icon: "review", ar: "المراجعة", en: "Review" },
+  { id: "achievements", icon: "trophy", ar: "التقييم والإنجازات", en: "Progress & achievements" },
+  { id: "settings", icon: "settings", ar: "إعدادات الحفظ", en: "Memorization settings" },
 ];
 
+const LEGACY_VIEWS: LegacyView[] = ["reports", "placement", "companion", "tasmee", "hard"];
+
 export default function HifzApp({ account }: { account: Account }) {
+  const lang = useHifzLang();
   const [state, setState] = useState<HifzState>(() => loadHifzState(account.id));
-  const [view, setView] = useState<HifzView>("session");
+  const [view, setView] = useState<HifzView>("today");
   const [tasmee, setTasmee] = useState<TasmeeLaunch | null>(null);
+  const [levelLaunch, setLevelLaunch] = useState<LevelLaunch | null>(null);
+  const [wizard, setWizard] = useState<{ plan: HifzPlan | null } | null>(null);
   const [mushaf, setMushaf] = useState<HifzMushafState>(null);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -81,14 +88,15 @@ export default function HifzApp({ account }: { account: Account }) {
     if (prevId.startsWith("guest-")) {
       const merged = adoptGuestState(prevId, account.id);
       setState(merged);
-      if (merged.plans.length || merged.attempts.length) toast("نُقل تقدّم جلسة الزائر إلى حسابك ودُمج دون تكرار ✓");
+      if (merged.plans.length || merged.attempts.length) toast(tr(lang, "نُقل تقدّم جلسة الزائر إلى حسابك ودُمج دون تكرار ✓", "Guest progress was merged into your account."));
     } else {
       setState(loadHifzState(account.id));
     }
     setSelectedPlanId(null);
     setTasmee(null);
+    setLevelLaunch(null);
     setMushaf(null);
-  }, [account.id, toast]);
+  }, [account.id, toast, lang]);
 
   const update = useCallback<HifzCtl["update"]>((updater, message) => {
     setState((prev) => updater(prev));
@@ -98,12 +106,20 @@ export default function HifzApp({ account }: { account: Account }) {
     }
   }, [toast]);
 
-  // جدولة الإشعارات عند التفعيل
+  // جدولة إشعارات التذكير اليومي ومواعيد الخطط (بما فيها خطة تبدأ غدًا)
+  const planScheduleKey = useMemo(
+    () =>
+      state.plans
+        .filter((p) => p.status === "active")
+        .map((p) => `${p.id}:${p.startDate}:${p.sessionTime ?? ""}:${(p.studyDays ?? []).join(",")}`)
+        .join("|"),
+    [state.plans],
+  );
   useEffect(() => {
     if (!state.settings.notificationsEnabled) return;
-    void syncHifzNotifications(state.settings, account.id).catch(() => undefined);
+    void syncHifzNotifications(state.settings, account.id, Date.now(), state.plans).catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.settings.notificationsEnabled, state.settings.dailyTime, state.settings.weekdays, account.id]);
+  }, [state.settings.notificationsEnabled, state.settings.dailyTime, state.settings.weekdays, account.id, planScheduleKey]);
 
   // فحص دوري للتذكير اليومي وإشعار الانقطاع (ويب + Capacitor)
   useEffect(() => {
@@ -114,8 +130,9 @@ export default function HifzApp({ account }: { account: Account }) {
       try {
         const result = await runHifzReminderCheck(stateRef.current);
         if (result.sent.length) {
+          stateRef.current = result.state;
           setState((prev) => ({ ...result.state, updatedAt: Math.max(prev.updatedAt, result.state.updatedAt) }));
-          if (result.sent.length) toast("أُرسل تذكير الحفظ 🌿", "info");
+          toast(tr(lang, "أُرسل تذكير الحفظ", "Memorization reminder sent"), "info");
         }
       } catch {
         /* ignore */
@@ -126,15 +143,14 @@ export default function HifzApp({ account }: { account: Account }) {
     const timer = window.setInterval(() => void check(), 60_000);
     void check();
     return () => window.clearInterval(timer);
-  }, [toast]);
-
+  }, [toast, lang]);
 
   // ===== المزامنة السحابية: تعمل محليًا أولًا وتُزامن تلقائيًا عند التغيير/العودة للاتصال =====
   const runCloudSync = useCallback(async (manual = true): Promise<boolean> => {
     const accountId = accountIdRef.current;
     const cfg = loadSyncConfig(accountId);
     if (!cfg || !cfg.enabled) {
-      if (manual) setSyncNotice("المزامنة غير مفعّلة على هذا الجهاز.");
+      if (manual) setSyncNotice(tr(lang, "المزامنة غير مفعّلة على هذا الجهاز.", "Sync is not enabled on this device."));
       return false;
     }
     if (syncBusyRef.current) return false;
@@ -161,28 +177,35 @@ export default function HifzApp({ account }: { account: Account }) {
       syncBusyRef.current = false;
       setSyncBusy(false);
     }
-  }, [toast]);
+  }, [toast, lang]);
 
   const enableCloudSync = useCallback(async () => {
     const cfg = enableSync(accountIdRef.current);
     lastSyncFpRef.current = "";
     setSyncConfig(cfg);
-    setSyncNotice("جارٍ رفع تقدمك للسحابة...");
+    setSyncNotice(tr(lang, "جارٍ رفع تقدمك للسحابة...", "Uploading your progress…"));
     await runCloudSync(true);
-  }, [runCloudSync]);
+  }, [runCloudSync, lang]);
 
   const pairCloudSync = useCallback(async (key: string): Promise<boolean> => {
     const cfg = pairSync(accountIdRef.current, key);
     if (!cfg) {
-      toast("مفتاح المزامنة غير صالح — يجب أن يكون 43 حرفًا من A-Z وa-z و0-9 و-_ كما نُسخ من الجهاز الآخر.", "error");
+      toast(
+        tr(
+          lang,
+          "مفتاح المزامنة غير صالح — يجب أن يكون 43 حرفًا من A-Z وa-z و0-9 و-_ كما نُسخ من الجهاز الآخر.",
+          "Invalid sync key — it must be 43 characters copied from the other device.",
+        ),
+        "error",
+      );
       return false;
     }
     lastSyncFpRef.current = "";
     setSyncConfig(cfg);
-    setSyncNotice("جارٍ جلب تقدم جهازك الآخر ودمجه...");
+    setSyncNotice(tr(lang, "جارٍ جلب تقدم جهازك الآخر ودمجه...", "Fetching and merging the other device…"));
     const ok = await runCloudSync(true);
     return ok;
-  }, [runCloudSync, toast]);
+  }, [runCloudSync, toast, lang]);
 
   const disableCloudSync = useCallback(async (deleteRemote: boolean) => {
     if (deleteRemote) await deleteRemoteSync(accountIdRef.current);
@@ -190,13 +213,12 @@ export default function HifzApp({ account }: { account: Account }) {
     setSyncConfig(cfg);
     lastSyncFpRef.current = fingerprintState(stateRef.current);
     const message = deleteRemote
-      ? "أُوقف الربط وحُذفت النسخة السحابية لهذا المفتاح."
-      : "أُوقف الربط على هذا الجهاز؛ بقيت نسختك السحابية كما هي ويمكنك الربط بها لاحقًا.";
+      ? tr(lang, "أُوقف الربط وحُذفت النسخة السحابية لهذا المفتاح.", "Sync stopped and the cloud copy was deleted.")
+      : tr(lang, "أُوقف الربط على هذا الجهاز؛ بقيت نسختك السحابية كما هي ويمكنك الربط بها لاحقًا.", "Sync stopped on this device; your cloud copy remains.");
     setSyncNotice(message);
     toast(message, "info");
-  }, [toast]);
+  }, [toast, lang]);
 
-  // إعادة تحميل حالة المزامنة عند تغيير الحساب
   useEffect(() => {
     setSyncConfig(loadSyncConfig(account.id));
     lastSyncFpRef.current = fingerprintState(stateRef.current);
@@ -270,7 +292,13 @@ export default function HifzApp({ account }: { account: Account }) {
   const go = useCallback<HifzCtl["go"]>((next) => {
     setTasmee(null);
     setMushaf(null);
-    setView(next === "home" ? "session" : next);
+    if (next === "home" || next === "session") setView("today");
+    else if (next === "plans") {
+      setView("today");
+      setWizard({ plan: null });
+    } else if (next === "hard") setView("errors");
+    else if (next === "tasmee") setView("tasmee");
+    else setView(next);
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
@@ -292,54 +320,149 @@ export default function HifzApp({ account }: { account: Account }) {
     sync: syncUi,
   }), [account, state, update, toast, view, go, tasmee, runTasmee, closeTasmee, mushaf, openMushaf, closeMushaf, selectedPlanId, syncUi]);
 
-  const activeTab: HifzView = view === "home" || view === "placement" || view === "settings" ? "session" : view;
+  const startLevels = useCallback(
+    (launch: Omit<LevelLaunch, "onExit">) => {
+      setLevelLaunch({ ...launch, onExit: () => setLevelLaunch(null) });
+    },
+    [],
+  );
+
+  const activeMain: MainView | null = (["today", "errors", "review", "achievements", "settings"] as MainView[]).includes(view as MainView)
+    ? (view as MainView)
+    : null;
+  const legacyView = LEGACY_VIEWS.includes(view as LegacyView) ? (view as LegacyView) : null;
   const levelName = LEVELS[Math.max(0, Math.min(5, (state.profile.level || 1) - 1))].name;
   const isGuest = account.id.startsWith("guest-");
+  const activePlan = state.plans.find((p) => p.status === "active") ?? null;
+
+  const legacyTitle: Record<LegacyView, { ar: string; en: string }> = {
+    reports: { ar: "التقارير والإحصائيات", en: "Reports & stats" },
+    placement: { ar: "اختبار تحديد المستوى", en: "Placement test" },
+    companion: { ar: "رفيق الحفظ", en: "Memorization companion" },
+    tasmee: { ar: "التسميع الذكي", en: "Smart recitation" },
+    hard: { ar: "الآيات الصعبة", en: "Hard verses" },
+  };
 
   return (
-    <div className="hifz-app">
-      <div className="hifz-topbar">
-        <div className="hifz-brand">
-          <span className="hifz-brand-icon">🌿</span>
+    <div className="hifz-app hv-app" dir={lang === "en" ? "ltr" : "rtl"}>
+      <header className="hv-header">
+        <div className="hv-brand">
+          <span className="hv-brand-mark" aria-hidden="true"><Icon name="bookOpen" size={22} /></span>
           <div>
-            <h1 className="hifz-title">نظام الحفظ</h1>
-            <p className="hifz-muted hifz-small">حفظ القرآن الكريم — خطط وتسميع ومراجعة ورفيق ذكي</p>
+            <h1 className="hv-title">{tr(lang, "الحفظ", "Memorization")}</h1>
+            <p className="hv-subtitle">
+              {activePlan
+                ? activePlan.name
+                : state.profile.level
+                  ? tr(lang, `المستوى ${state.profile.level} · ${levelName}`, `Level ${state.profile.level}`)
+                  : tr(lang, "حفظ القرآن الكريم", "Quran memorization")}
+            </p>
           </div>
         </div>
-        <div className="hifz-top-actions">
-          <span className="hifz-pill">المستوى {state.profile.level}: {levelName}</span>
-          {isGuest ? <span className="hifz-pill" title="بياناتك محفوظة محليًا على هذا الجهاز">زائر</span> : null}
-          <button type="button" className={`hifz-icon-btn${view === "settings" ? " is-active" : ""}`} onClick={() => go("settings")} aria-label="إعدادات الحفظ" title="إعدادات الحفظ">⚙️</button>
+        <div className="hv-header-pills">
+          {isGuest ? <span className="hv-pill">{tr(lang, "زائر", "Guest")}</span> : null}
+          <span className="hv-pill hv-monospace">{tr(lang, `${state.profile.streakDays || 0} يوم`, `${state.profile.streakDays || 0}d`)}</span>
         </div>
-      </div>
+      </header>
 
-      <nav className="hifz-tabs" aria-label="أقسام نظام الحفظ">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            className={`hifz-tab${activeTab === tab.id && view !== "settings" ? " is-active" : ""}`}
-            onClick={() => go(tab.id)}
-            aria-current={activeTab === tab.id && view !== "settings" ? "page" : undefined}
-          >
-            <span aria-hidden="true">{tab.icon}</span>
-            <span>{tab.label}</span>
-          </button>
-        ))}
+      <nav className="hv-nav" aria-label={tr(lang, "أقسام نظام الحفظ", "Memorization sections")}>
+        <button
+          type="button"
+          className="hv-nav-btn hv-nav-add"
+          onClick={() => setWizard({ plan: null })}
+          aria-label={tr(lang, "إضافة خطة حفظ جديدة", "Add a new memorization plan")}
+          title={tr(lang, "إضافة خطة حفظ جديدة", "Add a new memorization plan")}
+        >
+          <Icon name="plus" size={24} strokeWidth={2.1} />
+        </button>
+        {NAV.map((item) => {
+          const active = activeMain === item.id && !legacyView;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              className={`hv-nav-btn${active ? " is-active" : ""}`}
+              onClick={() => {
+                setTasmee(null);
+                setWizard(null);
+                setView(item.id);
+                if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              aria-label={tr(lang, item.ar, item.en)}
+              title={tr(lang, item.ar, item.en)}
+              aria-current={active ? "page" : undefined}
+            >
+              <Icon name={item.icon} size={23} />
+            </button>
+          );
+        })}
       </nav>
 
-      <div className="hifz-content">
-        {view === "session" || view === "home" ? <SessionPanel ctl={ctl} /> : null}
-        {view === "plans" ? <PlansPanel ctl={ctl} /> : null}
-        {view === "placement" ? <PlacementPanel ctl={ctl} /> : null}
-        {view === "tasmee" ? <SmartTasmeePanel ctl={ctl} /> : null}
-        {view === "review" ? <ReviewPanel ctl={ctl} /> : null}
-        {view === "hard" ? <HardAyahsPanel ctl={ctl} /> : null}
-        {view === "companion" ? <CompanionPanel ctl={ctl} /> : null}
-        {view === "achievements" ? <AchievementsPanel ctl={ctl} /> : null}
-        {view === "reports" ? <ReportsPanel ctl={ctl} /> : null}
-        {view === "settings" ? <HifzSettingsPanel ctl={ctl} /> : null}
-      </div>
+      <main className="hv-main">
+        {legacyView ? (
+          <div className="hv-legacy">
+            <div className="hv-legacy-head">
+              <button type="button" className="hv-icon-btn" onClick={() => setView("achievements")} aria-label={tr(lang, "رجوع", "Back")}>
+                <Icon name="arrow" size={20} className="hv-back-icon" />
+              </button>
+              <h2 className="hv-h2">{tr(lang, legacyTitle[legacyView].ar, legacyTitle[legacyView].en)}</h2>
+            </div>
+            {legacyView === "reports" ? <ReportsPanel ctl={ctl} /> : null}
+            {legacyView === "placement" ? <PlacementPanel ctl={ctl} /> : null}
+            {legacyView === "companion" ? <CompanionPanel ctl={ctl} /> : null}
+            {legacyView === "tasmee" ? <SmartTasmeePanel ctl={ctl} /> : null}
+            {legacyView === "hard" ? <HardAyahsPanel ctl={ctl} /> : null}
+          </div>
+        ) : null}
+
+        {!legacyView && activeMain === "today" ? (
+          <DailyHome
+            ctl={ctl}
+            lang={lang}
+            onAddPlan={() => setWizard({ plan: null })}
+            onEditPlan={(plan) => setWizard({ plan })}
+            onStartLevels={startLevels}
+          />
+        ) : null}
+
+        {!legacyView && activeMain === "errors" ? <ErrorsPanel ctl={ctl} lang={lang} onStartLevels={startLevels} /> : null}
+
+        {!legacyView && activeMain === "review" ? <ReviewPanelV2 ctl={ctl} lang={lang} onStartLevels={startLevels} /> : null}
+
+        {!legacyView && activeMain === "achievements" ? (
+          <div className="hv-legacy hv-achievements">
+            <div className="hv-shortcuts">
+              <button type="button" className="hv-chip" onClick={() => setView("reports")}>
+                <Icon name="star" size={15} /> {tr(lang, "التقارير", "Reports")}
+              </button>
+              <button type="button" className="hv-chip" onClick={() => setView("placement")}>
+                <Icon name="target" size={15} /> {tr(lang, "اختبار المستوى", "Placement test")}
+              </button>
+              <button type="button" className="hv-chip" onClick={() => setView("companion")}>
+                <Icon name="sparkles" size={15} /> {tr(lang, "رفيق الحفظ", "Companion")}
+              </button>
+            </div>
+            <AchievementsPanel ctl={ctl} />
+          </div>
+        ) : null}
+
+        {!legacyView && activeMain === "settings" ? <HifzSettingsPanel ctl={ctl} /> : null}
+      </main>
+
+      {wizard ? (
+        <PlanWizard
+          ctl={ctl}
+          lang={lang}
+          initialPlan={wizard.plan}
+          onClose={() => setWizard(null)}
+          onCreated={(plan) => {
+            setSelectedPlanId(plan.id);
+            setView("today");
+          }}
+        />
+      ) : null}
+
+      {levelLaunch ? <LevelSession ctl={ctl} launch={levelLaunch} onExit={() => setLevelLaunch(null)} /> : null}
 
       {tasmee ? (
         <div className="hifz-runner-layer" role="dialog" aria-modal="true" aria-label={tasmee.title}>

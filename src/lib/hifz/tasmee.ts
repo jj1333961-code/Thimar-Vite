@@ -14,6 +14,16 @@ import {
 import type { ErrorKind, RawError } from "./types.ts";
 import { computeErrorRate, uniqueCertainErrors } from "./engine.ts";
 
+/** مطابقة متسامحة محلية لكلمة منطوقة مع كلمة مرجعية (بلا اعتماد على وحدات الشبكة). */
+function matchesSpokenExpected(spoken: string, expected: string): boolean {
+  const a = normalizeQuranAsrWord(spoken);
+  const b = normalizeQuranAsrWord(expected);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (b.startsWith(a) || a.startsWith(b)) return Math.min(a.length, b.length) >= 3;
+  return false;
+}
+
 export type SpokenWord = { text: string; startMs?: number; endMs?: number; confidence?: number };
 
 export type TasmeeWordState = "ok" | "wrong" | "missing" | "extra" | "uncertain";
@@ -55,8 +65,53 @@ function errorKindOf(kind: AssessmentItem["kind"]): ErrorKind | null {
   return null;
 }
 
+/**
+ * الأصوات غير الكلامية (آه، اه، ههه، همهمة، تردد...) لا تُحتسب كلمات قرآنية:
+ * لا تُسجَّل خطأً ولا تُحدث تقدمًا أو تراجعًا في التسميع.
+ */
+const NON_SPEECH_BARE = new Set([
+  "ا", "آ", "اه", "آه", "اهه", "آهه", "ااه", "اها", "ايه", "احم", "احمم",
+  "ه", "هه", "ههه", "هههه", "هيه", "ها", "هيا",
+  "همم", "هممم", "همهمه", "همهم", "همه",
+  "ام", "امم", "اممم", "امه", "اوه", "اوهه", "اوكي", "مم", "ممم", "م",
+  "اا", "ااا", "آآ", "اااا",
+]);
+
+function bareSpeechText(text: string): string {
+  return text
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, "")
+    .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/[\u0649\u0626\u0624\u0621]/g, "")
+    .replace(/[^\u0621-\u064A]/g, "")
+    .trim();
+}
+
+export function isNonSpeechToken(text: string, expectedBare?: Set<string>): boolean {
+  const bare = bareSpeechText(text);
+  if (!bare) return true;
+  if (expectedBare?.has(bare)) return false;
+  if (NON_SPEECH_BARE.has(bare)) return true;
+  // همهمة/تردد مطوّل: أحرف متكررة فقط (ا/آ/ه/م) — لا يشمل حروفًا قرآنية مثل ن، ق، ص، ط.
+  if (bare.length <= 8 && /^(?:\u0627+|\u0622+|\u0647+|\u0627?\u0647+|\u0647?\u0645+|\u0645+|\u0627+\u0647+|\u0647+\u0627+|\u0627+\u0645+|\u0627+\u0647+\u0645*)$/.test(bare)) return true;
+  return false;
+}
+
+/** يستبعد الأصوات غير الكلامية من الكلمات المنطوقة قبل التقييم. */
+export function filterNonSpeechWords(spoken: SpokenWord[], ayahs: AssessmentAyah[] = []): SpokenWord[] {
+  const expected = new Set<string>();
+  for (const ayah of ayahs) {
+    for (const word of String(ayah.text).split(/\s+/)) {
+      const bare = bareSpeechText(word);
+      if (bare) expected.add(bare);
+    }
+  }
+  return spoken.filter((word) => word.text && !isNonSpeechToken(word.text, expected));
+}
+
 /** تقييم كلمات منطوقة مقابل آيات مرجعية (نص المصحف المحلي). */
-export function evaluateSpoken(ayahs: AssessmentAyah[], spoken: SpokenWord[]): TasmeeOutcome {
+export function evaluateSpoken(ayahs: AssessmentAyah[], spokenInput: SpokenWord[]): TasmeeOutcome {
+  const spoken = filterNonSpeechWords(spokenInput, ayahs);
   const assessment = assessRecitationAgainstAyahs(ayahs, spoken);
   const counts = assessment.counts;
   const nodes: TasmeeWordNode[] = assessment.items.map((item, index) => {
@@ -126,6 +181,86 @@ export function evaluateWritten(ayahs: AssessmentAyah[], written: string): Tasme
     .filter(Boolean)
     .map((word) => ({ text: word, confidence: 1 }));
   return evaluateSpoken(ayahs, words);
+}
+
+export type LiveWordState = "pending" | "ok" | "wrong" | "missing";
+
+export type LiveWord = {
+  key: string;
+  text: string;
+  surah: number;
+  ayah: number;
+  word: number;
+  state: LiveWordState;
+  spoken?: string;
+};
+
+export type LiveEval = {
+  words: LiveWord[];
+  tokens: string[];
+  wrong: { surah: number; ayah: number; word: number; expected: string; spoken: string }[];
+  cursor: number;
+};
+
+/**
+ * متابعة التسميع المباشر كلمةً بكلمة: تُكشف الكلمات الصحيحة تدريجيًا،
+ * وتُميَّز الخاطئة والناقصة، وتبقى بقية الكلمات مخفية حتى تُنطق.
+ * الأصوات غير الكلامية تُستبعد فلا تقدّم ولا تؤخر.
+ */
+export function evaluateLive(ayahs: AssessmentAyah[], spokenInput: SpokenWord[], lookAhead = 3): LiveEval {
+  const expected: { text: string; surah: number; ayah: number; word: number }[] = [];
+  for (const ayah of ayahs) {
+    const parts = String(ayah.text).split(/\s+/).filter(Boolean);
+    parts.forEach((text, index) => expected.push({ text, surah: ayah.surah, ayah: ayah.ayah, word: index + 1 }));
+  }
+  const tokens = filterNonSpeechWords(spokenInput, ayahs).map((w) => w.text.trim()).filter(Boolean);
+  const states: LiveWordState[] = expected.map(() => "pending");
+  const spokenAt: (string | undefined)[] = expected.map(() => undefined);
+  const wrong: LiveEval["wrong"] = [];
+  let at = 0;
+  for (const token of tokens) {
+    if (at >= expected.length) break;
+    let matchedAt = -1;
+    const limit = Math.min(expected.length, at + lookAhead + 1);
+    for (let look = at; look < limit; look += 1) {
+      const target = expected[look];
+      const bareToken = bareSpeechText(token);
+      const bareTarget = bareSpeechText(target.text);
+      if (bareToken && bareToken === bareTarget) {
+        matchedAt = look;
+        break;
+      }
+      if (matchesSpokenExpected(token, target.text)) {
+        matchedAt = look;
+        break;
+      }
+    }
+    if (matchedAt >= 0) {
+      for (let skip = at; skip < matchedAt; skip += 1) {
+        if (states[skip] === "pending") states[skip] = "missing";
+      }
+      states[matchedAt] = "ok";
+      spokenAt[matchedAt] = token;
+      at = matchedAt + 1;
+    } else {
+      if (states[at] === "pending") {
+        states[at] = "wrong";
+        spokenAt[at] = token;
+        wrong.push({ ...expected[at], expected: expected[at].text, spoken: token });
+      }
+      at += 1;
+    }
+  }
+  const words: LiveWord[] = expected.map((item, index) => ({
+    key: `${item.surah}:${item.ayah}:${item.word}`,
+    text: item.text,
+    surah: item.surah,
+    ayah: item.ayah,
+    word: item.word,
+    state: states[index],
+    spoken: spokenAt[index],
+  }));
+  return { words, tokens, wrong, cursor: at };
 }
 
 /** تقييم اختيار من متعدد (إكمال آية / الكلمة التالية): المقارنة تتم على النص الصحيح. */

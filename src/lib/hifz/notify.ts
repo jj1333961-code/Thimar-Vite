@@ -6,10 +6,13 @@
  * - رسالة الموعد: «حان الآن موعد حفظ القرآن الكريم، ابدأ جلستك وواصل إنجازك مع ثمار».
  */
 
-import type { HifzSettings, HifzState } from "./types";
-import { dateKey, dayOfWeek } from "./quranMeta";
+import type { HifzPlan, HifzSettings, HifzState } from "./types";
+import { dateKey } from "./quranMeta";
 import { showSystemNotification } from "../notify";
 import { absenceInfo } from "./companion";
+import { nextHifzOccurrences, occurrencesForSchedule, planOccurrences, planStartReminderAt } from "./schedule";
+
+export { nextHifzOccurrences, occurrencesForSchedule, planOccurrences, planStartReminderAt };
 
 export const HIFZ_BODY = "حان الآن موعد حفظ القرآن الكريم، ابدأ جلستك وواصل إنجازك مع ثمار";
 export const HIFZ_TITLE = "ثمار";
@@ -53,22 +56,6 @@ function mapPermission(value: unknown): PermissionState {
   return "unsupported";
 }
 
-/** أول 14 موعدًا قادمًا وفق الوقت والأيام المختارة. */
-export function nextHifzOccurrences(settings: Pick<HifzSettings, "dailyTime" | "weekdays">, now = Date.now(), max = 14): number[] {
-  const [hourStr, minuteStr] = String(settings.dailyTime || "19:00").split(":");
-  const hour = Math.max(0, Math.min(23, Number(hourStr) || 0));
-  const minute = Math.max(0, Math.min(59, Number(minuteStr) || 0));
-  const days = settings.weekdays?.length ? new Set(settings.weekdays) : null;
-  const result: number[] = [];
-  const base = new Date(now);
-  for (let offset = 0; offset <= 35 && result.length < max; offset += 1) {
-    const candidate = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset, hour, minute, 0, 0);
-    if (candidate.getTime() <= now) continue;
-    if (days && !days.has(dayOfWeek(dateKey(candidate.getTime())))) continue;
-    result.push(candidate.getTime());
-  }
-  return result;
-}
 
 async function loadLocalNotifications() {
   try {
@@ -178,8 +165,12 @@ function hashId(value: string): number {
 }
 
 /** يُعيد جدولة إشعارات الحفظ المحلية على الجهاز وفق الإعدادات الحالية. */
-export async function syncHifzNotifications(settings: HifzSettings, accountId: string, now = Date.now()): Promise<boolean> {
+export async function syncHifzNotifications(settings: HifzSettings, accountId: string, now = Date.now(), plans: HifzPlan[] = []): Promise<boolean> {
   const bridge = nativeBridge();
+  const scheduledOccurrences = () => {
+    const merged = Array.from(new Set([...nextHifzOccurrences(settings, now, 32), ...planOccurrences(plans, settings, now, 40)])).sort((a, b) => a - b);
+    return merged.slice(0, MAX_SCHEDULED);
+  };
   if (bridge && typeof bridge.scheduleHifz === "function") {
     try {
       if (typeof bridge.permission === "function" && bridge.permission() !== "granted") return false;
@@ -187,7 +178,7 @@ export async function syncHifzNotifications(settings: HifzSettings, accountId: s
         bridge.cancelHifz?.();
         return true;
       }
-      const occurrences = nextHifzOccurrences(settings, now, MAX_SCHEDULED);
+      const occurrences = scheduledOccurrences();
       const payload = occurrences.map((at, index) => ({
         at,
         title: HIFZ_TITLE,
@@ -215,7 +206,7 @@ export async function syncHifzNotifications(settings: HifzSettings, accountId: s
       /* لا جدولة سابقة */
     }
     if (!settings.notificationsEnabled) return true;
-    const occurrences = nextHifzOccurrences(settings, now, MAX_SCHEDULED);
+    const occurrences = scheduledOccurrences();
     if (!occurrences.length) return true;
     const base = hashId(accountId) * 10;
     const notifications = occurrences.map((at, index) => ({
@@ -284,6 +275,25 @@ export async function runHifzReminderCheck(state: HifzState, now = Date.now()): 
       await showSystemNotification(HIFZ_TITLE, HIFZ_BODY, { url: "/", tag: "hifz-daily" });
       nextSettings = { ...nextSettings, lastReminderSent: key };
       sent.push("daily");
+    }
+  }
+
+  // تذكير وقت جلسة الخطة عند حلول موعدها (ويب) — الخطة التي تبدأ غدًا لا تُذكّر اليوم.
+  if (settings.notificationsEnabled && canNotify && !hasNativeScheduler) {
+    for (const plan of state.plans) {
+      if (plan.status !== "active" || !plan.startDate || plan.startDate > today) continue;
+      const time = plan.sessionTime || settings.dailyTime || "19:00";
+      const [ph, pm] = time.split(":");
+      const planMinutes = (Number(ph) || 0) * 60 + (Number(pm) || 0);
+      const days = plan.studyDays?.length ? plan.studyDays : settings.weekdays;
+      const dayAllowed = !days?.length || days.includes(new Date(now).getDay());
+      const planKey = `${today} ${plan.id} ${time}`;
+      if (dayAllowed && nowMinutes >= planMinutes && nowMinutes - planMinutes < 180 && settings.lastPlanReminderSent !== planKey) {
+        await showSystemNotification(HIFZ_TITLE, HIFZ_BODY, { url: "/", tag: "hifz-plan" });
+        nextSettings = { ...nextSettings, lastPlanReminderSent: planKey };
+        sent.push("plan");
+        break;
+      }
     }
   }
 

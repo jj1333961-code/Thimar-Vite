@@ -182,6 +182,8 @@ export type CreatePlanInput = {
   fromAyah?: number;
   toAyah?: number;
   juz?: number;
+  surahs?: number[];
+  sessionTime?: string;
   reciter?: string;
   speed?: number;
   repeat?: number;
@@ -263,6 +265,10 @@ export function createPlan(
   if (kind === "surah") {
     const surah = clamp(Math.round(input.surah ?? 1), 1, SURAH_COUNT);
     scope = surahUnits(surah, input.fromAyah ?? 1, input.toAyah ?? ayatInSurah(surah));
+  } else if (kind === "group") {
+    const list = Array.from(new Set((input.surahs ?? []).map((s) => clamp(Math.round(s), 1, SURAH_COUNT)))).sort((a, b) => a - b);
+    if (!list.length) throw new Error("اختر سورة واحدة على الأقل لمجموعة السور.");
+    scope = list.flatMap((surah) => surahUnits(surah));
   } else if (kind === "juz") {
     scope = juzUnits(clamp(Math.round(input.juz ?? 1), 1, JUZ_COUNT));
   } else if (kind === "revision") {
@@ -359,7 +365,8 @@ export function createPlan(
   let dayDate = startDate;
   const dayRows: PlanDay[] = chunks.map((units, index) => {
     if (index === 0) {
-      dayDate = nextStudyDate(null, studyDays, startDate);
+      // يوم البدء يبدأ في تاريخه المختار دائمًا (اليوم أو غدًا) حتى لو لم يكن ضمن أيام الدراسة.
+      dayDate = startDate;
     } else {
       dayDate = nextStudyDate(dayDate, studyDays, startDate);
     }
@@ -381,7 +388,9 @@ export function createPlan(
     input.name?.trim() ||
     (kind === "surah"
       ? `سورة ${surahNameOf(clamp(Math.round(input.surah ?? 1), 1, SURAH_COUNT))}`
-      : kind === "juz"
+      : kind === "group"
+        ? `مجموعة سور (${(input.surahs ?? []).length})`
+        : kind === "juz"
         ? `الجزء ${clamp(Math.round(input.juz ?? 1), 1, JUZ_COUNT)}`
         : kind === "deadline"
           ? "خطة الختم في موعد محدد"
@@ -412,6 +421,9 @@ export function createPlan(
     fromAyah: input.fromAyah,
     toAyah: input.toAyah,
     juz: input.juz,
+    surahs: kind === "group" ? input.surahs : undefined,
+    studyDays: studyDays.slice().sort((a, b) => a - b),
+    sessionTime: input.sessionTime ?? state.settings.dailyTime ?? "19:00",
     reciter: input.reciter ?? state.settings.reciter,
     speed: input.speed ?? state.settings.speed,
     repeat: input.repeat ?? state.settings.repeat,
@@ -495,12 +507,13 @@ export type UpdatePlanPatch = {
   showText?: boolean;
   includeReview?: boolean;
   studyDays?: number[];
+  sessionTime?: string;
 };
 
 export function updatePlan(state: HifzState, planId: string, patch: UpdatePlanPatch, now = Date.now()): HifzState {
   const plan = state.plans.find((p) => p.id === planId);
   if (!plan) return state;
-  const studyDays = patch.studyDays ?? state.settings.weekdays ?? [0, 1, 2, 3, 4, 5, 6];
+  const studyDays = patch.studyDays ?? plan.studyDays ?? state.settings.weekdays ?? [0, 1, 2, 3, 4, 5, 6];
   const oldDays = planDays(state, planId);
   const doneDays = oldDays.filter((day) => day.status === "done");
   const pendingAyat = oldDays.filter((day) => day.status !== "done").flatMap((day) => unitsAyahKeys(day.newUnits));
@@ -510,11 +523,13 @@ export function updatePlan(state: HifzState, planId: string, patch: UpdatePlanPa
   const remainingUnits = contiguousUnitsFromKeys(pendingAyat);
   const totalRemaining = unitsAyatCount(remainingUnits);
   const todayKey = dateKey(now);
+  // خطة لم تبدأ بعد (بدء غدًا) تُعاد جدولتها من تاريخ بدايتها لا من اليوم.
+  const baseStart = plan.startDate && plan.startDate > todayKey && doneDays.length === 0 ? plan.startDate : todayKey;
 
   let dailyAyahs = clamp(Math.round(patch.dailyAyahs ?? plan.dailyAyahs), 1, Math.max(1, plannedTotal));
   const targetDate = patch.targetDate;
   if (targetDate && totalRemaining > 0) {
-    const diff = daysBetweenKeys(todayKey, targetDate);
+    const diff = daysBetweenKeys(baseStart, targetDate);
     if (diff < 0) throw new Error("التاريخ المستهدف قبل تاريخ البدء.");
     if (patch.dailyAyahs === undefined) {
       dailyAyahs = clamp(Math.ceil(totalRemaining / Math.max(1, diff + 1)), 1, Math.max(1, plannedTotal));
@@ -524,7 +539,8 @@ export function updatePlan(state: HifzState, planId: string, patch: UpdatePlanPa
 
   let cursor: string | null = null;
   const rebuilt: PlanDay[] = chunks.map((units, index) => {
-    cursor = nextStudyDate(cursor, studyDays, todayKey);
+    // أول يوم في خطة لم يبدأ بعد يبقى في تاريخ بدايتها المختار (مثل البدء غدًا).
+    cursor = index === 0 && doneDays.length === 0 ? baseStart : nextStudyDate(cursor, studyDays, baseStart);
     const planDayIndex = doneDays.length + index;
     return {
       id: `${planId}:r${index}-${now.toString(36)}`,
@@ -556,6 +572,8 @@ export function updatePlan(state: HifzState, planId: string, patch: UpdatePlanPa
     autoAdvance: patch.autoAdvance ?? plan.autoAdvance,
     showText: patch.showText ?? plan.showText,
     includeReview: patch.includeReview ?? plan.includeReview,
+    studyDays: studyDays.slice().sort((a, b) => a - b),
+    sessionTime: patch.sessionTime ?? plan.sessionTime ?? state.settings.dailyTime ?? "19:00",
     updatedAt: now,
   };
   let next: HifzState = {

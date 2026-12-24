@@ -8,6 +8,7 @@ export type AyahUnit = { surah: number; from: number; to: number };
 export type PlanKind =
   | "surah"
   | "juz"
+  | "group"
   | "deadline"
   | "ayahs-per-day"
   | "full-quran"
@@ -37,6 +38,12 @@ export type HifzPlan = {
   fromAyah?: number;
   toAyah?: number;
   juz?: number;
+  /** مجموعة السور لخطة من نوع "group" (تبقى بقية الحقول كما هي). */
+  surahs?: number[];
+  /** أيام الدراسة لهذه الخطة (0=الأحد..6=السبت) — اختيارية للتوافق مع الخطط القديمة. */
+  studyDays?: number[];
+  /** وقت جلسة الحفظ لهذه الخطة "HH:MM" — اختياري للخطط القديمة. */
+  sessionTime?: string;
   reciter: string;
   speed: number;
   repeat: number;
@@ -230,6 +237,8 @@ export type HifzSettings = {
   autoAdvance: boolean;
   showText: boolean;
   dailyTime: string;
+  /** آخر تذكير أُرسل لخطة نشطة في وقتها (ويب). */
+  lastPlanReminderSent?: string;
   sessionMinutes: number;
   weekdays: number[];
   notificationsEnabled: boolean;

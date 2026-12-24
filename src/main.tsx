@@ -14,6 +14,7 @@ import "./styles-duel.css";
 import "./styles-tasbih.css";
 import "./styles-mushaf-fit.css";
 import "./styles-hifz.css";
+import "./styles-hifz-v2.css";
 import "./styles-challenges.css";
 import "./styles-arena.css";
 import "./styles-lighting.css";

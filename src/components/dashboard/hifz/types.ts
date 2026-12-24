@@ -3,6 +3,8 @@ import type { AyahUnit, HifzState, ReviewKind } from "../../../lib/hifz/types";
 import type { HifzSyncConfig } from "../../../lib/hifz/cloudSync";
 
 export type HifzView =
+  | "today"
+  | "errors"
   | "home"
   | "plans"
   | "placement"
