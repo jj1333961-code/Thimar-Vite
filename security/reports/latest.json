@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-24T10:37:47.555Z",
-  "commit": "ccd7366",
+  "generatedAt": "2026-12-25T10:45:32.305Z",
+  "commit": "9469358",
   "branch": "main",
   "host": "runnervmee2he",
   "ok": true,
@@ -10,8 +10,8 @@
       "name": "secret-scan",
       "ok": true,
       "exitCode": 0,
-      "seconds": 1.4,
-      "outputTail": "SECRETS_OK: فحص 1177 ملفًا متتبعًا، لا أسرار جديدة."
+      "seconds": 1.1,
+      "outputTail": "SECRETS_OK: فحص 1178 ملفًا متتبعًا، لا أسرار جديدة."
     },
     {
       "name": "hardening-checks",
@@ -24,29 +24,29 @@
       "name": "migration-pglite",
       "ok": true,
       "exitCode": 0,
-      "seconds": 1.2,
+      "seconds": 0.9,
       "outputTail": "PASS  precondition: old elapsed marker exists\nPASS  precondition: anon can execute cleanup\nPASS  elapsed computed from question_started_at\nPASS  name derived from accounts/guest session\nPASS  guest rate limit keyed by server IP\nPASS  anon cannot execute arena cleanup\nPASS  authenticated cannot execute arena cleanup\nPASS  security status hides counts\nPASS  migration is idempotent\nPASS  security status callable and returns lock state\nPASS  rollback restores client elapsed marker\nPASS  rollback restores client name marker\nPASS  rollback restores guest device rate key\nPASS  rollback restores cleanup grants\nPASS  rollback restores old security status\nMIGRATION_TEST_OK"
     },
     {
       "name": "security-regression",
       "ok": true,
       "exitCode": 0,
-      "seconds": 0.6,
-      "outputTail": "ype: 'test'\n  ...\n# Subtest: worker rejects forged service_role JWT on push send\nok 31 - worker rejects forged service_role JWT on push send\n  ---\n  duration_ms: 1.245624\n  type: 'test'\n  ...\n# Subtest: worker hides push health without server secret\nok 32 - worker hides push health without server secret\n  ---\n  duration_ms: 0.535345\n  type: 'test'\n  ...\n# Subtest: push edge functions never accept unsigned JWT role\nok 33 - push edge functions never accept unsigned JWT role\n  ---\n  duration_ms: 0.577589\n  type: 'test'\n  ...\n# Subtest: send-update-notification restricts metadataUrl to official hosts\nok 34 - send-update-notification restricts metadataUrl to official hosts\n  ---\n  duration_ms: 0.381655\n  type: 'test'\n  ...\n# Subtest: arena hardening migration computes elapsed time and name server-side\nok 35 - arena hardening migration computes elapsed time and name server-side\n  ---\n  duration_ms: 0.250647\n  type: 'test'\n  ...\n# Subtest: RLS lockdown remains in place\nok 36 - RLS lockdown remains in place\n  ---\n  duration_ms: 0.325069\n  type: 'test'\n  ...\n# Subtest: StudentCard escapes title before document.write\nok 37 - StudentCard escapes title before document.write\n  ---\n  duration_ms: 0.204277\n  type: 'test'\n  ...\n# Subtest: puzzles page removed from navigation and code\nok 38 - puzzles page removed from navigation and code\n  ---\n  duration_ms: 0.501835\n  type: 'test'\n  ...\n1..38\n# tests 38\n# suites 0\n# pass 38\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 515.306367"
+      "seconds": 0.4,
+      "outputTail": " type: 'test'\n  ...\n# Subtest: worker rejects forged service_role JWT on push send\nok 31 - worker rejects forged service_role JWT on push send\n  ---\n  duration_ms: 0.83671\n  type: 'test'\n  ...\n# Subtest: worker hides push health without server secret\nok 32 - worker hides push health without server secret\n  ---\n  duration_ms: 0.37474\n  type: 'test'\n  ...\n# Subtest: push edge functions never accept unsigned JWT role\nok 33 - push edge functions never accept unsigned JWT role\n  ---\n  duration_ms: 0.406608\n  type: 'test'\n  ...\n# Subtest: send-update-notification restricts metadataUrl to official hosts\nok 34 - send-update-notification restricts metadataUrl to official hosts\n  ---\n  duration_ms: 0.221961\n  type: 'test'\n  ...\n# Subtest: arena hardening migration computes elapsed time and name server-side\nok 35 - arena hardening migration computes elapsed time and name server-side\n  ---\n  duration_ms: 0.123855\n  type: 'test'\n  ...\n# Subtest: RLS lockdown remains in place\nok 36 - RLS lockdown remains in place\n  ---\n  duration_ms: 0.144105\n  type: 'test'\n  ...\n# Subtest: StudentCard escapes title before document.write\nok 37 - StudentCard escapes title before document.write\n  ---\n  duration_ms: 0.122163\n  type: 'test'\n  ...\n# Subtest: puzzles page removed from navigation and code\nok 38 - puzzles page removed from navigation and code\n  ---\n  duration_ms: 0.287099\n  type: 'test'\n  ...\n1..38\n# tests 38\n# suites 0\n# pass 38\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 418.806095"
     },
     {
       "name": "typecheck",
       "ok": true,
       "exitCode": 0,
-      "seconds": 18.8,
+      "seconds": 13.5,
       "outputTail": "> thimar@0.1.0 typecheck\n> tsc --noEmit"
     },
     {
       "name": "build",
       "ok": true,
       "exitCode": 0,
-      "seconds": 6.2,
-      "outputTail": "  \u001b[39m\u001b[1m\u001b[33m  649.95 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 195.15 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mtilawaRecitation-omKjt82z.js   \u001b[39m\u001b[1m\u001b[33m1,055.73 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 281.58 kB\u001b[22m\n\u001b[32m✓ built in 5.63s\u001b[39m\nSkipped 4 large server-provided file(s): assets/ort.bundle.min-Cme17g1k.js, quran/search-index.json, quran/tajweed.json, quran/tajweed.json.gz\nGenerated 275 entries for 1.11.25 (48) -> public/updates/manifests/1.11.25.json\n\n▲ [WARNING] Duplicate key \"build\" in object literal [duplicate-object-key]\n\n    package.json:39:4:\n      39 │     \"build\": \"vite build && node scripts/generate-web-manifest.mjs...\n         ╵     ~~~~~~~\n\n  The original key \"build\" is here:\n\n    package.json:8:4:\n      8 │     \"build\": \"vite build\",\n        ╵     ~~~~~~~\n\n▲ [WARNING] Duplicate key \"build:pages\" in object literal [duplicate-object-key]\n\n    package.json:40:4:\n      40 │     \"build:pages\": \"node scripts/stage-ort-wasm.mjs && vite build ...\n         ╵     ~~~~~~~~~~~~~\n\n  The original key \"build:pages\" is here:\n\n    package.json:9:4:\n      9 │     \"build:pages\": \"node scripts/stage-ort-wasm.mjs && vite build &...\n        ╵     ~~~~~~~~~~~~~\n\n\u001b[33m\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m"
+      "seconds": 5.2,
+      "outputTail": "  \u001b[39m\u001b[1m\u001b[33m  649.95 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 195.15 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mtilawaRecitation-omKjt82z.js   \u001b[39m\u001b[1m\u001b[33m1,055.73 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 281.58 kB\u001b[22m\n\u001b[32m✓ built in 4.74s\u001b[39m\nSkipped 4 large server-provided file(s): assets/ort.bundle.min-Cme17g1k.js, quran/search-index.json, quran/tajweed.json, quran/tajweed.json.gz\nGenerated 275 entries for 1.11.25 (48) -> public/updates/manifests/1.11.25.json\n\n▲ [WARNING] Duplicate key \"build\" in object literal [duplicate-object-key]\n\n    package.json:39:4:\n      39 │     \"build\": \"vite build && node scripts/generate-web-manifest.mjs...\n         ╵     ~~~~~~~\n\n  The original key \"build\" is here:\n\n    package.json:8:4:\n      8 │     \"build\": \"vite build\",\n        ╵     ~~~~~~~\n\n▲ [WARNING] Duplicate key \"build:pages\" in object literal [duplicate-object-key]\n\n    package.json:40:4:\n      40 │     \"build:pages\": \"node scripts/stage-ort-wasm.mjs && vite build ...\n         ╵     ~~~~~~~~~~~~~\n\n  The original key \"build:pages\" is here:\n\n    package.json:9:4:\n      9 │     \"build:pages\": \"node scripts/stage-ort-wasm.mjs && vite build &...\n        ╵     ~~~~~~~~~~~~~\n\n\u001b[33m\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m"
     },
     {
       "name": "npm-audit-high",
