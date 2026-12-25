@@ -1,14 +1,14 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.25",
+  "versionName": "1.11.26",
   "versionCode": 48,
-  "resourceVersionName": "1.11.25",
-  "resourceVersionCode": 48,
+  "resourceVersionName": "1.11.26",
+  "resourceVersionCode": 49,
   "minSupportedVersionCode": 1,
   "available": true,
-  "apkRequired": true,
-  "assetOnly": false,
+  "apkRequired": false,
+  "assetOnly": true,
   "assetManifestUrl": "https://thimar.freebuff.page/updates/web-manifest.json",
   "versionHistory": [
     {
