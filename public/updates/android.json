@@ -1,176 +1,51 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.26",
-  "versionCode": 48,
-  "resourceVersionName": "1.11.26",
-  "resourceVersionCode": 49,
+  "versionName": "1.11.27",
+  "versionCode": 50,
+  "resourceVersionName": "1.11.27",
+  "resourceVersionCode": 50,
+  "nativeVersionCode": 50,
   "minSupportedVersionCode": 1,
   "available": true,
-  "apkRequired": false,
-  "assetOnly": true,
+  "apkRequired": true,
+  "assetOnly": false,
   "assetManifestUrl": "https://thimar.freebuff.page/updates/web-manifest.json",
   "versionHistory": [
-    {
-      "versionName": "1.9.5",
-      "versionCode": 18
-    },
-    {
-      "versionName": "1.10.0",
-      "versionCode": 19
-    },
-    {
-      "versionName": "1.10.1",
-      "versionCode": 20
-    },
-    {
-      "versionName": "1.10.2",
-      "versionCode": 21
-    },
-    {
-      "versionName": "1.11.1",
-      "versionCode": 23
-    },
-    {
-      "versionName": "1.11.3",
-      "versionCode": 25
-    },
-    {
-      "versionName": "1.11.4",
-      "versionCode": 26
-    },
-    {
-      "versionName": "1.11.5",
-      "versionCode": 27
-    },
-    {
-      "versionName": "1.11.6",
-      "versionCode": 28
-    },
-    {
-      "versionName": "1.11.7",
-      "versionCode": 29
-    },
-    {
-      "versionName": "1.11.8",
-      "versionCode": 30
-    },
-    {
-      "versionName": "1.11.9",
-      "versionCode": 31
-    },
-    {
-      "versionName": "1.11.10",
-      "versionCode": 32
-    },
-    {
-      "versionName": "1.11.11",
-      "versionCode": 33
-    },
-    {
-      "versionName": "1.11.12",
-      "versionCode": 34
-    },
-    {
-      "versionName": "1.11.13",
-      "versionCode": 35
-    },
-    {
-      "versionName": "1.11.14",
-      "versionCode": 36
-    },
-    {
-      "versionName": "1.11.15",
-      "versionCode": 37
-    },
-    {
-      "versionName": "1.11.16",
-      "versionCode": 38
-    },
-    {
-      "versionName": "1.11.17",
-      "versionCode": 39
-    },
-    {
-      "versionName": "1.11.17",
-      "versionCode": 40
-    },
-    {
-      "versionName": "1.11.19",
-      "versionCode": 42
-    },
-    {
-      "versionName": "1.11.20",
-      "versionCode": 43
-    },
-    {
-      "versionName": "1.11.21",
-      "versionCode": 44
-    },
-    {
-      "versionName": "1.11.22",
-      "versionCode": 45
-    },
-    {
-      "versionName": "1.11.23",
-      "versionCode": 46
-    },
-    {
-      "versionName": "1.11.24",
-      "versionCode": 47
-    },
-    {
-      "versionName": "1.11.25",
-      "versionCode": 48
-    }
+    {"versionName": "1.11.17", "versionCode": 39},
+    {"versionName": "1.11.19", "versionCode": 42},
+    {"versionName": "1.11.20", "versionCode": 43},
+    {"versionName": "1.11.21", "versionCode": 44},
+    {"versionName": "1.11.22", "versionCode": 45},
+    {"versionName": "1.11.23", "versionCode": 46},
+    {"versionName": "1.11.24", "versionCode": 47},
+    {"versionName": "1.11.25", "versionCode": 48},
+    {"versionName": "1.11.26", "versionCode": 49},
+    {"versionName": "1.11.27", "versionCode": 50}
   ],
-  "releaseDate": "2026-12-24",
-  "publishedAt": "2026-12-24",
+  "releaseDate": "2026-12-27",
+  "publishedAt": "2026-12-27",
   "releaseNotes": {
     "ar": {
-      "features": [
-        "إعادة الشكل القديم للواجهة كما كان قبل تحديث الهوية البصرية.",
-        "تسجيل تلقائي لأجهزة أندرويد (بجلسة زائر) في خدمة الإشعارات ليصل إشعار «تحديث جديد» إلى الهاتف."
-      ],
-      "improvements": [
-        "استمرار جميع الوظائف الحالية: الحفظ والمصحف والأذكار والتحديات والإعدادات.",
-        "تحقّق تلقائي من إصدار التحديث بعد إعادة التصميم."
-      ],
-      "bugFixes": [
-        "إصلاح عدم وصول إشعار التحديث إلى الهواتف: كانت قاعدة رموز الأجهزة فارغة.",
-        "منع استيلاء تسجيل أجهزة الزوار على أي حساب أو جهاز مربوط بحساب حقيقي."
-      ],
-      "securityUpdates": [
-        "تسجيل أجهزة التحديث عبر دالة خادمية فقط، بتحقق من شكل الرمز وتحديد المعدل، ومن دون أي وصول مباشر للجدول.",
-        "استمرار فحوص الأمان وفحص أذونات APK قبل النشر."
-      ]
+      "features": ["التسميع يعمل دون إنترنت: كل نماذج محاكي التسميع (quran-asr-small وTajweed v2) وruntime WASM مضمَّنة في الحزمة."],
+      "improvements": ["تحميل ملف WASM من الحزمة المضمَّنة أولًا بدل التنزيل من الإنترنت.", "إشعار التحديث التلقائي يعمل لكل إصدار جديد."],
+      "bugFixes": ["إصلاح تنزيل نموذج Tajweed v2 من الإنترنت عند تفعيل فحص التشكيل والتجويد.", "إصلاح تعطّل إشعار التحديث عند إعادة استخدام رقم إصدار سابق."],
+      "securityUpdates": ["التحقق من الحجم والبصمة لكل ملف نموذج قبل الاستخدام."]
     },
     "en": {
-      "features": [
-        "Restores the previous interface look from before the visual identity update.",
-        "Automatically registers Android devices (guest session) with the notification service so “new update” notifications reach the phone."
-      ],
-      "improvements": [
-        "All existing features remain: memorization, Mushaf, Adhkar, challenges and settings.",
-        "Automatic version check after the redesign."
-      ],
-      "bugFixes": [
-        "Fixed update notifications not reaching phones: the device token table was empty.",
-        "Guest device registration cannot take over any real account or account-bound device."
-      ],
-      "securityUpdates": [
-        "Update device registration runs through a server-side function only, with token format validation and rate limiting, and no direct table access.",
-        "Security checks and final APK permission verification continue before publishing."
-      ]
+      "features": ["Tasmee works fully offline: quran-asr-small, Tajweed v2 and the WASM runtime are bundled in the app."],
+      "improvements": ["The app reads WASM from the bundle first, not from the internet.", "Automatic update notification works for every new release."],
+      "bugFixes": ["Stop downloading the Tajweed v2 model when tashkeel/tajweed check is enabled.", "Fix update notification blocked when a release reuses an old version code."],
+      "securityUpdates": ["Verify size and hash of every model file before use."]
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.24 — إعادة الشكل القديم للواجهة، وتسجيل أجهزة الزوار تلقائيًا لتصلك إشعارات التحديث.",
-    "en": "Update 1.11.24 — restores the previous interface look and registers guest devices automatically for update notifications."
+    "ar": "تحديث 1.11.27 — التسميع يعمل كاملًا دون إنترنت: نموذج quran-asr-small وTajweed v2 وruntime WASM مضمَّنة داخل التطبيق.",
+    "en": "Update 1.11.27 — full offline tasmee: quran-asr-small, Tajweed v2 and WASM runtime are bundled inside the app."
   },
   "resourceSize": 4480018,
-  "fileName": "thimar-1.11.25-release.apk",
+  "fileName": "thimar-1.11.27-release.apk",
   "fileSize": 74013619,
   "sha256": "1ac9e433a1b903bdf7dbb6f9d6cd7f8292b723b92efec00c9aaefc4e6bfbd23a",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.25/thimar-1.11.25-release.apk"
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.27/thimar-1.11.27-release.apk"
 }
