@@ -7,16 +7,24 @@ import {
   scopeLabel,
   tasmeeWords,
   tokensOf,
+  type TasmeeIssue,
   type TasmeeScope,
   type TasmeeSession,
+  type TasmeeWarning,
   type TasmeeWord,
   type WordStatus,
 } from "../../lib/mushafTasmee";
+import {
+  alignHeardToReference,
+  getTajweedV2Snapshot,
+  loadTajweedV2Engine,
+  loadTajweedV2ModelBytes,
+  subscribeTajweedV2,
+} from "../../lib/tajweedV2";
 import { getArabicVoice, hasSpeechRecognition, hasSpeechSynthesis, recognitionErrorMessage } from "../../lib/speech";
 import {
   OfflineAssetsError,
   getTilawaPreloadSnapshot,
-  loadOfflineBundle,
   loadTilawa,
   prepareMicrophone,
   retryTilawaPreload,
@@ -36,7 +44,15 @@ import {
   type TasmeeEngineMode,
   type TasmeeMicCapture,
 } from "../../lib/tasmeeEngines";
-import { readTasmeeSpeed, TASMEE_SPEED_PROFILES } from "../../lib/tasmeeInsights";
+import { adaptiveTasmeePolicy } from "../../lib/tasmeeInsights";
+import {
+  getTasmeeCoachReply,
+  localTasmeeCoachReply,
+  type TasmeeCoachContext,
+  type TasmeeCoachReply,
+} from "../../lib/ai";
+import { speakCompanion } from "../../lib/hifz/companion";
+import { GeminiLiveSession, isGeminiLiveSupported } from "../../lib/geminiLive";
 import { ayahAudioUrl, reciters } from "../../data/reciters";
 import { vibrate } from "../../lib/sound";
 import { surahs } from "../../data/surahs";
@@ -69,11 +85,44 @@ type RecognitionLike = {
 };
 
 function getRecognition(): (new () => RecognitionLike) | null {
-  const scope = window as unknown as {
-    SpeechRecognition?: new () => RecognitionLike;
-    webkitSpeechRecognition?: new () => RecognitionLike;
-  };
-  return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
+  try {
+    const scope = window as unknown as {
+      SpeechRecognition?: new () => RecognitionLike;
+      webkitSpeechRecognition?: new () => RecognitionLike;
+    };
+    return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** هل التطبيق يعمل داخل نسخة أندرويد المغلّفة؟ */
+function isNativeApp(): boolean {
+  return typeof window !== "undefined" && Boolean((window as unknown as { ThimarNative?: unknown }).ThimarNative);
+}
+
+/** رسالة عربية واضحة لأي خطأ ميكروفون أو إذن. */
+function micErrorMessage(error: unknown): string {
+  const record = (error ?? {}) as { name?: unknown; code?: unknown; kind?: unknown; message?: unknown };
+  const name = String(record.name ?? "");
+  const code = String(record.code ?? record.kind ?? "");
+  if (code === "insecure-context" || name === "SecurityError") {
+    return "الميكروفون يحتاج اتصالًا آمنًا (https) أو تطبيق ثمار. افتح الصفحة على https ثم أعد المحاولة.";
+  }
+  if (code === "denied" || name === "NotAllowedError" || name === "PermissionDeniedError") {
+    return "تم رفض إذن الميكروفون. اسمح بالوصول إلى الميكروفون من إعدادات المتصفح أو الجهاز، ثم اضغط «ابدأ» مرة أخرى.";
+  }
+  if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+    return "لم يُعثر على ميكروفون متصل بهذا الجهاز. وصّل ميكروفونًا ثم أعد المحاولة.";
+  }
+  if (name === "NotReadableError" || name === "TrackStartError") {
+    return "الميكروفون مستخدم من تطبيق آخر. أغلقه ثم أعد المحاولة.";
+  }
+  if (code === "unavailable" || name === "TypeError") {
+    return "تعذّر الوصول إلى الميكروفون. تأكد من وجوده ومن السماح للمتصفح باستخدامه.";
+  }
+  if (typeof record.message === "string" && record.message.trim()) return record.message;
+  return "تعذّر تشغيل الميكروفون. أعد المحاولة وتأكد من إذن الميكروفون.";
 }
 
 type WordRef = { surah: number; ayah: number; word: number };
@@ -121,7 +170,24 @@ export default function MushafTasmeeSheet({
 }) {
   const [phase, setPhase] = useState<Phase>("config");
   const [scope, setScope] = useState<TasmeeScope>(selection.length ? "selection" : "page");
-  const [maxErrors, setMaxErrors] = useState<number | "none">(3);
+  /* صوت مصري (ar-EG) متوفّر في النظام؟ إن لم يكن، نُخفي «اسمع الرد» (تجنب الصوت الروبوتي). */
+  const [hasEgyptianVoice, setHasEgyptianVoice] = useState(false);
+  useEffect(() => {
+    const check = () => {
+      try {
+        const v = (window as any).speechSynthesis?.getVoices?.() ?? [];
+        setHasEgyptianVoice(v.some((x: any) => /^ar[-_]EG/i.test(x.lang ?? "")));
+      } catch { setHasEgyptianVoice(false); }
+    };
+    check();
+    try { (window as any).speechSynthesis?.addEventListener?.("voiceschanged", check); } catch { /* ignore */ }
+    return () => { try { (window as any).speechSynthesis?.removeEventListener?.("voiceschanged", check); } catch { /* ignore */ } };
+  }, []);
+  /* خياران فقط للضبط الدقيق: التشكيل (حركات بلا تجويد)، والتجويد (تشكيل + تجويد معًا). */
+  const [checkTashkeel, setCheckTashkeel] = useState(false);
+  const [checkTajweed, setCheckTajweed] = useState(false);
+  const [preparing, setPreparing] = useState<{ label: string; progress: number | null; seconds: number } | null>(null);
+  const [barVisible, setBarVisible] = useState(true);
   const [ayahs, setAyahs] = useState<HafsAyah[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -140,15 +206,48 @@ export default function MushafTasmeeSheet({
   const [offlineNote, setOfflineNote] = useState("");
   const [engineLoading, setEngineLoading] = useState(false);
   const [micPaused, setMicPaused] = useState(false);
+  const [coach, setCoach] = useState<TasmeeCoachReply | null>(null);
+  const [coachLoading, setCoachLoading] = useState(false);
+  const [coachInput, setCoachInput] = useState("");
+  const coachCtxRef = useRef<TasmeeCoachContext | null>(null);
+  const sourceRef = useRef<"tilawa" | "web">("tilawa");
+  const preparedMicRef = useRef<ReturnType<typeof prepareMicrophone> | null>(null);
+  const micPausedRef = useRef(false);
+  const phaseRef = useRef<Phase>("config");
+  const recognitionErrorRef = useRef(false);
+  const recognitionRestartsRef = useRef(0);
+  const optionsRef = useRef<{ tashkeel: boolean; tajweed: boolean }>({ tashkeel: false, tajweed: false });
+  const issuesRef = useRef<Record<number, TasmeeIssue>>({});
+  const captureChunksRef = useRef<Float32Array[]>([]);
+  const barTimerRef = useRef<number | null>(null);
   const [engineStatus, setEngineStatus] = useState(getTilawaPreloadSnapshot);
   /* وضع واحد ثابت: التتبّع أثناء القراءة (أُزيلت خيارات الأوضاع من الواجهة). */
   const [engineMode] = useState<TasmeeEngineMode>("tilawa");
-  const [speaking, setSpeaking] = useState(false);
+  const [, setSpeaking] = useState(false);
   const speakTimerRef = useRef<number | null>(null);
   const [qaPhase, setQaPhase] = useState<"idle" | "loading" | "ready" | "error">("idle");
   const [qaRun, setQaRun] = useState<TasmeeAssessmentRun | null>(null);
   const [qaError, setQaError] = useState("");
   const [qaNote, setQaNote] = useState("");
+  const [geminiLiveActive, setGeminiLiveActive] = useState(false);
+  const [geminiLiveText, setGeminiLiveText] = useState("");
+  const [geminiAvailable, setGeminiAvailable] = useState(false);
+  const geminiLiveRef = useRef<GeminiLiveSession | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void fetch(`/api/gemini/live?_=${Date.now()}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled) return;
+        setGeminiAvailable(Boolean(data && data.available));
+      })
+      .catch(() => {
+        if (!cancelled) setGeminiAvailable(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
 
   const resolveAudioUrl = (globalAyah: number) => ayahAudioUrl(reciterId, globalAyah);
@@ -171,6 +270,8 @@ export default function MushafTasmeeSheet({
     else audio.addEventListener("loadedmetadata", onMeta, { once: true });
   };
   const orchestratorRef = useRef<TasmeeOrchestrator | null>(null);
+  const tajweedWorkerRef = useRef<Worker | null>(null);
+  const tajweedWorkerSeqRef = useRef(0);
   const tapUnsubRef = useRef<(() => void) | null>(null);
   const asrMicRef = useRef<TasmeeMicCapture | null>(null);
   const runAyahsRef = useRef<HafsAyah[]>([]);
@@ -188,16 +289,15 @@ export default function MushafTasmeeSheet({
   const finalTextRef = useRef("");
   const startedAtRef = useRef(0);
   const finishedRef = useRef(false);
+  const autoFinishScheduledRef = useRef(false);
   const wordsRef = useRef<TasmeeWord[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const maxErrorsRef = useRef<number | "none">(3);
   const supported = useMemo(() => hasSpeechRecognition(), []);
+  const nativeApp = useMemo(() => isNativeApp(), []);
   const surah = selection[0]?.surah ?? ayahs[0]?.surah ?? 1;
-
-  useEffect(() => {
-    maxErrorsRef.current = maxErrors;
-  }, [maxErrors]);
+  const [selectedSurah, setSelectedSurah] = useState<number>(surah);
+  useEffect(() => { setSelectedSurah(surah); }, [surah]);
 
   /* حالة المحرك المشترك: جاهز/جارٍ/خطأ، دون بدء تجهيز جديد من هذه الشاشة. */
   useEffect(() => subscribeTilawaPreload(setEngineStatus), []);
@@ -222,9 +322,57 @@ export default function MushafTasmeeSheet({
   useEffect(() => {
     onRevealChange?.(revealAll);
   }, [revealAll, onRevealChange]);
+  const activeReportedRef = useRef(false);
   useEffect(() => {
-    onActiveChange?.(phase === "reciting");
+    const active = phase === "reciting";
+    if (activeReportedRef.current === active) return;
+    activeReportedRef.current = active;
+    onActiveChange?.(active);
   }, [phase, onActiveChange]);
+
+  /* تحميل آيات النطاق المختار. */
+  /* الآيات المحددة فقط: إن وُجد تحديد فهو نطاق التسميع الإلزامي. */
+  useEffect(() => {
+    if (selection.length) setScope("selection");
+  }, [selection]);
+
+  /* مزامنة المراجع مع الحالة حتى لا تعتمد معالجات الأحداث على قيم قديمة. */
+  useEffect(() => {
+    micPausedRef.current = micPaused;
+  }, [micPaused]);
+  useEffect(() => {
+    phaseRef.current = phase;
+  }, [phase]);
+
+  /* في الوقت الفعلي: تحديث تنبيهات التشكيل/التجويد (warn) أثناء القراءة (كل 6 ث)، إن اختار المستخدم. */
+  useEffect(() => {
+    if (phase !== "reciting") return;
+    if (!optionsRef.current.tashkeel && !optionsRef.current.tajweed) return;
+    const id = window.setInterval(() => {
+      if (finishedRef.current || phaseRef.current !== "reciting") return;
+      if (!captureChunksRef.current.length) return;
+      void evaluateIssuesNow()
+        .then((issues) => {
+          if (finishedRef.current || phaseRef.current !== "reciting") return;
+          const next = statusesRef.current.slice();
+          let changed = false;
+          for (const [key, issue] of Object.entries(issues)) {
+            const idx = Number(key);
+            if (next[idx] === "ok") {
+              next[idx] = "warn";
+              issuesRef.current[idx] = issue;
+              changed = true;
+            }
+          }
+          if (changed) {
+            statusesRef.current = next;
+            setStatuses(next);
+          }
+        })
+        .catch(() => { /* تجاهل */ });
+    }, 2000);
+    return () => window.clearInterval(id);
+  }, [phase]);
 
   /* تحميل آيات النطاق المختار. */
   useEffect(() => {
@@ -233,8 +381,9 @@ export default function MushafTasmeeSheet({
     setLoading(true);
     setLoadError("");
     const load = async (): Promise<HafsAyah[]> => {
-      if (scope === "selection") return selection;
-      if (scope === "surah") return loadSurahAyahs(surah);
+      if (scope === "selection" && selection.length) return selection;
+      if (scope === "selection") return pageKeys.length ? loadHafsPage(page) : [];
+      if (scope === "surah") return loadSurahAyahs(selectedSurah);
       if (pageKeys.length) return loadHafsPage(page);
       return [];
     };
@@ -253,7 +402,7 @@ export default function MushafTasmeeSheet({
     return () => {
       cancelled = true;
     };
-  }, [scope, page, pageKeys.length, selection, surah]);
+      }, [scope, page, pageKeys.length, selection, selectedSurah]);
 
   useEffect(
     () => () => {
@@ -290,7 +439,26 @@ export default function MushafTasmeeSheet({
         audio.pause();
         audio.src = "";
       }
+      const worker = tajweedWorkerRef.current;
+      tajweedWorkerRef.current = null;
+      if (worker) {
+        try {
+          worker.terminate();
+        } catch {
+          /* تجاهل */
+        }
+      }
+      const gl = geminiLiveRef.current;
+      geminiLiveRef.current = null;
+      if (gl) {
+        try {
+          gl.stop();
+        } catch {
+          /* تجاهل */
+        }
+      }
       if (speakTimerRef.current) window.clearTimeout(speakTimerRef.current);
+      if (barTimerRef.current) window.clearTimeout(barTimerRef.current);
     },
     [],
   );
@@ -314,6 +482,9 @@ export default function MushafTasmeeSheet({
     processedRef.current = 0;
     finalTextRef.current = "";
     finishedRef.current = false;
+    autoFinishScheduledRef.current = false;
+    issuesRef.current = {};
+    captureChunksRef.current = [];
     setStatuses(pending);
     setPreview(null);
     setCursor(0);
@@ -322,6 +493,7 @@ export default function MushafTasmeeSheet({
     setReason("");
     setSession(null);
     setMicPaused(false);
+    setPreparing(null);
   };
 
   const stopRecognition = () => {
@@ -340,7 +512,20 @@ export default function MushafTasmeeSheet({
     setListening(false);
   };
 
+  const releasePreparedMic = () => {
+    const prepared = preparedMicRef.current;
+    preparedMicRef.current = null;
+    if (prepared) {
+      try {
+        prepared.release();
+      } catch {
+        /* تجاهل */
+      }
+    }
+  };
+
   const stopEngine = () => {
+    releasePreparedMic();
     tapUnsubRef.current?.();
     tapUnsubRef.current = null;
     const asrMic = asrMicRef.current;
@@ -364,67 +549,297 @@ export default function MushafTasmeeSheet({
     setListening(false);
   };
 
+  /* يشغّل فحص التشكيل/التجويد على الصوت المسجّل حتى الآن ويعيد تنبيهات الكلمات. */
+  const getTajweedWorker = (): Worker | null => {
+    if (tajweedWorkerRef.current) return tajweedWorkerRef.current;
+    if (typeof Worker === "undefined") return null;
+    try {
+      const worker = new Worker(new URL("../../workers/tajweedWorker.ts", import.meta.url), { type: "module" });
+      tajweedWorkerRef.current = worker;
+      return worker;
+    } catch {
+      return null;
+    }
+  };
+
+  const hearViaWorker = async (samples: Float32Array, sampleRate: number): Promise<{ script: string } | null> => {
+    const worker = getTajweedWorker();
+    if (!worker) return null;
+    const id = ++tajweedWorkerSeqRef.current;
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = (value: { script: string } | null) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        worker.removeEventListener("message", onMessage);
+        resolve(value);
+      };
+      const onMessage = (event: MessageEvent) => {
+        const data = event.data as { id: number; ok: boolean; result?: { script: string }; error?: string };
+        if (data?.id !== id) return;
+        if (data.ok && data.result) finish({ script: data.result.script });
+        else finish(null);
+      };
+      const timer = window.setTimeout(() => {
+        /* استنتاج عالق: أوقف Worker وأعد إنشاءه (fallback إلى الخيط الرئيسي يتم في evaluateIssuesNow). */
+        try {
+          worker.terminate();
+        } catch {
+          /* تجاهل */
+        }
+        tajweedWorkerRef.current = null;
+        finish(null);
+      }, 30000);
+      worker.addEventListener("message", onMessage);
+      const buffer = samples.slice().buffer;
+      worker.postMessage({ id, type: "hear", samples: new Float32Array(buffer), sampleRate, riwaya: "hafs" }, [buffer]);
+    });
+  };
+
+  const evaluateIssuesNow = async (): Promise<Record<number, TasmeeIssue>> => {
+    const opts = optionsRef.current;
+    if (!opts.tashkeel && !opts.tajweed) return {};
+    const chunks = captureChunksRef.current;
+    let total = 0;
+    for (const chunk of chunks) total += chunk.length;
+    if (total < 16000) return {};
+    const samples = new Float32Array(total);
+    let at = 0;
+    for (const chunk of chunks) {
+      samples.set(chunk, at);
+      at += chunk.length;
+    }
+    let heardScript = "";
+    const workerResult = await hearViaWorker(samples, 16000);
+    if (workerResult) {
+      heardScript = workerResult.script;
+    } else {
+      /* fallback: main thread */
+      try {
+        const engine = await loadTajweedV2Engine();
+        const heard = await engine.hear(samples, 16000, { riwaya: "hafs" });
+        heardScript = heard.script;
+      } catch {
+        heardScript = "";
+      }
+    }
+    if (!heardScript || !wordsRef.current.length) return {};
+    const reference = wordsRef.current.map((word) => ({ text: word.text, ayah: word.ayah }));
+    const result = alignHeardToReference(heardScript, reference, {
+      checkTashkeel: opts.tashkeel,
+      checkTajweed: opts.tajweed,
+    });
+    const out: Record<number, TasmeeIssue> = {};
+    result.words.forEach((word, index) => {
+      if (word.issue) out[index] = word.issue;
+    });
+    return out;
+  };
+
+  const buildCoachContext = (data: TasmeeSession, finalStatuses: WordStatus[]): TasmeeCoachContext => ({
+    scopeLabel: scopeLabel(data.scope),
+    surahName: surahs[data.surah - 1]?.name ?? String(data.surah),
+    fromAyah: data.fromAyah,
+    toAyah: data.toAyah,
+    ok: finalStatuses.filter((status) => status === "ok").length,
+    warn: finalStatuses.filter((status) => status === "warn").length,
+    wrong: data.mistakes.length,
+    total: data.total,
+    accuracy: data.accuracy,
+    durationSec: data.durationSec,
+    mistakes: data.mistakes.slice(0, 12).map((item) => ({ word: item.word, spoken: item.spoken })),
+    warnings: (data.warnings ?? []).slice(0, 12).map((item) => ({ word: item.word, issue: item.issue })),
+  });
+
+  const askCoach = async (question?: string) => {
+    const ctx = coachCtxRef.current;
+    if (!ctx || coachLoading) return;
+    setCoachLoading(true);
+    try {
+      const reply = await getTasmeeCoachReply(ctx, question);
+      setCoach(reply);
+    } catch {
+      setCoach({ text: localTasmeeCoachReply(ctx, question), source: "local" });
+    } finally {
+      setCoachLoading(false);
+    }
+  };
+
+  const startGeminiLive = async () => {
+    if (geminiLiveActive || !isGeminiLiveSupported()) return;
+    const ctx = coachCtxRef.current;
+    const systemInstruction = ctx
+      ? `أنت «رفيق التسميع» في تطبيق ثمار. شجّع المستخدم (لهجة عربية قريبة من أسلوبه، مصرية خفيفة إن كتب بها). النتيجة: ${ctx.accuracy}٪، ${ctx.wrong} أخطاء، ${ctx.warn} تنبيهات. لا تدّع أنك سمعت التلاوة. تحدث بجمل قصيرة.`
+      : "أنت «رفيق التسميع» في تطبيق ثمار. شجّع المستخدم بأسلوب دافئ ومختصر.";
+    const session = new GeminiLiveSession(
+      {
+        onOpen: () => setGeminiLiveActive(true),
+        onClose: () => { setGeminiLiveActive(false); geminiLiveRef.current = null; },
+        onError: (m) => { setGeminiLiveText((prev) => `${prev}\n[خطأ] ${m}`); },
+        onText: (t) => setGeminiLiveText((prev) => `${prev}\n${t}`.trim()),
+        onAudio: () => { /* تشغيل صوت Gemini (اختياري — يتطلب AudioContext) */ },
+        onTurnComplete: () => {},
+      },
+      { systemInstruction, voiceName: "Aoede" },
+    );
+    geminiLiveRef.current = session;
+    try {
+      await session.start();
+      // capturer ميكروفون خاص بـ Gemini Live
+      const nav = globalThis.navigator as Navigator | undefined;
+      if (nav?.mediaDevices?.getUserMedia) {
+        const stream = await nav.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+        const scope = globalThis as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext };
+        const Ctor = scope.AudioContext ?? scope.webkitAudioContext;
+        if (Ctor) {
+          const context = new Ctor({ sampleRate: 16000 });
+          const source = context.createMediaStreamSource(stream);
+          const processor = context.createScriptProcessor(4096, 1, 1);
+          const mute = context.createGain();
+          mute.gain.value = 0;
+          processor.onaudioprocess = (e) => {
+            const samples = e.inputBuffer.getChannelData(0);
+            const pcm = new Int16Array(samples.length);
+            for (let i = 0; i < samples.length; i += 1) pcm[i] = Math.max(-32768, Math.min(32767, samples[i] * 32767));
+            session.sendAudio(pcm);
+          };
+          source.connect(processor);
+          processor.connect(mute);
+          mute.connect(context.destination);
+        }
+      }
+    } catch (error) {
+      setGeminiLiveText((prev) => `${prev}\n[تعذّر البدء] ${error instanceof Error ? error.message : String(error)}`);
+      session.stop();
+      geminiLiveRef.current = null;
+      setGeminiLiveActive(false);
+    }
+  };
+
+  const stopGeminiLive = () => {
+    const s = geminiLiveRef.current;
+    geminiLiveRef.current = null;
+    if (s) {
+      try { s.stop(); } catch { /* تجاهل */ }
+    }
+    setGeminiLiveActive(false);
+  };
+
   const finish = (why: string) => {
     if (finishedRef.current) return;
     finishedRef.current = true;
+    const opts = optionsRef.current;
     stopEngine();
-    const finalStatuses = statusesRef.current.slice();
-    const mistakes = finalStatuses
-      .map((status, index) => ({ status, index }))
-      .filter((item) => item.status === "bad")
-      .map(({ index }) => {
-        const word = wordsRef.current[index];
-        const spoken = spokenRef.current[index];
-        return {
-          word: word?.text ?? "",
-          spoken: spoken || undefined,
-          surah: word?.surah ?? surah,
-          ayah: word?.ayah ?? 1,
-          global: word?.global ?? 1,
-        };
-      });
-    const correct = finalStatuses.filter((status) => status === "ok").length;
-    const sessionData: TasmeeSession = {
-      at: Date.now(),
-      page,
-      scope,
-      surah,
-      fromAyah: wordsRef.current[0]?.ayah ?? 1,
-      toAyah: wordsRef.current[wordsRef.current.length - 1]?.ayah ?? 1,
-      accuracy: wordsRef.current.length ? Math.round((correct / wordsRef.current.length) * 100) : 0,
-      correct,
-      wrong: mistakes.length,
-      total: wordsRef.current.length,
-      durationSec: Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000)),
-      maxErrors: maxErrors === "none" ? null : maxErrors,
-      reciterId: "ar.husary",
-      mistakes,
-    };
-    saveTasmeeSession(sessionData);
-    setSession(sessionData);
-    setStatuses(finalStatuses);
-    setPreview(null);
-    setReason(why);
-    setPhase("result");
     setMicPaused(false);
 
-    /* الوضع المشترك/المستقل: Tilawa أُغلق أعلاه، ثم يُقيَّم التسجيل بـ Quran ASR. */
-    const mode = engineModeRef.current;
-    const orchestrator = orchestratorRef.current;
-    if (modeUsesQuranAsr(mode) && orchestrator) {
-      const recording = orchestrator.finishRecording();
-      if (recording.durationMs < 300) {
-        setQaPhase("error");
-        setQaError("التسجيل قصير جدًا لتقييمه. أعد التسميع مع قراءة أوضح.");
-      } else {
-        setQaNote(
-          recording.truncated
-            ? `قُصّ التسجيل عند ${arabicNumber(TASMEE_CAPTURE_MAX_SECONDS)} ثانية لحماية الذاكرة.`
-            : "",
-        );
-        void evaluateQuranAsr(orchestrator);
+    const finalize = (issues: Record<number, TasmeeIssue>) => {
+      const finalStatuses = statusesRef.current.slice();
+      if (opts.tashkeel || opts.tajweed) {
+        for (const [key, issue] of Object.entries(issues)) {
+          const index = Number(key);
+          if (finalStatuses[index] === "ok") {
+            finalStatuses[index] = "warn";
+            issuesRef.current[index] = issue;
+          }
+        }
       }
+      const mistakes = finalStatuses
+        .map((status, index) => ({ status, index }))
+        .filter((item) => item.status === "bad")
+        .map(({ index }) => {
+          const word = wordsRef.current[index];
+          const spoken = spokenRef.current[index];
+          return {
+            word: word?.text ?? "",
+            spoken: spoken || undefined,
+            surah: word?.surah ?? surah,
+            ayah: word?.ayah ?? 1,
+            global: word?.global ?? 1,
+          };
+        });
+      const warnings: TasmeeWarning[] = finalStatuses
+        .map((status, index) => ({ status, index }))
+        .filter((item) => item.status === "warn")
+        .map(({ index }) => {
+          const word = wordsRef.current[index];
+          return {
+            word: word?.text ?? "",
+            issue: issuesRef.current[index] ?? "tashkeel",
+            surah: word?.surah ?? surah,
+            ayah: word?.ayah ?? 1,
+            global: word?.global ?? 1,
+          };
+        });
+      const correct = finalStatuses.filter((status) => status === "ok").length;
+      const warnCount = finalStatuses.filter((status) => status === "warn").length;
+      const sessionData: TasmeeSession = {
+        at: Date.now(),
+        page,
+        scope,
+        surah: scope === "surah" ? selectedSurah : surah,
+        fromAyah: wordsRef.current[0]?.ayah ?? 1,
+        toAyah: wordsRef.current[wordsRef.current.length - 1]?.ayah ?? 1,
+        accuracy: wordsRef.current.length ? Math.round(((correct + warnCount * 0.75) / wordsRef.current.length) * 100) : 0,
+        correct: correct + warnCount,
+        wrong: mistakes.length,
+        total: wordsRef.current.length,
+        durationSec: Math.max(1, Math.round((Date.now() - startedAtRef.current) / 1000)),
+        maxErrors: null,
+        reciterId: "ar.husary",
+        mistakes,
+        warnings,
+      };
+      saveTasmeeSession(sessionData);
+      setSession(sessionData);
+      setStatuses(finalStatuses);
+      setPreview(null);
+      setReason(why);
+      setPhase("result");
+      setMicPaused(false);
+      setPreparing(null);
+      coachCtxRef.current = buildCoachContext(sessionData, finalStatuses);
+      setCoach(null);
+      setCoachInput("");
+      setCoachLoading(true);
+      void getTasmeeCoachReply(coachCtxRef.current)
+        .then((reply) => setCoach(reply))
+        .catch(() => setCoach({ text: localTasmeeCoachReply(coachCtxRef.current!), source: "local" }))
+        .finally(() => setCoachLoading(false));
+
+      /* الوضع المشترك/المستقل: Tilawa أُغلق أعلاه، ثم يُقيَّم التسجيل بـ Quran ASR. */
+      const mode = engineModeRef.current;
+      const orchestrator = orchestratorRef.current;
+      if (modeUsesQuranAsr(mode) && orchestrator) {
+        const recording = orchestrator.finishRecording();
+        if (recording.durationMs < 300) {
+          setQaPhase("error");
+          setQaError("التسجيل قصير جدًا لتقييمه. أعد التسميع مع قراءة أوضح.");
+        } else {
+          setQaNote(
+            recording.truncated
+              ? `قُصّ التسجيل عند ${arabicNumber(TASMEE_CAPTURE_MAX_SECONDS)} ثانية لحماية الذاكرة.`
+              : "",
+          );
+          void evaluateQuranAsr(orchestrator);
+        }
+      }
+    };
+
+    if ((opts.tashkeel || opts.tajweed) && captureChunksRef.current.length) {
+      setPreparing({ label: "جارٍ ضبط التشكيل والتجويد…", progress: 1, seconds: 0 });
+      void evaluateIssuesNow()
+        .then((issues) => {
+          setPreparing(null);
+          finalize(issues);
+        })
+        .catch(() => {
+          setPreparing(null);
+          finalize({});
+        });
+      return;
     }
+    finalize({});
   };
 
   const evaluateQuranAsr = async (orchestrator: TasmeeOrchestrator) => {
@@ -442,7 +857,13 @@ export default function MushafTasmeeSheet({
 
   const commitTokens = (tokens: string[]) => {
     if (!tokens.length) return;
+    const prev = statusesRef.current;
     const result = alignTokens(wordsRef.current, statusesRef.current, cursorRef.current, tokens);
+    let newBad = false;
+    for (let i = 0; i < result.statuses.length; i += 1) {
+      if (result.statuses[i] === "bad" && prev[i] !== "bad") { newBad = true; break; }
+    }
+    if (newBad) vibrate(90);
     statusesRef.current = result.statuses;
     cursorRef.current = result.cursor;
     Object.entries(result.spoken).forEach(([index, value]) => {
@@ -450,9 +871,12 @@ export default function MushafTasmeeSheet({
     });
     setStatuses(result.statuses);
     setCursor(result.cursor);
-    const bad = result.statuses.filter((status) => status === "bad").length;
-    if (maxErrorsRef.current !== "none" && bad >= maxErrorsRef.current) {
-      finish("توقف التسميع: بلغت الحدّ الذي اخترته للأخطاء.");
+    /* عند اكتمال جميع كلمات النطاق، أغلق الميكروفون وأنهِ التسميع تلقائيًا. */
+    if (phaseRef.current === "reciting" && result.cursor >= wordsRef.current.length && wordsRef.current.length > 0 && !autoFinishScheduledRef.current) {
+      autoFinishScheduledRef.current = true;
+      window.setTimeout(() => {
+        if (phaseRef.current === "reciting" && !finishedRef.current) finish("أُنهي التسميع تلقائيًا (اكتملت الآيات).");
+      }, 400);
     }
   };
 
@@ -589,25 +1013,33 @@ export default function MushafTasmeeSheet({
     cursorRef.current = Math.max(cursorRef.current, index + 1);
     setStatuses(next);
     setCursor(cursorRef.current);
-    const bad = next.filter((status) => status === "bad").length;
-    if (!ok && maxErrorsRef.current !== "none" && bad >= maxErrorsRef.current) {
-      finish("توقف التسميع: بلغت الحدّ الذي اخترته للأخطاء.");
+    /* عند اكتمال جميع كلمات النطاق، أغلق الميكروفون وأنهِ التسميع تلقائيًا. */
+    if (phaseRef.current === "reciting" && cursorRef.current >= wordsRef.current.length && wordsRef.current.length > 0 && !autoFinishScheduledRef.current) {
+      autoFinishScheduledRef.current = true;
+      window.setTimeout(() => {
+        if (phaseRef.current === "reciting" && !finishedRef.current) finish("أُنهي التسميع تلقائيًا (اكتملت الآيات).");
+      }, 400);
     }
   };
 
   const startWebRecognition = () => {
     const Recognition = getRecognition();
     if (!Recognition) {
-      setError("التعرف على الكلام غير مدعوم في هذا المتصفح. يمكنك إنهاء التسميع بحسب ما تلاحظه، أو استخدام متصفح آخر.");
+      setError("هذا المتصفح لا يدعم التعرّف على الكلام. استخدم متصفحًا حديثًا مثل Chrome، أو افتح التطبيق على الهاتف.");
+      setListening(false);
+      setMicPaused(true);
       return;
     }
     setUsingOffline(false);
+    setError("");
+    recognitionErrorRef.current = false;
     const recognition = new Recognition();
     recognitionRef.current = recognition;
     recognition.lang = "ar-SA";
     recognition.continuous = true;
     recognition.interimResults = true;
     recognition.onresult = (event) => {
+      recognitionRestartsRef.current = 0;
       bumpSpeaking();
       let draft = "";
       for (let index = event.resultIndex; index < event.results.length; index += 1) {
@@ -634,33 +1066,97 @@ export default function MushafTasmeeSheet({
     };
     recognition.onerror = (event) => {
       if (event.error === "aborted") return;
-      setError(recognitionErrorMessage(event.error));
+      /* انقطاع صامت: يُعاد تشغيل التعرّف من onend دون إزعاج المستخدم. */
+      if (event.error === "no-speech") return;
+      recognitionErrorRef.current = true;
+      const message = recognitionErrorMessage(event.error);
+      setError(
+        event.error === "not-allowed" || event.error === "service-not-allowed"
+          ? "لم يُسمح بخدمة التعرّف على الصوت. اسمح بالميكروفون، أو استخدم تطبيق ثمار على الهاتف حيث يعمل المحرك دون إنترنت."
+          : event.error === "network"
+            ? "تعذّر الوصول إلى خدمة تعرّف المتصفح. تحقّق من الإنترنت، أو استخدم تطبيق ثمار على الهاتف."
+            : message || "تعذّر التعرّف على الصوت. أعد المحاولة.",
+      );
       setListening(false);
+      setMicPaused(true);
     };
     recognition.onend = () => {
       if (finishedRef.current) return;
-      setListening(false);
-      finish("انتهى الاستماع.");
+      recognitionRef.current = null;
+      if (recognitionErrorRef.current) {
+        setListening(false);
+        return;
+      }
+      if (micPausedRef.current || phaseRef.current !== "reciting") {
+        setListening(false);
+        return;
+      }
+      /* Chrome ينهي الجلسة بعد سكتة قصيرة: نعيد التشغيل تلقائيًا حتى ينهي المستخدم بـ ⏺️. */
+      if (recognitionRestartsRef.current >= 8) {
+        setError("توقّف التعرّف على الصوت بعد سكتة طويلة. اضغط ▶️ لتشغيل الميكروفون من جديد، أو ⏺️ للإنهاء.");
+        setListening(false);
+        setMicPaused(true);
+        return;
+      }
+      recognitionRestartsRef.current += 1;
+      window.setTimeout(() => {
+        if (finishedRef.current || micPausedRef.current || phaseRef.current !== "reciting") return;
+        if (recognitionRef.current) return;
+        startWebRecognition();
+      }, 250);
     };
     try {
       recognition.start();
       setListening(true);
       setMicPaused(false);
+      /* عند طلب التشكيل/التجويد في المتصفح نلتقط الصوت أيضًا للمقارنة عند الإنهاء. */
+      if (optionsRef.current.tashkeel || optionsRef.current.tajweed) {
+        void startTasmeeMicCapture((samples) => {
+          if (!finishedRef.current && samples.length) captureChunksRef.current.push(samples.slice());
+        })
+          .then((capture) => {
+            if (finishedRef.current || phaseRef.current !== "reciting" || micPausedRef.current) {
+              void capture.stop().catch(() => undefined);
+              return;
+            }
+            asrMicRef.current = capture;
+          })
+          .catch(() => {
+            setError("تم تعطيل ضبط التشكيل والتجويد: لم يُسمح بتسجيل الصوت للمقارنة. التسميع يستمر بشكل عادي.");
+          });
+      }
     } catch {
-      setError("تعذّر بدء التسجيل. حاول مرة أخرى.");
+      setError("تعذّر بدء الاستماع. اضغط «ابدأ» مرة أخرى وتأكد من السماح باستخدام الميكروفون.");
+      setListening(false);
+      setMicPaused(true);
     }
   };
 
-  /* يبدأ الاستماع: محرك Tilawa المحلي أولًا، ثم تعرّف المتصفح عند تعذّره. */
-  const beginListening = async () => {
+  /*
+   * يبدأ الاستماع:
+   * - المتصفح: تعرّف الصوت المدمج (Web Speech) دون تنزيل أي نموذج، وتُحمَّل آيات النطاق فقط.
+   * - تطبيق الهاتف (أو متصفح بلا تعرّف مدمج): محرك Tilawa المضمَّن/المحلي مع ميكروفون جاهز من لمسة الزر.
+   */
+  const beginListening = async (preparedArg?: ReturnType<typeof prepareMicrophone> | null) => {
     if (!wordsRef.current.length) return;
     setError("");
     setOfflineNote("");
-    let prepared: ReturnType<typeof prepareMicrophone> | undefined;
-    try {
-      prepared = prepareMicrophone();
-    } catch {
-      prepared = undefined;
+    const source = sourceRef.current;
+    if (source === "web") {
+      startWebRecognition();
+      return;
+    }
+    let prepared = preparedArg ?? preparedMicRef.current ?? undefined;
+    preparedMicRef.current = null;
+    if (!prepared) {
+      try {
+        prepared = prepareMicrophone();
+      } catch (error) {
+        setError(micErrorMessage(error));
+        setListening(false);
+        setMicPaused(true);
+        return;
+      }
     }
     const mode = engineModeRef.current;
     /*
@@ -706,15 +1202,18 @@ export default function MushafTasmeeSheet({
       return;
     }
 
-    const bundledAssets = (await loadOfflineBundle()) !== null;
     try {
       setEngineLoading(true);
       const tilawa = await loadTilawa();
       const scoped = wordsRef.current;
       const scopeSurahs = Array.from(new Set(scoped.map((word) => word.surah)));
-      /* سرعة القراءة تضبط زمن تثبيت الخطأ: المتأنّي ينتظر أطول والسريع أقصر. */
-      const speedProfile = TASMEE_SPEED_PROFILES[readTasmeeSpeed()];
-      const policy = { confirm: speedProfile.confirm, minConfidence: speedProfile.minConfidence };
+      /*
+       * أداء تلقائي: تثبيت الخطأ عند بدء الكلمة التالية بأسرع ما يمكن، وعتبة ثقة
+       * تتكيّف مع سرعة القراءة المقاسة. لا يختار المستخدم سرعة ولا حدًّا للأخطاء.
+       */
+      const sampledWords = Math.max(1, wordsRef.current.length);
+      const elapsedSec = Math.max(1, (Date.now() - startedAtRef.current) / 1000);
+      const policy = adaptiveTasmeePolicy(sampledWords / elapsedSec);
       let active: TilawaSession;
       if (scopeSurahs.length === 1) {
         const ayahNumbers = scoped.filter((word) => word.surah === scopeSurahs[0]).map((word) => word.ayah);
@@ -726,11 +1225,15 @@ export default function MushafTasmeeSheet({
         active = tilawa.startFreeRecitation(policy);
       }
       sessionRef.current = active;
-      if (modeUsesQuranAsr(mode)) {
-        /* تسجيل واحد: نلتقط نفس الـ16 kHz التي يستقبلها Tilawa، للتقييم بعده. */
-        tapUnsubRef.current?.();
-        tapUnsubRef.current = active.onAudio((chunk) => orchestrator.tap(chunk, 16000));
-      }
+      /*
+       * صوت واحد يغذّي كل شيء: مقاطع 16 kHz تُجمع لفحص التشكيل/التجويد عند الحاجة،
+       * وتذهب لمنسّق Quran ASR إن كان الوضع يستخدمه.
+       */
+      tapUnsubRef.current?.();
+      tapUnsubRef.current = active.onAudio((chunk) => {
+        if (!finishedRef.current) captureChunksRef.current.push(chunk.slice());
+        if (modeUsesQuranAsr(mode)) orchestrator.tap(chunk, 16000);
+      });
       unsubRef.current = active.subscribe((event: EngineEvent) => {
         if (event.type === "position") {
           const observed = event.observed && event.observed[0] ? event.observed[0].word : null;
@@ -767,26 +1270,22 @@ export default function MushafTasmeeSheet({
           /* تجاهل */
         }
       }
-      /*
-       * ملفات المحرك المضمَّنة داخل التطبيق إن كانت مفقودة أو تالفة فلا يُنتقل
-       * إلى تعرّف سحابي: تُعرض رسالة واضحة فقط (لا جاهزية ولا رفع صوت).
-       */
-      if (error instanceof OfflineAssetsError || bundledAssets) {
-        setError(error instanceof Error ? error.message : "تعذّر تجهيز التسميع الصوتي.");
-        return;
-      }
-      if (!supported) {
-        setError("التسميع الصوتي غير جاهز على هذا الجهاز، ولا يتوفر بديل. أعد المحاولة أو أعد تثبيت التطبيق.");
-        return;
-      }
-      setOfflineNote("التسميع الصوتي غير جاهز على هذا الجهاز؛ جارٍ استخدام خيار بديل يتطلب إنترنت.");
-      startWebRecognition();
+      const message =
+        error instanceof OfflineAssetsError
+          ? error.message
+          : error instanceof Error && /denied|unavailable|insecure-context|microphone/i.test(`${(error as { code?: string }).code ?? ""} ${error.name} ${error.message}`)
+            ? micErrorMessage(error)
+            : `تعذّر تجهيز التسميع الصوتي: ${error instanceof Error ? error.message : "خطأ غير معروف"}`;
+      setError(message);
+      setListening(false);
+      setMicPaused(true);
     } finally {
       setEngineLoading(false);
     }
   };
 
   const start = async () => {
+    if (phaseRef.current === "reciting" || preparing || loading) return;
     resetRun();
     setRevealAll(false);
     startedAtRef.current = Date.now();
@@ -798,9 +1297,148 @@ export default function MushafTasmeeSheet({
     setQaRun(null);
     setQaError("");
     setQaNote("");
+    setError("");
+    setCoach(null);
+    setCoachInput("");
+    coachCtxRef.current = null;
     statusesRef.current = new Array<WordStatus>(words.length).fill("pending");
+    const opts = { tashkeel: checkTashkeel || checkTajweed, tajweed: checkTajweed };
+    optionsRef.current = opts;
+
+    /*
+     * مصدر الصوت:
+     * - في المتصفح مع تعرّف مدمج: Web Speech فقط — لا يُنزَّل أي نموذج، وتُحمَّل آيات النطاق المحدد فقط.
+     * - في تطبيق الهاتف أو متصفح بلا تعرّف مدمج: محرك Tilawa المحلي.
+     */
+    /*
+     * مصدر الصوت:
+     * - في المتصفح مع تعرّف مدمج: Web Speech فوري (بدون تنزيل).
+     * - في تطبيق الهاتف أو متصفح بلا تعرّف مدمج: محرك Tilawa المحلي.
+     */
+    const source: "web" | "tilawa" = (isNativeApp() || !hasSpeechRecognition()) ? "tilawa" : "web";
+    sourceRef.current = source;
+    releasePreparedMic();
+    if (source === "tilawa") {
+      /* يجب تجهيز الميكروفون داخل لمسة الزر نفسها (مطلوب على iOS وبعض المتصفحات). */
+      try {
+        preparedMicRef.current = prepareMicrophone();
+        preparedMicRef.current.stream.catch(() => undefined);
+      } catch (error) {
+        setError(micErrorMessage(error));
+        return;
+      }
+    }
     setPhase("reciting");
+
+    /* محرك محلي (Tilawa): تجهيز النموذج (إن لزم) ثم بدء الاستماع. */
+
+    const prepRef = { label: "استعد للقراءة…", progress: 1 as number | null, seconds: 3 };
+    const syncPrep = () => {
+      setPreparing({ label: prepRef.label, progress: prepRef.progress, seconds: prepRef.seconds });
+    };
+    let loadFailed = false;
+    const tasks: Promise<void>[] = [];
+
+    /* عند اختيار الضبط الدقيق: يُحمَّل نموذج التشكيل والتجويد فقط عند البدء (في الخلفية). */
+    if (opts.tashkeel || opts.tajweed) {
+      const initial = getTajweedV2Snapshot();
+      prepRef.label =
+        initial.state === "ready"
+          ? "جارٍ تجهيز نموذج التشكيل والتجويد…"
+          : "جارٍ تنزيل نموذج التشكيل والتجويد (٢٣ م.ب) مرة واحدة…";
+      prepRef.progress = initial.progress;
+      syncPrep();
+      const unsub = subscribeTajweedV2((snap) => {
+        if (snap.state === "ready") return;
+        prepRef.label =
+          snap.state === "loading"
+            ? "جارٍ تجهيز نموذج التشكيل والتجويد…"
+            : "جارٍ تنزيل نموذج التشكيل والتجويد (٢٣ م.ب) مرة واحدة…";
+        prepRef.progress = snap.progress;
+        syncPrep();
+      });
+      const tajweedTask = (async () => {
+        try {
+          await loadTajweedV2ModelBytes();
+          await loadTajweedV2Engine();
+        } catch {
+          /* فشل تنزيل النموذج لا يوقف التسميع. */
+        }
+        unsub();
+      })();
+      void tajweedTask;
+    }
+
+    /* محرك Tilawa المحلي: يُجهَّز في الخلفية مع إظهار التقدّم الحقيقي. */
+    if (source === "tilawa") {
+      setEngineLoading(true);
+      prepRef.label = "جارٍ تجهيز محرك التسميع…";
+      prepRef.progress = 0.02;
+      syncPrep();
+      const tilawaTask = (async () => {
+        try {
+          await loadTilawa((p) => {
+            const frac = Number.isFinite(p.fraction) ? Math.max(0, Math.min(1, p.fraction)) : 0;
+            const done = frac >= 0.999 || Boolean((p as { fromCache?: boolean }).fromCache);
+            prepRef.label = done ? "جارٍ تجهيز محرك التسميع…" : "جارٍ تنزيل محرك التسميع مرة واحدة…";
+            prepRef.progress = Math.max(0.02, frac);
+            syncPrep();
+          });
+        } catch (error) {
+          loadFailed = true;
+          releasePreparedMic();
+          setEngineLoading(false);
+          setPreparing(null);
+          setError(
+            `تعذّر تجهيز محرك التسميع: ${error instanceof Error ? error.message : "خطأ غير معروف"}`,
+          );
+          setPhase("config");
+          throw error;
+        }
+        setEngineLoading(false);
+      })();
+      tasks.push(tilawaTask);
+    }
+
+    /* عدّ تنازلي (≈2 ث) يجري بالتوازي مع التحميل. */
+    const countdownPromise = (async () => {
+      for (let seconds = 3; seconds >= 1; seconds -= 1) {
+        prepRef.seconds = seconds;
+        if (tasks.length === 0) prepRef.label = "استعد للقراءة…";
+        syncPrep();
+        await new Promise((resolve) => window.setTimeout(resolve, 650));
+      }
+      prepRef.seconds = 0;
+      syncPrep();
+    })();
+
+    try {
+      await Promise.all([...tasks, countdownPromise]);
+    } catch {
+      /* الأخطاء تُعالَج داخل tasks. */
+      return;
+    }
+    if (loadFailed) return;
+
+    setPreparing(null);
     await beginListening();
+  };
+
+  /* بديل يدوي إن فشل تعرّف المتصفح: ينتقل إلى محرك Tilawa المحلي مع إبقاء نفس الكلمات والحالة. */
+  const fallbackToLocalEngine = () => {
+    if (finishedRef.current) return;
+    stopEngine();
+    sourceRef.current = "tilawa";
+    try {
+      preparedMicRef.current = prepareMicrophone();
+      preparedMicRef.current.stream.catch(() => undefined);
+    } catch (error) {
+      setError(micErrorMessage(error));
+      return;
+    }
+    setError("");
+    setMicPaused(false);
+    void beginListening();
   };
 
   const pauseListening = () => {
@@ -811,6 +1449,17 @@ export default function MushafTasmeeSheet({
 
   const resumeListening = () => {
     if (finishedRef.current) return;
+    setError("");
+    if (sourceRef.current === "tilawa") {
+      try {
+        releasePreparedMic();
+        preparedMicRef.current = prepareMicrophone();
+        preparedMicRef.current.stream.catch(() => undefined);
+      } catch (error) {
+        setError(micErrorMessage(error));
+        return;
+      }
+    }
     setMicPaused(false);
     void beginListening();
   };
@@ -825,22 +1474,6 @@ export default function MushafTasmeeSheet({
     setStatuses(next);
     setPreview(null);
     setCursor(back);
-  };
-
-  /** قبول آخر كلمة معلّمة كخطأ بعد إعادة سماعها: تصبح صحيحة ويتقدّم التتبّع. */
-  const acceptLastBad = () => {
-    const list = statusesRef.current;
-    let index = -1;
-    for (let at = Math.min(list.length - 1, cursorRef.current); at >= 0; at -= 1) {
-      if (list[at] === "bad") { index = at; break; }
-    }
-    if (index < 0) return;
-    const next = list.slice();
-    next[index] = "ok";
-    statusesRef.current = next;
-    cursorRef.current = Math.max(cursorRef.current, index + 1);
-    setStatuses(next);
-    setCursor(cursorRef.current);
   };
 
   /* الضغط على الكلمة الخاطئة في صفحة المصحف: نطقها الصحيح (قابل للتكرار). */
@@ -883,65 +1516,100 @@ export default function MushafTasmeeSheet({
 
   const shown = preview ?? statuses;
   const qaFlagged = qaRun ? qaRun.assessment.items.filter((item) => item.kind !== "match") : [];
+  const warnCount = useMemo(() => statuses.filter((status) => status === "warn").length, [statuses]);
 
-  /* أثناء التسميع على المصحف: مستطيل صغير في الأسفل (إنهاء + إيقاف/تشغيل الميكروفون). */
+  /* يظهر شريط التحكم مؤقتًا عند لمس الكلمة أو الشاشة ثم يختفي تلقائيًا. */
+  const showBarTemporarily = () => {
+    setBarVisible(true);
+    if (barTimerRef.current) window.clearTimeout(barTimerRef.current);
+    barTimerRef.current = window.setTimeout(() => setBarVisible(false), 4000);
+  };
+
+  useEffect(() => {
+    if (phase !== "reciting" || !inline) return;
+    const onPointer = () => showBarTemporarily();
+    window.addEventListener("pointerdown", onPointer, true);
+    showBarTemporarily();
+    return () => {
+      window.removeEventListener("pointerdown", onPointer, true);
+      if (barTimerRef.current) window.clearTimeout(barTimerRef.current);
+    };
+  }, [phase, inline]);
+
+  const prepOverlay = preparing ? (
+    <div className="tasmee-prep" role="status" aria-live="polite">
+      <div className="tasmee-prep-card">
+        <span className="tasmee-prep-label">{preparing.label}</span>
+        {preparing.seconds > 0 ? <strong className="tasmee-prep-count">{arabicNumber(preparing.seconds)}</strong> : null}
+        {preparing.progress !== null ? (
+          <span className="tasmee-prep-bar" aria-hidden="true">
+            <i style={{ width: `${Math.round(Math.min(1, Math.max(0, preparing.progress)) * 100)}%` }} />
+          </span>
+        ) : null}
+        <small>{preparing.seconds > 1 ? "ثانية تقديرية" : "جارٍ التجهيز…"}</small>
+      </div>
+    </div>
+  ) : null;
+
+  /* أثناء التسميع على المصحف: مستطيل صغير في الأسفل فيه فقط إنهاء ⏺️ وإيقاف/تشغيل ▶️⏸️. */
   if (phase === "reciting" && inline) {
     return (
-      <div className={`tasmee-recorder-wrap${speaking ? " is-speaking" : ""}`} role="group" aria-label="تسميع">
-        <div className="tasmee-recorder-bar">
-          <button
-            type="button"
-            className="tasmee-recorder-btn"
-            title="إعادة الكلمة"
-            aria-label="إعادة الكلمة"
-            onClick={repeatWord}
-          >
-            🔁
-          </button>
-          <button
-            type="button"
-            className="tasmee-recorder-btn"
-            title="قبول الكلمة الخاطئة"
-            aria-label="قبول الكلمة الخاطئة"
-            onClick={acceptLastBad}
-          >
-            ✓
-          </button>
-          <button
-            type="button"
-            className="tasmee-recorder-btn"
-            title={revealAll ? "إخفاء النص" : "كشف النص"}
-            aria-label={revealAll ? "إخفاء النص" : "كشف النص"}
-            onClick={() => setRevealAll((value) => !value)}
-          >
-            👁️
-          </button>
-          <button
-            type="button"
-            className={`tasmee-recorder-btn${micPaused ? " is-resume" : ""}`}
-            title={micPaused ? "تشغيل الميكروفون" : "إيقاف الميكروفون مؤقتًا"}
-            aria-label={micPaused ? "تشغيل الميكروفون" : "إيقاف الميكروفون مؤقتًا"}
-            onClick={() => (micPaused ? resumeListening() : pauseListening())}
-          >
-            {micPaused ? "▶️" : "⏸️"}
-          </button>
-          <button
-            type="button"
-            className="tasmee-recorder-btn is-stop"
-            title="إنهاء التسميع"
-            aria-label="إنهاء التسميع"
-            onClick={() => finish("أُنهي التسميع يدويًا.")}
-          >
-            ⏺️
-          </button>
+      <>
+        {prepOverlay}
+        <div className={`tasmee-recorder-wrap${barVisible ? "" : " is-hidden"}`} role="group" aria-label="تسميع">
+          <div className="tasmee-recorder-bar">
+            <button
+              type="button"
+              className={`tasmee-recorder-btn${micPaused ? " is-resume" : ""}`}
+              title={micPaused ? "تشغيل الميكروفون" : "إيقاف مؤقت"}
+              aria-label={micPaused ? "تشغيل الميكروفون" : "إيقاف مؤقت"}
+              disabled={Boolean(preparing)}
+              onClick={() => (micPaused ? resumeListening() : pauseListening())}
+            >
+              {micPaused ? "▶️" : "⏸️"}
+            </button>
+            <button
+              type="button"
+              className="tasmee-recorder-btn is-stop"
+              title="إنهاء المحاكاة"
+              aria-label="إنهاء المحاكاة"
+              disabled={Boolean(preparing)}
+              onClick={() => finish("أُنهي التسميع يدويًا.")}
+            >
+              ⏺️
+            </button>
+          </div>
+          {!preparing ? (
+            <span className="tasmee-recorder-note" role="status" aria-live="polite">
+              {micPaused
+                ? "الميكروفون متوقف — اضغط ▶️ للمتابعة"
+                : listening
+                  ? usingOffline
+                    ? "● يستمع الآن — يعمل دون إنترنت"
+                    : "● يستمع الآن — تعرّف المتصفح"
+                  : engineLoading
+                    ? "جارٍ تجهيز التسميع الصوتي…"
+                    : "○ جارٍ التشغيل…"}
+            </span>
+          ) : null}
+          {error && !preparing ? (
+            <span className="tasmee-recorder-error" role="alert">
+              {error}
+              {sourceRef.current === "web" ? (
+                <button type="button" className="tasmee-error-action" onClick={fallbackToLocalEngine}>
+                  تشغيل المحرك المحلي
+                </button>
+              ) : null}
+            </span>
+          ) : null}
         </div>
-        {engineLoading ? <span className="tasmee-recorder-note">جارٍ تجهيز التسميع الصوتي…</span> : null}
-        {usingOffline && !engineLoading ? <span className="tasmee-recorder-note">{micPaused ? "الميكروفون متوقف" : "يعمل دون إنترنت"}</span> : null}
-      </div>
+      </>
     );
   }
 
   return (
+    <>
+    {prepOverlay}
     <div className={phase === "result" ? "mushaf-tasmee-layer" : (inline ? "mushaf-tasmee-inline" : "mushaf-tasmee-layer")} role={phase === "result" ? "dialog" : (inline ? undefined : "dialog")} aria-modal={phase === "result" ? true : (inline ? undefined : true)} aria-label="تسميع المصحف">
       <div className="mushaf-tasmee-panel">
         <div className="mushaf-tasmee-head">
@@ -957,11 +1625,11 @@ export default function MushafTasmeeSheet({
               {"اختر نطاق التسميع ثم ابدأ؛ ستُخفى الآيات وتُكشف كلمةً كلمة أثناء النطق."}
             </p>
             <div className="mushaf-tasmee-scopes" role="group" aria-label="نطاق التسميع">
-              {([
-                { id: "page", label: `الصفحة ${arabicNumber(page)}`, disabled: false },
-                { id: "selection", label: `الآيات المحددة (${arabicNumber(selection.length)})`, disabled: selection.length === 0 },
-                { id: "surah", label: `سورة ${surahs[surah - 1]?.name ?? surah}`, disabled: false },
-              ] as { id: TasmeeScope; label: string; disabled: boolean }[]).map((option) => (
+              {[
+                { id: "selection" as TasmeeScope, label: `الآيات المحددة (${arabicNumber(selection.length)})`, disabled: !selection.length },
+                { id: "page" as TasmeeScope, label: `الصفحة ${arabicNumber(page)} كاملة`, disabled: false },
+                { id: "surah" as TasmeeScope, label: `سورة ${surahs[selectedSurah - 1]?.name ?? selectedSurah} كاملة`, disabled: false },
+              ].map((option) => (
                 <button
                   key={option.id}
                   type="button"
@@ -974,19 +1642,54 @@ export default function MushafTasmeeSheet({
               ))}
             </div>
 
+            {scope === "surah" ? (
+              <label className="mushaf-tasmee-surah-pick">
+                <span>اختر السورة</span>
+                <select value={selectedSurah} onChange={(e) => setSelectedSurah(Number(e.target.value))}>
+                  {surahs.map((s, i) => (
+                    <option key={i + 1} value={i + 1}>{`${i + 1}. ${s.name}`}</option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
 
-            <label className="mushaf-tasmee-field">
-              <span>أقصى عدد للأخطاء</span>
-              <select
-                value={String(maxErrors)}
-                onChange={(event) => setMaxErrors(event.target.value === "none" ? "none" : Number(event.target.value))}
-              >
-                {[1, 2, 3, 4, 5].map((value) => (
-                  <option key={value} value={value}>{`${value} ${value === 1 ? "خطأ" : "أخطاء"}`}</option>
-                ))}
-                <option value="none">بلا حد</option>
-              </select>
-            </label>
+            <div className="mushaf-tasmee-checks" role="group" aria-label="خيارات الضبط الدقيق">
+              <label className="mushaf-tasmee-check">
+                <input
+                  type="checkbox"
+                  checked={checkTashkeel || checkTajweed}
+                  disabled={checkTajweed}
+                  onChange={(event) => setCheckTashkeel(event.target.checked)}
+                />
+                <span>
+                  <strong>ضبط التشكيل</strong>
+                  <small>يركّز المحرك على الحركات (التشكيل) دون التجويد — تنبيه أصفر.</small>
+                </span>
+              </label>
+              <label className="mushaf-tasmee-check">
+                <input
+                  type="checkbox"
+                  checked={checkTajweed}
+                  onChange={(event) => {
+                    const next = event.target.checked;
+                    setCheckTajweed(next);
+                    if (next) setCheckTashkeel(true);
+                  }}
+                />
+                <span>
+                  <strong>التجويد</strong>
+                  <small>يضبط التشكيل والتجويد معًا (مدّ الأحرف وأحكام النطق الظاهرة في الصوت).</small>
+                </span>
+              </label>
+            </div>
+            <p className="mushaf-tasmee-hint">
+              الأداء تلقائي على أسرع وتيرة تناسب سرعة قراءتك، والأخطاء تُحسب تلقائيًا بلا حد أقصى.
+              {checkTashkeel || checkTajweed
+                ? nativeApp
+                  ? " نموذج التشكيل والتجويد مضمَّن مع نسخة الهاتف، فلا يُنزَّل شيء."
+                  : " في المتصفح يُنزَّل نموذج التشكيل والتجويد (٢٣ م.ب) مرة واحدة عند البدء ويُحفظ محليًا؛ التسميع العادي بدون هذين الخيارين لا ينزّل أي نموذج."
+                : ""}
+            </p>
 
             <p className="mushaf-tasmee-summary">
               {loading
@@ -997,15 +1700,24 @@ export default function MushafTasmeeSheet({
             <p className="mushaf-tasmee-hint">
               {!modeUsesTilawa(engineMode)
                 ? "في هذا الوضع يُسجَّل التسميع كاملًا ثم يُقيَّم محليًا بعد الإنهاء."
-                : "التسميع يعمل داخل التطبيق مباشرة؛ يبدأ فورًا دون إنترنت ولا ينزّل أي ملف."}
+                : nativeApp
+                  ? "التسميع يعمل داخل التطبيق مباشرة؛ يبدأ فورًا دون إنترنت ولا ينزّل أي ملف."
+                  : supported
+                    ? "في المتصفح: التسميع يستخدم تعرّف الصوت المدمج دون تنزيل أي نموذج، ويُحمَّل فقط نص الآيات المحددة. يحتاج اتصالًا بالإنترنت لتعرّف المتصفح."
+                    : "متصفحك لا يدعم تعرّف الصوت المدمج؛ سيُجهَّز المحرك المحلي عند البدء (تنزيل مرة واحدة). الأفضل استخدام Chrome أو تطبيق ثمار على الهاتف."}
             </p>
+            {error ? (
+              <p className="mushaf-tasmee-error" role="alert">
+                {error}
+              </p>
+            ) : null}
             {engineStatus.state === "loading" ? (
               <p className="mushaf-tasmee-summary">
                 {`جارٍ تجهيز التسميع الصوتي… ${arabicNumber(Math.round(engineStatus.progress * 100))}%`}
               </p>
             ) : null}
             {engineStatus.state === "ready" ? (
-              <p className="mushaf-tasmee-summary" style={{ color: "#15803d" }}>
+              <p className="mushaf-tasmee-summary" style={{ color: "var(--success)" }}>
                 {`التسميع الصوتي جاهز — يبدأ التسميع فورًا.`}
               </p>
             ) : null}
@@ -1018,11 +1730,6 @@ export default function MushafTasmeeSheet({
                   إعادة المحاولة محليًا
                 </button>
               </div>
-            ) : null}
-            {!supported ? (
-              <p className="mushaf-tasmee-error">
-                "التسميع الصوتي يعمل داخل التطبيق فقط على هذا الجهاز."
-              </p>
             ) : null}
             <div className="mushaf-tasmee-actions">
               <button type="button" className="primary-button" onClick={() => void start()} disabled={loading || !words.length}>
@@ -1038,7 +1745,10 @@ export default function MushafTasmeeSheet({
             <div className="mushaf-tasmee-bar">
               <span>{`${scopeLabel(scope)} • ${arabicNumber(Math.min(cursor, total))} / ${arabicNumber(total)} كلمة`}</span>
               <span className="mushaf-tasmee-listening">{micPaused ? "⏸ متوقف" : listening ? "● يستمع" : "○ متوقف"}</span>
-              <span className="mushaf-tasmee-counter">{`أخطاء: ${arabicNumber(wrongCount)}`}</span>
+              <span className="mushaf-tasmee-counter">
+                {`أخطاء: ${arabicNumber(wrongCount)}`}
+                {warnCount ? ` • تنبيهات: ${arabicNumber(warnCount)}` : ""}
+              </span>
             </div>
             {offlineNote ? <p className="mushaf-tasmee-error">{offlineNote}</p> : null}
             <div className="mushaf-tasmee-words" ref={listRef}>
@@ -1067,7 +1777,13 @@ export default function MushafTasmeeSheet({
                         setStatuses(next);
                         setCursor(index + 1);
                       }}
-                      title={status === "bad" ? "خطأ — اضغط لإلغاء العلامة" : "اضغط لتعليم الخطأ يدويًا"}
+                      title={
+                        status === "bad"
+                          ? "خطأ — اضغط لإلغاء العلامة"
+                          : status === "warn"
+                            ? "تنبيه تشكيل أو تجويد — اضغط لإلغاء العلامة"
+                            : "اضغط لتعليم الخطأ يدويًا"
+                      }
                     >
                       {word.text}
                       {status === "ok" ? <span className="mushaf-tasmee-tick" aria-hidden="true">✓</span> : null}
@@ -1077,7 +1793,16 @@ export default function MushafTasmeeSheet({
               })}
             </div>
             {interim ? <p className="mushaf-tasmee-live">{`يستمع… ${interim}`}</p> : null}
-            {error ? <p className="mushaf-tasmee-error">{error}</p> : null}
+            {error ? (
+              <p className="mushaf-tasmee-error" role="alert">
+                {error}
+                {sourceRef.current === "web" ? (
+                  <button type="button" className="mushaf-tasmee-play" onClick={fallbackToLocalEngine}>
+                    تشغيل المحرك المحلي
+                  </button>
+                ) : null}
+              </p>
+            ) : null}
             <div className="mushaf-tasmee-actions is-sticky">
               <button type="button" className="ghost-button" onClick={repeatWord}>إعادة الكلمة</button>
               <button type="button" className="ghost-button" onClick={repeatCurrentAyah}>تكرار الآية</button>
@@ -1104,6 +1829,57 @@ export default function MushafTasmeeSheet({
               {`${scopeLabel(session.scope)} • صفحة ${arabicNumber(session.page)} • ${arabicNumber(session.durationSec)} ثانية`}
             </p>
             {reason ? <p className="mushaf-tasmee-summary">{reason}</p> : null}
+            <div className="mushaf-tasmee-coach" aria-live="polite">
+              <h4>رفيق التسميع الذكي</h4>
+              {coachLoading && !coach ? <p className="mushaf-tasmee-summary">يفكّر معك…</p> : null}
+              {coach ? (
+                <>
+                  <p className="mushaf-tasmee-coach-text">{coach.text}</p>
+                  {coachLoading ? <p className="mushaf-tasmee-hint">يفكّر في سؤالك…</p> : null}
+                  <div className="mushaf-tasmee-coach-actions">
+                    {hasEgyptianVoice ? (
+                      <button type="button" className="mushaf-tasmee-play" onClick={() => speakCompanion(coach.text)}>
+                        🔊 اسمع الرد
+                      </button>
+                    ) : null}
+                    <small>{coach.source === "ai" ? "رد ذكي عبر خادم ثمار" : "رد محلي دون إنترنت"}</small>
+                  </div>
+                  {isGeminiLiveSupported() && geminiAvailable ? (
+                    <div className="mushaf-tasmee-coach-actions" style={{ marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className={geminiLiveActive ? "primary-button" : "ghost-button"}
+                        onClick={() => (geminiLiveActive ? stopGeminiLive() : void startGeminiLive())}
+                      >
+                        {geminiLiveActive ? "⏹️ إيقاف المحادثة الصوتية" : "🎙️ محادثة صوتية مع رفيق ثمار (Gemini)"}
+                      </button>
+                      <small>محادثة صوتية عبر Gemini Live — منفصلة عن تصحيح التلاوة</small>
+                      {geminiLiveText ? <p className="mushaf-tasmee-hint" style={{ whiteSpace: "pre-wrap" }}>{geminiLiveText}</p> : null}
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+              <form
+                className="mushaf-tasmee-coach-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const question = coachInput.trim();
+                  if (!question || coachLoading) return;
+                  setCoachInput("");
+                  void askCoach(question);
+                }}
+              >
+                <input
+                  value={coachInput}
+                  onChange={(event) => setCoachInput(event.target.value)}
+                  placeholder="اسأل رفيق التسميع… كيف أثبّت الآيات؟"
+                  aria-label="سؤال لرفيق التسميع"
+                />
+                <button type="submit" className="ghost-button" disabled={coachLoading || !coachInput.trim()}>
+                  إرسال
+                </button>
+              </form>
+            </div>
             <label className="mushaf-tasmee-field">
               <span>الشيخ لنطق الأخطاء</span>
               <select value={reciterId} onChange={(e) => setReciterId(e.target.value)}>
@@ -1116,6 +1892,20 @@ export default function MushafTasmeeSheet({
               <span className="mushaf-tasmee-hint">سرعة النطق</span>
               <input type="range" min={0.5} max={2} step={0.05} value={playbackSpeed} onChange={(e) => setPlaybackSpeed(Number(e.target.value))} />
               <span className="mushaf-tasmee-hint">{playbackSpeed.toFixed(2)}×</span>
+            </div>
+            <h4>الكلمات (أحمر: خطأ · أصفر: تشكيل أو تجويد · أخضر: صحيح)</h4>
+            <div className="mushaf-tasmee-words">
+              {words.map((word, index) => {
+                const status = statuses[index] ?? "pending";
+                return (
+                  <span
+                    key={`result-${word.surah}:${word.ayah}:${index}`}
+                    className={`mushaf-tasmee-word is-${status}`}
+                  >
+                    {word.text}
+                  </span>
+                );
+              })}
             </div>
             <h4>الكلمات التي أخطأ فيها</h4>
             {session.mistakes.length ? (
@@ -1154,6 +1944,24 @@ export default function MushafTasmeeSheet({
             ) : (
               <p className="mushaf-tasmee-summary">لا أخطاء — تسميع متقن ما شاء الله.</p>
             )}
+            {session.warnings?.length ? (
+              <>
+                <h4>تنبيهات التشكيل والتجويد (أصفر)</h4>
+                <ul className="mushaf-tasmee-mistakes is-warn-list">
+                  {session.warnings.map((item, index) => (
+                    <li key={`${item.word}-warn-${index}`}>
+                      <span className="mushaf-tasmee-mistake-word">{item.word}</span>
+                      <span className="mushaf-tasmee-mistake-ref">
+                        {`${surahNameOfNumber(item.surah)} ${arabicNumber(item.ayah)}`}
+                      </span>
+                      <span className="mushaf-tasmee-mistake-spoken">
+                        {item.issue === "tashkeel" ? "ضبط التشكيل" : "ضبط التجويد"}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
             {modeUsesQuranAsr(engineMode) ? (
               <div className="mushaf-tasmee-qa">
                 <h4>تقييم التسجيل</h4>
@@ -1229,7 +2037,7 @@ export default function MushafTasmeeSheet({
             ) : null}
             <p className="mushaf-tasmee-saved">حُفظت النتيجة كاملة في أرشيف المصحف.</p>
             <div className="mushaf-tasmee-actions">
-              <button type="button" className="primary-button" onClick={() => { orchestratorRef.current?.reset(); orchestratorRef.current = null; setQaPhase("idle"); setQaRun(null); setQaError(""); setQaNote(""); setPhase("config"); resetRun(); }}>
+              <button type="button" className="primary-button" onClick={() => { orchestratorRef.current?.reset(); orchestratorRef.current = null; setQaPhase("idle"); setQaRun(null); setQaError(""); setQaNote(""); setCoach(null); setCoachInput(""); setCoachLoading(false); setError(""); setPhase("config"); resetRun(); }}>
                 إعادة التسميع
               </button>
               <button type="button" className="ghost-button" onClick={onClose}>إغلاق</button>
@@ -1238,5 +2046,6 @@ export default function MushafTasmeeSheet({
         ) : null}
       </div>
     </div>
+    </>
   );
 }

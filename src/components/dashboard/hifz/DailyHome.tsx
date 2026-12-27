@@ -244,6 +244,9 @@ export default function DailyHome({
 
   return (
     <div className="hv-page">
+      <button type="button" className="hv-btn hv-btn-ghost hv-tajweed-entry" onClick={() => ctl.go("tasmee")}>
+        <Icon name="mic" size={18} /> {tr(lang, "التسميع الذكي — نموذج تجريبي", "Smart recitation — prototype")}
+      </button>
       {!plan ? (
         <div className="hv-empty-hero">
           <button type="button" className="hv-add-hero" onClick={onAddPlan} aria-label={tr(lang, "إضافة خطة حفظ جديدة", "Add a new memorization plan")}>

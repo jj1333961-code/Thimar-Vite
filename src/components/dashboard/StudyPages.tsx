@@ -146,10 +146,10 @@ export function QuranPage({ onBack, onOpenSettings }: { settings?: Settings; onB
                 return (
                   <ul style={{ paddingInlineStart: 18 }}>
                     {[...marks].map((n: number) => (
-                      <li key={n}><button type="button" style={{ background: "none", border: "none", color: "#0f5f4e", cursor: "pointer", padding: 0 }} onClick={() => openAyahInMushaf(n)}>آية #{n}{notes[n] ? ` — ${notes[n]}` : ""}</button></li>
+                      <li key={n}><button type="button" style={{ background: "none", border: "none", color: "var(--primary)", cursor: "pointer", padding: 0 }} onClick={() => openAyahInMushaf(n)}>آية #{n}{notes[n] ? ` — ${notes[n]}` : ""}</button></li>
                     ))}
                     {Object.entries(notes).filter(([k]) => !marks.has(Number(k))).map(([k, v]) => (
-                      <li key={k}><button type="button" style={{ background: "none", border: "none", color: "#0f5f4e", cursor: "pointer", padding: 0 }} onClick={() => openAyahInMushaf(Number(k))}>آية #{k}: {String(v)}</button></li>
+                      <li key={k}><button type="button" style={{ background: "none", border: "none", color: "var(--primary)", cursor: "pointer", padding: 0 }} onClick={() => openAyahInMushaf(Number(k))}>آية #{k}: {String(v)}</button></li>
                     ))}
                   </ul>
                 );

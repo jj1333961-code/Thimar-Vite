@@ -4,6 +4,7 @@ import App from "./App";
 import { TranslationLayer } from "./lib/autoTranslate";
 import { enableBackgroundNotifications } from "./lib/notify";
 import { pullCloud } from "./lib/cloud";
+import { scheduleProductionAssetUpdate } from "./lib/productionUpdate";
 import { installErrorMonitoring, setErrorContext } from "./lib/monitoring";
 import { applyLanguage, applyTheme, loadSettings } from "./lib/appStore";
 import "./styles.css";
@@ -117,6 +118,11 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>,
 );
+
+/* تحديث تلقائي للموارد (فقط الملفات المتغيرة) بعد الإقلاع. */
+window.setTimeout(() => {
+  try { scheduleProductionAssetUpdate(); } catch { /* تجاهل */ }
+}, 8000);
 
 /* لا نُجهّز محرك التسميع تلقائيًا عند الإقلاع: تحميله يستهلك المعالج والذاكرة
    ويبطئ التطبيق على الأجهزة المتوسطة. يُحمَّل عند فتح التسميع فقط. */

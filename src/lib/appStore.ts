@@ -15,7 +15,7 @@ import {
 import { notifyAccounts } from "./push";
 import type { Lang } from "./i18n";
 
-export type Theme = "light" | "dark" | "sepia" | "auto";
+export type Theme = "light" | "dark" | "paper" | "auto";
 export type LanguagePref = "auto" | "ar" | "en";
 
 export type Settings = {
@@ -82,6 +82,7 @@ export function loadSettings(): Settings {
     if (!raw) return defaultSettings;
     const parsed = JSON.parse(raw) as Partial<Settings>;
     const merged = { ...defaultSettings, ...parsed };
+    if ((merged.theme as string) === "sepia") merged.theme = "paper";
     if (typeof parsed.appFontSize !== "number" && typeof parsed.quranFontSize === "number") {
       merged.appFontSize = Math.min(24, Math.max(12, parsed.quranFontSize - 10));
     }
@@ -111,7 +112,11 @@ export function applyTheme(settings: Settings): void {
   /* شريط حالة المتصفح/الهاتف يتبع الإضاءة الفعلية. */
   try {
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#1c1a17" : "#f6f1e7");
+    if (meta) {
+      const color =
+        resolved === "dark" ? "#101310" : resolved === "paper" ? "#F1E7D3" : "#F8F7F2";
+      meta.setAttribute("content", color);
+    }
   } catch {
     /* ignore */
   }
@@ -497,7 +502,6 @@ export function ensureChatSeeds(account: Account): void {
 
 export type AppNotificationKind =
   | "complaint"
-  | "login"
   | "teacher"
   | "homework"
   | "evaluation"

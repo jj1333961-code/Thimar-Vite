@@ -66,7 +66,7 @@ export function matchDistance(spoken: string, expected: string): number {
 /** عدد الحروف المسموح باختلافها بحسب الطول والمستوى. */
 export function allowedFor(expected: string, level: MatchLevel): number {
   const length = Math.max(canonicalWord(expected).length, 1);
-  if (level === "strict") return Math.floor(length * 0.2);
+  if (level === "strict") return Math.floor(length * 0.15);
   if (length <= 4) return 1;
   if (length <= 7) return 2;
   return Math.max(2, Math.floor(length * 0.45));

@@ -3,11 +3,14 @@ import assert from "node:assert/strict";
 import {
   TASMEE_SPEED_KEY,
   TASMEE_SPEED_PROFILES,
+  adaptiveTasmeePolicy,
+  autoTasmeePolicy,
   lcsLength,
   locateLikelyOmission,
   normalizeTasmeeSpeed,
   readTasmeeSpeed,
   summarizeTasmeeRun,
+  tasmeePolicyForSpeed,
   writeTasmeeSpeed,
 } from "../src/lib/tasmeeInsights.ts";
 import { assessRecitationAgainstAyahs } from "../src/lib/quranAsrAssessment.ts";
@@ -112,6 +115,35 @@ test("سرعة القراءة: ملفات ضبط وتخزين محلي آمن", 
   assert.equal(readTasmeeSpeed(storage), "medium");
   assert.equal(normalizeTasmeeSpeed(undefined), "medium");
   assert.equal(readTasmeeSpeed(null), "medium");
+
+  // السياسة المُمرَّرة إلى Tilawa تطابق ملف السرعة المختار.
+  assert.deepEqual(tasmeePolicyForSpeed("slow"), {
+    confirm: TASMEE_SPEED_PROFILES.slow.confirm,
+    minConfidence: TASMEE_SPEED_PROFILES.slow.minConfidence,
+  });
+  assert.deepEqual(tasmeePolicyForSpeed("fast"), {
+    confirm: TASMEE_SPEED_PROFILES.fast.confirm,
+    minConfidence: TASMEE_SPEED_PROFILES.fast.minConfidence,
+  });
+  assert.deepEqual(tasmeePolicyForSpeed("medium"), {
+    confirm: { after: "next-word" },
+    minConfidence: 0.6,
+  });
+  assert.deepEqual(tasmeePolicyForSpeed(undefined), tasmeePolicyForSpeed("medium"));
+});
+
+test("السياسة التلقائية: تثبيت فوري عند الكلمة التالية وعتبة تتكيف مع سرعة القراءة", () => {
+  const normal = autoTasmeePolicy();
+  assert.equal(normal.confirm.after, "next-word");
+  assert.ok(normal.minConfidence >= 0.45 && normal.minConfidence <= 0.6);
+  // القراءة الأسرع تخفض عتبة الثقة (مرونة أعلى) ولا تنزل تحت الحد الأدنى.
+  const fast = adaptiveTasmeePolicy(5);
+  const slow = adaptiveTasmeePolicy(1);
+  assert.ok(fast.minConfidence <= normal.minConfidence);
+  assert.ok(slow.minConfidence >= normal.minConfidence);
+  assert.ok(adaptiveTasmeePolicy(100).minConfidence >= 0.45);
+  assert.ok(adaptiveTasmeePolicy(0).minConfidence <= 0.6);
+  assert.equal(fast.confirm.after, "next-word");
 });
 
 test("التسميع الصوتي: ملخص منسي مرفق بالنتيجة دون المساس بالأخطاء", () => {

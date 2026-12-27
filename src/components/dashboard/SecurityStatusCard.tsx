@@ -153,7 +153,7 @@ export default function SecurityStatusCard() {
                 marginTop: 6,
                 borderRadius: 999,
                 flex: "0 0 auto",
-                background: check.ok === true ? "#2F7A55" : check.ok === false ? "#B3261E" : "#B08968",
+                background: check.ok === true ? "var(--success)" : check.ok === false ? "var(--danger)" : "var(--warning)",
               }}
             />
             <div style={{ minWidth: 0 }}>

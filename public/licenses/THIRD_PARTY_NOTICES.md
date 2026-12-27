@@ -33,6 +33,16 @@ Training/evaluation data and upstream works credited by Tilawa (see NOTICE for f
   `offline/v1/quran-asr-small/LICENSE`
 - Bundled files: `model.int8.onnx`, `tokens.txt`, `spelling.json`
 
+## HisnLabs Tajweed v2 — experimental prototype
+
+- Model and code: https://github.com/HisnLabs/tajweed · https://huggingface.co/Hisnlabs/tajweed-v2
+- Revision: `b3b0503d32b4d9a8a0447880b4564fd3e9d69c15`
+- License: **Apache-2.0** — full text at `licenses/tajweed-v2-LICENSE.txt`
+- Notes and attribution: `licenses/tajweed-v2-NOTICE.md`
+- The int8 ONNX weights (23 MB) are downloaded at runtime from Hugging Face after size
+  and SHA-256 verification; they are not bundled in the package.
+- Used as an experimental prototype only; it does not replace the main recitation engine.
+
 ## ONNX Runtime
 
 - Package: `onnxruntime-web` 1.31.1 — MIT

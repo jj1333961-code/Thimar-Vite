@@ -214,7 +214,7 @@
 }
 
 .duel-rating.is-up { color: var(--duel-emerald); }
-[data-theme="dark"] .duel-rating.is-up { color: #7fd3b4; }
+[data-theme="dark"] .duel-rating.is-up { color: var(--primary-2, #7fd3b4); }
 
 .duel-muted { color: var(--duel-muted); font-size: 0.88em; }
 
@@ -669,7 +669,7 @@
 .duel-options button.is-chosen { border-color: #0f5f4e; background: color-mix(in srgb, #0f5f4e 9%, transparent); }
 .duel-options button.is-right { border-color: #1f7a5c; background: color-mix(in srgb, #1f7a5c 14%, transparent); color: #14513c; }
 .duel-options button.is-wrong { border-color: #b3261e; background: color-mix(in srgb, #b3261e 10%, transparent); }
-[data-theme="dark"] .duel-options button.is-right { color: #8fe0bd; }
+[data-theme="dark"] .duel-options button.is-right { color: var(--primary-2, #8fe0bd); }
 
 .duel-order-answer,
 .duel-order-pool { display: flex; flex-wrap: wrap; gap: 7px; }

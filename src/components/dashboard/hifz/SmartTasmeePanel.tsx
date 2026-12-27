@@ -8,6 +8,7 @@ import {
 import { ayahRefLabel, ayatInSurah, dateKey, surahNameOf } from "../../../lib/hifz/quranMeta";
 import type { AyahUnit } from "../../../lib/hifz/types";
 import type { HifzCtl } from "./types";
+import TajweedV2Prototype from "../TajweedV2Prototype";
 
 export default function SmartTasmeePanel({ ctl }: { ctl: HifzCtl }) {
   const state = ctl.state;
@@ -133,6 +134,8 @@ export default function SmartTasmeePanel({ ctl }: { ctl: HifzCtl }) {
           <button type="button" className="hifz-btn hifz-btn-primary" onClick={launch}>🎙️ ابدأ التسميع الذكي</button>
         </div>
       </div>
+
+      <TajweedV2Prototype />
 
       <div className="hifz-card">
         <h3>آخر محاولات التسميع</h3>

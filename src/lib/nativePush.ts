@@ -283,6 +283,10 @@ export async function registerNativePush(
   }
 
   try {
+    /* رابط الإشعار يُستهلك أولًا قبل أي طلب شبكة، فلا يضيع إن تعطّل الاتصال. */
+    const pending = native.takePendingUrl?.();
+    if (pending && pending !== "/") openInApp(pending);
+
     if (native.permission() !== "granted") native.requestPermission();
     native.setAccount(accountId);
     const secret = deviceSecret(accountId);
@@ -292,9 +296,6 @@ export async function registerNativePush(
     const existing = native.token();
     if (existing) await bindTokenToAccount(existing, accountId);
     void registerUpdateDevice();
-
-    const pending = native.takePendingUrl?.();
-    if (pending && pending !== "/") openInApp(pending);
     return true;
   } catch (error) {
     log("تعذّر تجهيز إشعارات الجهاز: " + String(error));

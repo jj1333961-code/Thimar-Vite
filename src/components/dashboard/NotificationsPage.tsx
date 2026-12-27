@@ -17,7 +17,6 @@ import { Icon, EmptyState } from "./ui";
 
 const KIND_LABELS: Record<AppNotification["kind"], string> = {
   complaint: "شكوى",
-  login: "تسجيل دخول",
   teacher: "معلم",
   homework: "واجب",
   evaluation: "تقييم",
@@ -97,9 +96,7 @@ export default function NotificationsPage({
                   name={
                     item.kind === "complaint"
                       ? "chat"
-                      : item.kind === "login"
-                        ? "users"
-                        : item.kind === "evaluation"
+                      : item.kind === "evaluation"
                           ? "star"
                           : item.kind === "homework"
                             ? "clipboard"

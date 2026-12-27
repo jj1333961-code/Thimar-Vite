@@ -57,7 +57,7 @@ type Spark = {
 type Burst = { x: number; y: number; at: number; sparks: Spark[] };
 
 const COLORS = [
-  "#2F5C4A",
+  "var(--primary)",
   "#D8B25A",
   "#ef4444",
   "#3b82f6",

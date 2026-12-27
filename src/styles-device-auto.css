@@ -98,7 +98,7 @@ small {
 [data-theme="dark"] .quran-hub-close-circle,
 [data-theme="dark"] .ayah-radial-center,
 [data-theme="dark"] .robot-scene.listening .robot-eye {
-  background-color: var(--card, #2a2722) !important;
+  background-color: var(  --card, #1D231D) !important;
   color: var(--text, #d9d1c3) !important;
   border-color: var(--border, #3a352e) !important;
 }
@@ -130,7 +130,7 @@ small {
 [data-theme="dark"] .arena-field select,
 [data-theme="dark"] .arena-field input[type="text"],
 [data-theme="dark"] .duel-qr {
-  background-color: var(--card, #2a2722) !important;
+  background-color: var(  --card, #1D231D) !important;
   color: var(--text, #d9d1c3) !important;
   border-color: var(--border, #3a352e) !important;
 }
@@ -140,7 +140,7 @@ small {
 [data-theme="dark"] .exam-option.is-picked,
 [data-theme="dark"] .review-item.is-wrong,
 [data-theme="dark"] .arena-segment.on {
-  background-color: color-mix(in srgb, var(--primary, #5fbfa8) 22%, var(--card, #2a2722)) !important;
+  background-color: color-mix(in srgb, var(  --primary, #356B50) 22%, var(  --card, #1D231D)) !important;
 }
 
 [data-theme="dark"] .exam-option.is-picked,
@@ -157,7 +157,7 @@ small {
 [data-theme="dark"] .segmented,
 [data-theme="dark"] .btn-ghost,
 [data-theme="dark"] .input {
-  background-color: var(--card, #2a2722) !important;
+  background-color: var(  --card, #1D231D) !important;
   color: var(--text, #d9d1c3) !important;
   border-color: var(--border, #3a352e) !important;
 }
@@ -170,23 +170,23 @@ small {
 [data-theme="dark"] .picker-num,
 [data-theme="dark"] .btn-ghost:hover,
 [data-theme="dark"] .input:focus {
-  background-color: var(--bg-2, #23211d) !important;
+  background-color: var(  --bg-2, #171B17) !important;
   color: var(--text, #d9d1c3) !important;
 }
 
 [data-theme="dark"] .type-card.is-selected,
 [data-theme="dark"] .track-card.is-selected {
-  background-color: color-mix(in srgb, var(--primary, #5fbfa8) 18%, var(--card, #2a2722)) !important;
-  border-color: var(--primary, #5fbfa8) !important;
+  background-color: color-mix(in srgb, var(  --primary, #356B50) 18%, var(  --card, #1D231D)) !important;
+  border-color: var(  --primary, #356B50) !important;
 }
 
 [data-theme="dark"] .picker-item.is-selected .picker-num {
-  background-color: var(--primary, #5fbfa8) !important;
+  background-color: var(  --primary, #356B50) !important;
   color: #10231d !important;
 }
 
 [data-theme="dark"] .score-ring::before {
-  background-color: var(--card, #2a2722) !important;
+  background-color: var(  --card, #1D231D) !important;
 }
 
 /* صور صفحات المصحف المجوّدة تبقى كالطباعة (فاتحة) في الوضعين. */

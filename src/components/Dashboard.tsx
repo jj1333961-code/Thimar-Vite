@@ -182,14 +182,44 @@ export default function Dashboard({ account, onLogout }: { account: ReturnType<t
       const segments = pathPart.replace(/^\/+/, "").split("/").filter(Boolean);
       const page = segments[0] || "";
       const params = new URLSearchParams(queryPart ?? "");
+      const pageAliases: Record<string, string> = {
+        hifz: "path",
+        memorize: "path",
+        revision: "path",
+        updates: "settings",
+        notification: "notifications",
+      };
+      const resolvedPage = pageAliases[page] ?? page;
       const wantsUpdates =
-        page === "settings" && (segments[1] === "updates" || params.get("update") === "1" || params.get("section") === "updates");
-      const known = ["quran", "tafsir", "hadith", "qibla", "fatwa", "adhkar", "tasbih", "messages", "notifications", "settings"];
+        params.get("update") === "1" ||
+        (resolvedPage === "settings" && (segments[1] === "updates" || params.get("section") === "updates"));
+      const known = [
+        "home",
+        "quran",
+        "quran-circle",
+        "tafsir",
+        "hadith",
+        "qibla",
+        "fatwa",
+        "adhkar",
+        "tasbih",
+        "messages",
+        "notifications",
+        "homework",
+        "reports",
+        "children",
+        "path",
+        "challenge",
+        "tuhfa",
+        "adhan-log",
+        "coach",
+        "settings",
+      ];
       if (wantsUpdates) {
         navigate("settings");
         window.setTimeout(() => window.dispatchEvent(new CustomEvent("thimar:open-updates")), 0);
-      } else if (known.includes(page)) {
-        navigate(page);
+      } else if (known.includes(resolvedPage)) {
+        navigate(resolvedPage);
       }
       const conversationId = params.get("c");
       if (page === "messages" && conversationId) {

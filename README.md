@@ -163,3 +163,30 @@ CAMELRUN_API_KEY=… npm run camelrun:smoke
 ```
 
 بدون `CAMELRUN_API_KEY` يفشل الأمر برسالة واضحة، وباقي وظائف المشروع لا تتأثر.
+
+## بريد الوكيل عبر AgentMail
+
+`scripts/agentmail-agent.mjs` يضيف تكاملًا من جهة الخادم مع AgentMail عبر حزمة
+`agentmail` (Node SDK): ينشئ للوكيل بريدًا خاصًا، ويرسل منه الرسائل، ويستقبل الردود
+ويتصرف بناءً عليها عبر WebSocket أو عبر Webhook متحقَّق من توقيعه (Svix).
+
+```
+الخادم → agentmail (Node SDK) → https://api.agentmail.to → AgentMail
+```
+
+- `AGENTMAIL_API_KEY` — المفتاح في بيئة التشغيل أو `.env` فقط، ولا يصل إلى
+  المتصفح ولا يُطبع في السجلات (يُستبدل بـ `***` في رسائل الخطأ).
+- `AGENTMAIL_WEBHOOK_SECRET` — اختياري لمسار الـ Webhook: سرّ التوقيع `whsec_…`
+  من لوحة AgentMail، ويُتحقق منه على متن الطلب الخام قبل قراءة الحدث.
+- `AGENTMAIL_TEST_TO` — اختياري لاختبار الدخان: بريد المستلم؛ إن غاب يُرسل
+  الاختبار إلى بريد الوكيل نفسه.
+
+```bash
+npm run agentmail:smoke
+```
+
+الوحدة تصدّر `createAgentMailClient` و`ensureAgentInbox` و`sendAgentEmail`
+و`replyToAgentEmail` و`listAgentMessages`، إضافة إلى `verifyAgentMailWebhook`
+و`createAgentMailWebhookHandler` لاستقبال الردود الموقّعة، و`listenForAgentReplies`
+لاستقبالها عبر WebSocket والرد عليها. بدون `AGENTMAIL_API_KEY` يفشل الأمر
+برسالة واضحة، وباقي وظائف المشروع لا تتأثر.

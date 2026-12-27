@@ -452,7 +452,7 @@ export default function TuhfaMushaf({
             <ul style={{ paddingInlineStart: 18 }}>
               {[...marks].sort((a, b) => a - b).map((n) => (
                 <li key={n} style={{ marginBottom: 4 }}>
-                  <button type="button" style={{ background: "none", border: "none", color: "#0f5f4e", cursor: "pointer", padding: 0 }} onClick={() => goToVerse(n)}>
+                  <button type="button" style={{ background: "none", border: "none", color: "var(--primary)", cursor: "pointer", padding: 0 }} onClick={() => goToVerse(n)}>
                     البيت #{n}
                   </button>
                 </li>
@@ -469,7 +469,7 @@ export default function TuhfaMushaf({
                 .filter(([, value]) => value.trim())
                 .map(([key, value]) => (
                   <li key={key} style={{ marginBottom: 4 }}>
-                    <button type="button" style={{ background: "none", border: "none", color: "#0f5f4e", cursor: "pointer", padding: 0, textAlign: "right" }} onClick={() => goToVerse(Number(key))}>
+                    <button type="button" style={{ background: "none", border: "none", color: "var(--primary)", cursor: "pointer", padding: 0, textAlign: "right" }} onClick={() => goToVerse(Number(key))}>
                       البيت #{key}: {value}
                     </button>
                   </li>
@@ -575,7 +575,7 @@ export default function TuhfaMushaf({
                 <span style={{ fontFamily: "Amiri, serif", fontSize: "clamp(24px, 5.4vw, 36px)", lineHeight: 1.6, fontWeight: 700 }}>
                   {verse.second}
                 </span>
-                <span style={{ color: "#b08a3e", fontSize: "clamp(13px, 2.4vw, 16px)", flexShrink: 0 }}>﴿{verse.n}﴾</span>
+                <span style={{ color: "var(--accent)", fontSize: "clamp(13px, 2.4vw, 16px)", flexShrink: 0 }}>﴿{verse.n}﴾</span>
               </div>
             </div>
           );

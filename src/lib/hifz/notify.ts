@@ -184,6 +184,7 @@ export async function syncHifzNotifications(settings: HifzSettings, accountId: s
         title: HIFZ_TITLE,
         body: HIFZ_BODY,
         tag: `thimar-hifz-${index}`,
+        url: "/path",
       }));
       return bridge.scheduleHifz(JSON.stringify(payload)) !== false;
     } catch {
@@ -215,7 +216,7 @@ export async function syncHifzNotifications(settings: HifzSettings, accountId: s
       body: HIFZ_BODY,
       schedule: { at: new Date(at), allowWhileIdle: true },
       smallIcon: "ic_stat_thimar",
-      extra: { url: "/" },
+      extra: { url: "/path" },
     }));
     await LocalNotifications.schedule({ notifications });
     return true;
@@ -272,7 +273,7 @@ export async function runHifzReminderCheck(state: HifzState, now = Date.now()): 
   if (!hasNativeScheduler && settings.notificationsEnabled && canNotify && allowedDay && nowMinutes >= targetMinutes && nowMinutes - targetMinutes < 180) {
     const key = `${today} ${settings.dailyTime}`;
     if (settings.lastReminderSent !== key) {
-      await showSystemNotification(HIFZ_TITLE, HIFZ_BODY, { url: "/", tag: "hifz-daily" });
+      await showSystemNotification(HIFZ_TITLE, HIFZ_BODY, { url: "/path", tag: "hifz-daily" });
       nextSettings = { ...nextSettings, lastReminderSent: key };
       sent.push("daily");
     }
@@ -289,7 +290,7 @@ export async function runHifzReminderCheck(state: HifzState, now = Date.now()): 
       const dayAllowed = !days?.length || days.includes(new Date(now).getDay());
       const planKey = `${today} ${plan.id} ${time}`;
       if (dayAllowed && nowMinutes >= planMinutes && nowMinutes - planMinutes < 180 && settings.lastPlanReminderSent !== planKey) {
-        await showSystemNotification(HIFZ_TITLE, HIFZ_BODY, { url: "/", tag: "hifz-plan" });
+        await showSystemNotification(HIFZ_TITLE, HIFZ_BODY, { url: "/path", tag: "hifz-plan" });
         nextSettings = { ...nextSettings, lastPlanReminderSent: planKey };
         sent.push("plan");
         break;
@@ -301,7 +302,7 @@ export async function runHifzReminderCheck(state: HifzState, now = Date.now()): 
     const absence = absenceInfo(state, now);
     if (absence.days >= 2 && settings.lastAbsenceNotice !== today) {
       const body = `افتقدناك في الحفظ منذ ${absence.days} أيام. حفظك السابق محفوظ، وجلسة قصيرة اليوم تكفي للعودة. رفيق الحفظ معك 🌿`;
-      await showSystemNotification("رفيق الحفظ", body, { url: "/", tag: "hifz-absence" });
+      await showSystemNotification("رفيق الحفظ", body, { url: "/path", tag: "hifz-absence" });
       nextSettings = { ...nextSettings, lastAbsenceNotice: today };
       sent.push("absence");
     }

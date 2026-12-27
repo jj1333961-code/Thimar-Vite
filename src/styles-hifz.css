@@ -47,24 +47,24 @@
 }
 
 [data-theme="dark"] .hifz-app {
-  --h-bg: #101713;
-  --h-card: #17211b;
-  --h-card-2: #1d2a22;
-  --h-text: #f1f5ef;
-  --h-muted: #a8b3a9;
-  --h-border: #2c3c32;
-  --h-gold: #e0b45c;
-  --h-gold-strong: #f0c977;
-  --h-gold-soft: #33290f;
-  --h-green: #7ad3a2;
-  --h-green-2: #58bd88;
-  --h-green-soft: #16301f;
-  --h-danger: #ff8f86;
-  --h-danger-soft: #3a1a17;
-  --h-warn: #f2c25e;
-  --h-warn-soft: #33290f;
-  --h-ok: #7ad3a2;
-  --h-shadow: 0 6px 22px rgba(0, 0, 0, 0.35);
+  --h-bg: #101310;
+  --h-card: #1D231D;
+  --h-card-2: #242B24;
+  --h-text: #E5E6DE;
+  --h-muted: #B0B5A9;
+  --h-border: #353D34;
+  --h-gold: #D3B36B;
+  --h-gold-strong: #E3B567;
+  --h-gold-soft: #2a2418;
+  --h-green: #356B50;
+  --h-green-2: #4A8A66;
+  --h-green-soft: #1f2a22;
+  --h-danger: #E47777;
+  --h-danger-soft: #3a2222;
+  --h-warn: #E3B567;
+  --h-warn-soft: #2a2418;
+  --h-ok: #356B50;
+  --h-shadow: 0 6px 22px rgba(0, 0, 0, 0.28);
 }
 
 /* ---------- الترويسة والتبويبات ---------- */
@@ -1234,3 +1234,100 @@
 [dir="ltr"] .hifz-ayah-text,
 [dir="ltr"] .hifz-word { direction: rtl; text-align: right; }
 [dir="ltr"] .hifz-word { unicode-bidi: plaintext; }
+
+/* نموذج Tajweed v2 التجريبي: عناوين وشارة مقروءة في الوضع الداكن */
+[data-theme="dark"] .tajweed-v2-card h3,
+[data-theme="dark"] .tajweed-v2-card h4 { color: var(--h-gold-strong); }
+[data-theme="dark"] .tajweed-v2-card .hifz-pill {
+  color: var(--h-gold-strong);
+  background: var(--h-gold-soft);
+  border-color: var(--h-gold);
+}
+
+/* نموذج Tajweed v2: مطابقة القراءة مع نص المصحف */
+.tw-match {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--h-border);
+}
+.tw-match-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.tw-match-head h4 { margin: 0; }
+.tw-score {
+  font-weight: 800;
+  font-size: 1.15rem;
+  color: var(--h-text);
+  background: var(--h-card-2);
+  border: 1px solid var(--h-border);
+  border-radius: 999px;
+  padding: 0.1rem 0.65rem;
+}
+.tw-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.tw-word {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 46px;
+  max-width: 100%;
+  padding: 5px 9px;
+  border-radius: 10px;
+  border: 1px solid var(--h-border);
+  background: var(--h-card-2);
+  color: var(--h-text);
+  text-align: center;
+}
+.tw-word strong {
+  font-size: 1.12rem;
+  font-weight: 700;
+  line-height: 1.8;
+  word-break: break-word;
+}
+.tw-word strong.tw-word-fallback { font-size: 1.5rem; font-weight: 400; }
+.tw-word small {
+  font-size: 0.68rem;
+  line-height: 1.4;
+  color: var(--h-muted);
+  max-width: 130px;
+  overflow-wrap: anywhere;
+}
+/* كلمة المرجع تُعرض صورة من رسم المصحف نفسه بخط KFGQPC العثماني. */
+.tw-word-img {
+  display: block;
+  height: 34px;
+  width: auto;
+  max-width: 100%;
+  border-radius: 6px;
+  background: #fdfbf3;
+}
+.tw-word-fallback {
+  font-family: "Hafs", "Amiri Quran", serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.9;
+  white-space: nowrap;
+}
+.tw-word.is-missing .tw-word-img { opacity: 0.5; }
+.tw-word.is-ok { border-color: var(--h-ok); }
+.tw-word.is-review { border-color: var(--h-gold-strong); border-width: 2px; }
+.tw-word.is-wrong { border-color: var(--h-danger); border-width: 2px; }
+.tw-word.is-missing { border-style: dashed; }
+.tw-word.is-missing strong { color: var(--h-muted); }
+.tw-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: var(--h-muted);
+}

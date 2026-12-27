@@ -1,11 +1,11 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.27",
-  "versionCode": 50,
-  "resourceVersionName": "1.11.27",
-  "resourceVersionCode": 50,
-  "nativeVersionCode": 50,
+  "versionName": "1.11.28",
+  "versionCode": 51,
+  "resourceVersionName": "1.11.28",
+  "resourceVersionCode": 51,
+  "nativeVersionCode": 51,
   "minSupportedVersionCode": 1,
   "available": true,
   "apkRequired": true,
@@ -51,6 +51,10 @@
     {
       "versionName": "1.11.27",
       "versionCode": 50
+    },
+    {
+      "versionName": "1.11.28",
+      "versionCode": 51
     }
   ],
   "releaseDate": "2026-12-27",
@@ -58,31 +62,31 @@
   "releaseNotes": {
     "ar": {
       "features": [
-        "التسميع يعمل دون إنترنت: كل نماذج محاكي التسميع (quran-asr-small وTajweed v2) وruntime WASM مضمَّنة في الحزمة."
+        "الضغط على الإشعار يفتح الشاشة المقصودة: إشعار التحديث يفتح صفحة التحديث، رسالة المحادثة تفتح المحادثة نفسها، تذكير الحفظ يفتح مسار الحفظ."
       ],
       "improvements": [
-        "تحميل ملف WASM من الحزمة المضمَّنة أولًا بدل التنزيل من الإنترنت.",
-        "إشعار التحديث التلقائي يعمل لكل إصدار جديد."
+        "دعم كل صفحات التطبيق في روابط الإشعارات.",
+        "التسميع كامل دون إنترنت: جميع النماذج وruntime WASM مضمَّنة."
       ],
       "bugFixes": [
-        "إصلاح تنزيل نموذج Tajweed v2 من الإنترنت عند تفعيل فحص التشكيل والتجويد.",
-        "إصلاح تعطّل إشعار التحديث عند إعادة استخدام رقم إصدار سابق."
+        "إصلاح عدم استجابة الضغط على إشعارات FCM (كانت تحتاج intent-filter للإجراء OPEN_NOTIFICATION).",
+        "إصلاح توجيه إشعارات الحفظ إلى الصفحة الرئيسية بدل مسار الحفظ."
       ],
       "securityUpdates": [
-        "التحقق من الحجم والبصمة لكل ملف نموذج قبل الاستخدام."
+        "التحقق من الحجم والبصمة لكل نموذج قبل الاستخدام."
       ]
     },
     "en": {
       "features": [
-        "Tasmee works fully offline: quran-asr-small, Tajweed v2 and the WASM runtime are bundled in the app."
+        "Tapping a notification opens the right screen: update opens Settings > Updates, chat message opens that conversation, memorization reminder opens the memorization path."
       ],
       "improvements": [
-        "The app reads WASM from the bundle first, not from the internet.",
-        "Automatic update notification works for every new release."
+        "All app pages are supported in notification links.",
+        "Tasmee works fully offline: all models and the WASM runtime are bundled."
       ],
       "bugFixes": [
-        "Stop downloading the Tajweed v2 model when tashkeel/tajweed check is enabled.",
-        "Fix update notification blocked when a release reuses an old version code."
+        "Fixed FCM notification taps doing nothing (missing OPEN_NOTIFICATION intent filter).",
+        "Fixed memorization reminders opening the home page instead of the memorization path."
       ],
       "securityUpdates": [
         "Verify size and hash of every model file before use."
@@ -90,12 +94,12 @@
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.27 — التسميع يعمل كاملًا دون إنترنت: نموذج quran-asr-small وTajweed v2 وruntime WASM مضمَّنة داخل التطبيق.",
-    "en": "Update 1.11.27 — full offline tasmee: quran-asr-small, Tajweed v2 and WASM runtime are bundled inside the app."
+    "ar": "تحديث 1.11.28 — الضغط على أي إشعار يفتح التطبيق على صفحته المقصودة (التحديث، الرسائل، الحفظ)، والتسميع يعمل دون إنترنت.",
+    "en": "Update 1.11.28 — tapping any notification opens the app on its target page (updates, messages, memorization), and tasmee works offline."
   },
   "resourceSize": 4480018,
-  "fileName": "thimar-1.11.27-release.apk",
+  "fileName": "thimar-1.11.28-release.apk",
   "fileSize": 90327746,
   "sha256": "91a8adafaa2febe5c3a61d2e30471b733b77cfbea150f81b928149da59989bde",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.27/thimar-1.11.27-release.apk"
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.28/thimar-1.11.28-release.apk"
 }

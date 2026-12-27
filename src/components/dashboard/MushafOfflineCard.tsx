@@ -94,11 +94,11 @@ export default function MushafOfflineCard() {
             : `المحفوظ الآن ${cached} من ${MUSHAF_TOTAL_PAGES} صفحة — الحجم الكامل ${formatSize(MUSHAF_TOTAL_PAGES * MUSHAF_PAGE_BYTES)} تقريبًا.`}
       </p>
       {busy ? (
-        <div style={{ marginTop: 8, background: "#e5e7eb", borderRadius: 8, height: 8, overflow: "hidden" }}>
+        <div style={{ marginTop: 8, background: "var(--border)", borderRadius: 8, height: 8, overflow: "hidden" }}>
           <div
             style={{
               width: `${Math.round((done / MUSHAF_TOTAL_PAGES) * 100)}%`,
-              background: "#16a34a",
+              background: "var(--success)",
               height: "100%",
               transition: "width 0.3s",
             }}

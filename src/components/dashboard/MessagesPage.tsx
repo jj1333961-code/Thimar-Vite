@@ -743,7 +743,7 @@ export default function MessagesPage({
                               height: 18,
                               padding: "0 5px",
                               borderRadius: 999,
-                              background: "#dc2626",
+                              background: "var(--danger)",
                               color: "#fff",
                               fontSize: 11,
                               fontWeight: 800,

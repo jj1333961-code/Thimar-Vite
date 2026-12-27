@@ -246,12 +246,12 @@
 .ch-review strong { font-size: 12.5px; }
 .ch-review small { font-size: 11px; color: #8a6a2f; }
 
-[data-theme="dark"] .challenge-page { color: #efe7d8; }
+[data-theme="dark"] .challenge-page { color: var(--text, #efe7d8); }
 [data-theme="dark"] .ch-hero {
   border-color: rgba(196, 150, 58, 0.4);
   background:
     radial-gradient(120% 120% at 100% 0%, rgba(196, 150, 58, 0.2), transparent 55%),
-    linear-gradient(150deg, #1c1913, #14110b 65%, #120f09);
+    linear-gradient(150deg, var(--card, #1c1913), var(--bg-2, #14110b) 65%, var(--bg, #120f09));
 }
 [data-theme="dark"] .ch-hero h2,
 [data-theme="dark"] .ch-hero-stats strong,
@@ -262,12 +262,12 @@
 [data-theme="dark"] .ch-level-num,
 [data-theme="dark"] .ch-level-score strong,
 [data-theme="dark"] .ch-result > strong,
-[data-theme="dark"] .ch-feedback strong { color: #f0e2bf; }
+[data-theme="dark"] .ch-feedback strong { color: var(--text, #f0e2bf); }
 [data-theme="dark"] .ch-hero p,
 [data-theme="dark"] .ch-muted,
 [data-theme="dark"] .ch-note,
 [data-theme="dark"] .ch-level-copy small,
-[data-theme="dark"] .ch-result > span { color: #b7ab93; }
+[data-theme="dark"] .ch-result > span { color: var(--muted, #b7ab93); }
 [data-theme="dark"] .ch-card,
 [data-theme="dark"] .ch-level,
 [data-theme="dark"] .ch-option,
@@ -276,19 +276,19 @@
 [data-theme="dark"] .ch-board li,
 [data-theme="dark"] .ch-history li,
 [data-theme="dark"] .ch-review li {
-  background: #1a1711;
+  background: var(--card, #1a1711);
   border-color: rgba(196, 150, 58, 0.22);
 }
 [data-theme="dark"] .ch-track {
-  background: linear-gradient(160deg, #1c1913, #16130d);
+  background: linear-gradient(160deg, var(--card, #1c1913), #16130d);
   border-color: rgba(196, 150, 58, 0.35);
 }
-[data-theme="dark"] .ch-track-copy strong { color: #f0e2bf; }
-[data-theme="dark"] .ch-track-copy small { color: #b7ab93; }
-[data-theme="dark"] .ch-level.is-done { background: linear-gradient(160deg, #221d12, #191509); }
+[data-theme="dark"] .ch-track-copy strong { color: var(--text, #f0e2bf); }
+[data-theme="dark"] .ch-track-copy small { color: var(--muted, #b7ab93); }
+[data-theme="dark"] .ch-level.is-done { background: linear-gradient(160deg, var(--bg-2, #221d12), var(--bg-2, #191509)); }
 [data-theme="dark"] .ch-order-answer,
-[data-theme="dark"] .ch-order-pool { background: #14110b; }
-[data-theme="dark"] .ch-word { color: #efe7d8; }
+[data-theme="dark"] .ch-order-pool { background: var(--bg-2, #14110b); }
+[data-theme="dark"] .ch-word { color: var(--text, #efe7d8); }
 [data-theme="dark"] .ch-word.is-picked { background: rgba(47, 143, 112, 0.2); border-color: rgba(47, 143, 112, 0.45); color: #cde9dc; }
 [data-theme="dark"] .ch-option.is-right { background: rgba(34, 140, 105, 0.24); color: #cde9dc; }
 [data-theme="dark"] .ch-option.is-wrong { background: rgba(180, 80, 80, 0.28); color: #f0cfcf; }

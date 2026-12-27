@@ -58,6 +58,33 @@ export const TASMEE_SPEED_PROFILES: Record<TasmeeSpeed, TasmeeSpeedProfile> = {
   },
 };
 
+/** السياسة التي تُمرَّر إلى محرك Tilawa (startMemorization/startFreeRecitation). */
+export function tasmeePolicyForSpeed(speed?: TasmeeSpeed | null): { confirm: TasmeeSpeedProfile["confirm"]; minConfidence: number } {
+  const profile = TASMEE_SPEED_PROFILES[normalizeTasmeeSpeed(speed ?? readTasmeeSpeed())];
+  return { confirm: profile.confirm, minConfidence: profile.minConfidence };
+}
+
+/**
+ * سياسة تلقائية لأسرع أداء: يثبّت الخطأ عند بدء الكلمة التالية بدل انتظار مهلة،
+ * ويخفض عتبة الثقة كلما كانت القراءة أسرع (كلمات/ثانية) بلا أن يختار المستخدم شيئًا.
+ * عدد الأخطاء غير محدود.
+ */
+export type TasmeeAutoPolicy = { confirm: { after: "next-word" }; minConfidence: number };
+
+export function adaptiveTasmeePolicy(wordsPerSecond?: number | null): TasmeeAutoPolicy {
+  const pace =
+    typeof wordsPerSecond === "number" && Number.isFinite(wordsPerSecond) && wordsPerSecond > 0
+      ? wordsPerSecond
+      : 2.5;
+  const minConfidence = Math.max(0.45, Math.min(0.6, 0.72 - pace * 0.06));
+  return { confirm: { after: "next-word" }, minConfidence: Number(minConfidence.toFixed(2)) };
+}
+
+/** السياسة التلقائية الافتراضية (بلا إعداد من المستخدم). */
+export function autoTasmeePolicy(): TasmeeAutoPolicy {
+  return adaptiveTasmeePolicy();
+}
+
 export function normalizeTasmeeSpeed(value: unknown): TasmeeSpeed {
   return value === "slow" || value === "fast" || value === "medium" ? value : "medium";
 }

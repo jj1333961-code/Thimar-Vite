@@ -13,6 +13,12 @@ import {
 import { exportHifzState, importHifzState } from "../../../lib/hifz/storage";
 import { showSystemNotification } from "../../../lib/notify";
 import type { HifzSettings } from "../../../lib/hifz/types";
+import {
+  TASMEE_SPEED_PROFILES,
+  readTasmeeSpeed,
+  writeTasmeeSpeed,
+  type TasmeeSpeed,
+} from "../../../lib/tasmeeInsights";
 import type { HifzCtl } from "./types";
 
 const WEEKDAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -40,6 +46,7 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
   const [confirmDeleteRemote, setConfirmDeleteRemote] = useState(false);
   const [syncCopied, setSyncCopied] = useState(false);
   const [showSyncKey, setShowSyncKey] = useState(false);
+  const [readingSpeed, setReadingSpeed] = useState<TasmeeSpeed>(() => readTasmeeSpeed());
   const fileRef = useRef<HTMLInputElement | null>(null);
   const sync = ctl.sync;
   const syncEnabled = Boolean(sync.config?.enabled && sync.config?.key);
@@ -118,6 +125,8 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
     const backup = exportHifzState(state);
     downloadText(`thimar-hifz-backup-before-reset-${new Date().toISOString().slice(0, 10)}.json`, backup);
     ctl.update(() => defaultState(), "أُعيد تعيين نظام الحفظ مع تنزيل نسخة احتياطية قبل الحذف");
+    writeTasmeeSpeed("medium");
+    setReadingSpeed("medium");
     setConfirmReset(false);
   }
 
@@ -269,6 +278,32 @@ export default function HifzSettingsPanel({ ctl }: { ctl: HifzCtl }) {
               {[1, 2, 3, 4, 5, 6, 7].map((v) => <option key={v} value={v}>{v}</option>)}
             </select>
           </label>
+        </div>
+        <div className="hifz-field">
+          <span>سرعة القراءة في التسميع</span>
+          <div className="hifz-chips" role="group" aria-label="سرعة القراءة في التسميع">
+            {(Object.keys(TASMEE_SPEED_PROFILES) as TasmeeSpeed[]).map((id) => {
+              const profile = TASMEE_SPEED_PROFILES[id];
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`hifz-chip${readingSpeed === id ? " is-active" : ""}`}
+                  aria-pressed={readingSpeed === id}
+                  onClick={() => {
+                    writeTasmeeSpeed(id);
+                    setReadingSpeed(id);
+                    ctl.toast(`سرعة القراءة في التسميع: ${profile.labelAr} ✓`);
+                  }}
+                >
+                  {profile.labelAr}
+                </button>
+              );
+            })}
+          </div>
+          <p className="hifz-muted hifz-small">
+            تضبط هذه السرعة زمن تثبيت الخطأ وحد الثقة لمحرك التسميع داخل المصحف. «متوسطة» هي الافتراضية، وتُطبَّق فورًا على جلسات التسميع التالية.
+          </p>
         </div>
         <div className="hifz-checks">
           <label className="hifz-check"><input type="checkbox" checked={draft.continuousListen} onChange={(e) => patch({ continuousListen: e.target.checked })} /><span>الاستماع المتصل للآيات</span></label>

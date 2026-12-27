@@ -761,8 +761,8 @@ export default function UpdatePrompt() {
           </div>
         ) : null}
         {busy ? (
-          <div style={{ width: "100%", height: 6, background: "#e5e7eb", borderRadius: 3, overflow: "hidden", margin: "8px 0" }}>
-            <div style={{ width: "100%", height: "100%", background: "#2F5C4A", animation: "thimar-progress 1.2s ease-in-out infinite" }} />
+          <div style={{ width: "100%", height: 6, background: "var(--border)", borderRadius: 3, overflow: "hidden", margin: "8px 0" }}>
+            <div style={{ width: "100%", height: "100%", background: "var(--primary)", animation: "thimar-progress 1.2s ease-in-out infinite" }} />
           </div>
         ) : null}
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>

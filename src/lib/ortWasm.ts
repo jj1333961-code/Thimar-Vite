@@ -5,8 +5,8 @@
  * وحد Cloudflare لكل ملف 25 م.ب. لذلك لا يُشحن داخل حزمة الموقع. يُحمَّل من
  * مصادر خارجية مجانية (jsDelivr ← cdnjs) ويُخزَّن محليًا في Cache Storage
  * للاستخدام دون اتصال. في التطوير يُخدم من node_modules على `/assets/wasm/*`.
- * ترتيب المصادر: نسخة الحزمة المضمَّنة ← نفس النطاق ← رابط R2 المضبوط في البناء
- * (VITE_ORT_WASM_BASE) ← cdnjs (احتياطي للموقع الحالي على Freebuff Sites).
+ * ترتيب المصادر: نفس النطاق ← رابط R2 المضبوط في البناء (VITE_ORT_WASM_BASE)
+ * ← cdnjs (احتياطي للموقع الحالي على Freebuff Sites).
  *
  * لا يُستخدم أي ملف قبل التحقق من حجمه وبصمته. والنسخة المتحقَّقة تُحفظ في
  * Cache Storage، فلا يُنزَّل الملف مرة أخرى في كل فتح للتطبيق.
@@ -123,6 +123,13 @@ async function downloadVerified(
 }
 
 /**
+ * يجهّز مساري wasm و mjs لـonnxruntime-web.
+ *
+ * - يعيد روابط blob من نسخة محلية متحقَّقة بعد أول تنزيل.
+ * - إذا تعذّر `mjs` لا يُفشل التشغيل: يعود ORT إلى محمّله المضمَّن.
+ * - إذا تعذّر `wasm` يفشل بخطأ صريح؛ لا تنفيذ بلا تحقق.
+ */
+/**
  * يستخدم نسخة WASM المضمَّنة داخل الحزمة (/offline/v1) إن وُجدت، بلا أي شبكة.
  * على الويب العادي لا توجد حزمة (assets فارغة) فيعود null ويُتبع مسار التنزيل.
  */
@@ -168,13 +175,6 @@ async function loadBundledWasm(): Promise<OrtWasmPaths | null> {
   }
 }
 
-/**
- * يجهّز مساري wasm و mjs لـonnxruntime-web.
- *
- * - يعيد روابط blob من نسخة محلية متحقَّقة بعد أول تنزيل.
- * - إذا تعذّر `mjs` لا يُفشل التشغيل: يعود ORT إلى محمّله المضمَّن.
- * - إذا تعذّر `wasm` يفشل بخطأ صريح؛ لا تنفيذ بلا تحقق.
- */
 export async function resolveOrtWasmPaths(): Promise<OrtWasmPaths> {
   const bundled = await loadBundledWasm();
   if (bundled) return bundled;

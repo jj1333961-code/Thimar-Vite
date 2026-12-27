@@ -789,7 +789,7 @@ export default function TuhfaTasmeeReader({ initialPhase, onOpenSettings }: { in
                   const isYellow = yellowKey === key;
                   const hidden = !isRevealed && !isWrong;
                   const bg = isWrong ? "rgba(239,68,68,0.32)" : isPurple ? "rgba(168,85,247,0.32)" : isRevealed ? "rgba(34,197,94,0.28)" : isYellow ? "rgba(250,204,21,0.28)" : "rgba(15,95,78,0.07)";
-                  const color = hidden ? "transparent" : isRevealed ? "#14532d" : "#111827";
+                  const color = hidden ? "transparent" : isRevealed ? "var(--success)" : "var(--text)";
                   return (
                     <span key={index}
                       data-tasmee-key={key}
@@ -933,7 +933,7 @@ export default function TuhfaTasmeeReader({ initialPhase, onOpenSettings }: { in
                 <li key={e.key} style={{ margin: "8px 0", padding: 10, background: "rgba(239,68,68,0.12)", borderRadius: 6 }}>
                   <div style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
                     <div style={{ flex: "0 0 auto", display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "rgba(255,255,255,0.7)", borderRadius: 8 }}>
-                      <span style={{ color: "#991b1b", fontSize: 18, fontWeight: 700 }}>{e.word}</span>
+                      <span style={{ color: "var(--danger)", fontSize: 18, fontWeight: 700 }}>{e.word}</span>
                       <button type="button" className="icon-button" onClick={() => playWordSlice(e.verseNumber, idx, words.length || 1, 1, Math.max(0.5, playbackSpeed - 0.25))} aria-label="سماع الكلمة وحدها" title="سماع الكلمة وحدها (أبطأ قليلًا)">
                         <Icon name="volume" size={16} />
                       </button>

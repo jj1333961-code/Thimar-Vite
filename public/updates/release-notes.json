@@ -2,6 +2,41 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionName": "1.11.26",
+      "versionCode": 49,
+      "releaseDate": "2026-12-25",
+      "shortDescription": {
+        "ar": "تحديث 1.11.26 — محاكي تسميع محلي (quran-asr-small) + Whisper + Tajweed v2، وتحسينات real-time.",
+        "en": "Update 1.11.26 — local tasmee matcher (quran-asr-small) + Whisper + Tajweed v2, real-time improvements."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "محاكي تسميع محلي (quran-asr-small، 36MB، MIT).",
+            "Whisper Quran (optional، 106MB) كمحرك بديل.",
+            "Tajweed v2 للتشكل والتجويد (real-time warnings)."
+          ],
+          "improvements": [
+            "تحديث تنبيهات التشكيل/التجويد كل 2 ث (was 3s).",
+            "اهتزاز عند كلمة خاطئة.",
+            "صندوق recorder one-line."
+          ]
+        },
+        "en": {
+          "features": [
+            "Local tasmee matcher (quran-asr-small, 36MB, MIT).",
+            "Whisper Quran (optional, 106MB) as alternative engine.",
+            "Tajweed v2 for tashkeel/tajweed (real-time warnings)."
+          ],
+          "improvements": [
+            "Tashkeel/tajweed warnings every 2s (was 3s).",
+            "Vibration on wrong word.",
+            "One-line recorder box."
+          ]
+        }
+      }
+    },
+    {
       "versionName": "1.11.25",
       "versionCode": 48,
       "releaseDate": "2026-12-24",

@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv, type Plugin } from "vite";
+import { WebSocketServer, WebSocket as WsWebSocket } from "ws";
 import react from "@vitejs/plugin-react";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
@@ -513,6 +514,51 @@ function scaleFontSizesPlugin(): Plugin {
   };
 }
 
+function geminiLiveProxyPlugin(apiKey: string): Plugin {
+  return {
+    name: "thimar-gemini-live-proxy",
+    configureServer(server) {
+      // Availability probe (dev) so the UI can gate the button.
+      server.middlewares.use("/api/gemini/live", (req, res, next) => {
+        if (req.method !== "GET") return next();
+        res.setHeader("Content-Type", "application/json");
+        res.setHeader("Cache-Control", "no-store");
+        res.end(JSON.stringify({ available: !!apiKey }));
+      });
+      if (!apiKey) return;
+      const wss = new WebSocketServer({ noServer: true });
+      server.httpServer?.on("upgrade", (request, socket, head) => {
+        const pathname = (request.url ?? "").split("?")[0];
+        if (pathname !== "/api/gemini/live") return;
+        wss.handleUpgrade(request, socket, head, (clientWs) => {
+          const geminiUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(apiKey)}`;
+          const geminiWs = new WsWebSocket(geminiUrl);
+          const pending: Buffer[] = [];
+          geminiWs.on("open", () => {
+            for (const msg of pending) geminiWs.send(msg);
+            pending.length = 0;
+          });
+          clientWs.on("message", (data) => {
+            if (geminiWs.readyState === WsWebSocket.OPEN) geminiWs.send(data);
+            else pending.push(Buffer.from(data as ArrayBuffer));
+          });
+          geminiWs.on("message", (data) => {
+            if (clientWs.readyState === WsWebSocket.OPEN) clientWs.send(data);
+          });
+          const closeBoth = () => {
+            try { clientWs.close(); } catch { /* ignore */ }
+            try { geminiWs.close(); } catch { /* ignore */ }
+          };
+          clientWs.on("close", closeBoth);
+          geminiWs.on("close", closeBoth);
+          clientWs.on("error", closeBoth);
+          geminiWs.on("error", closeBoth);
+        });
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   // يقبل مفتاحًا عامًا أو مفاتيح المزوّدين الشائعة مباشرة.
@@ -552,7 +598,11 @@ export default defineConfig(({ mode }) => {
       aiProxyPlugin({ apiKey, base, model }),
       tafsirProxyPlugin(youtubeKey),
       naceProxyPlugin({ apiKey: naceKey, model: naceModel }),
+      geminiLiveProxyPlugin(geminiKey),
     ],
+    worker: {
+      format: "es",
+    },
     server: {
       host: "0.0.0.0",
       port: 3000,

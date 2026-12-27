@@ -5,7 +5,6 @@
 
 export type CelebrationKind =
   | "register"
-  | "login"
   | "exam"
   | "challenge"
   | "path"

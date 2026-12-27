@@ -18,6 +18,7 @@ import {
 } from "../../lib/tilawaRecitation";
 import { celebrate } from "../../lib/celebrate";
 import { detectDialect, dialectTip, type DialectResult } from "../../lib/dialect";
+import { readTasmeeSpeed, TASMEE_SPEED_PROFILES, tasmeePolicyForSpeed, writeTasmeeSpeed, type TasmeeSpeed } from "../../lib/tasmeeInsights";
 
 type Phase = "config" | "reciting" | "result";
 
@@ -68,6 +69,7 @@ export default function TasmeeReader({
   const [purpleKeys, setPurpleKeys] = useState<Set<string>>(new Set());
   const [yellowKey, setYellowKey] = useState<string | null>(null);
   const [playbackSpeed, setPlaybackSpeed] = useState(1);
+  const [readingSpeed, setReadingSpeed] = useState<TasmeeSpeed>(() => readTasmeeSpeed());
   const [autoSpeak, setAutoSpeak] = useState(true);
   const [dialect, setDialect] = useState<DialectResult | null>(null);
   const dialectSamplesRef = useRef<string[]>([]);
@@ -341,68 +343,7 @@ export default function TasmeeReader({
       setPurpleKeys(repeatPurple);
     }
 
-    // إذا كنا متوقّفين على كلمة خاطئة: جرّب تصحيحها فقط.
-    const locked = lockedKeyRef.current;
-    if (locked) {
-      const lockedWord = ew.find((w) => w.key === locked);
-      if (lockedWord) {
-        const corrected = delta.some((sw) => wordMatches(sw, lockedWord.norm, strict));
-        if (delta.length > 0 && corrected) {
-          // تم التصحيح: اجعلها بنفسجية (إعادة نطق).
-          lockedKeyRef.current = null;
-          tentativeRef.current = null;
-          const nextRevealed = new Set(revealedRef.current);
-          nextRevealed.add(locked);
-          const nextWrong = new Set(wrongKeysRef.current);
-          nextWrong.delete(locked);
-          const nextPurple = new Set(purpleKeysRef.current);
-          nextPurple.add(locked);
-          revealedRef.current = nextRevealed;
-          wrongKeysRef.current = nextWrong;
-          purpleKeysRef.current = nextPurple;
-          setRevealed(nextRevealed);
-          setWrongKeys(nextWrong);
-          setPurpleKeys(nextPurple);
-          const idx = ew.findIndex((w) => w.key === locked);
-          if (idx >= 0) consumedRef.current = idx + 1;
-          beep(880, 0.1);
-        } else {
-          // فرصة ثانية قبل اعتبارها خطأ (أخطاء المحرّك واللهجة).
-          const attempts = tentativeRef.current?.key === locked ? tentativeRef.current.attempts + 1 : 1;
-          if (attempts <= 2) {
-            tentativeRef.current = { key: locked, attempts };
-            beep(520, 0.08);
-          } else {
-            tentativeRef.current = null;
-            lockedKeyRef.current = null;
-            const nextWrong = new Set(wrongKeysRef.current);
-            nextWrong.add(locked);
-            wrongKeysRef.current = nextWrong;
-            setWrongKeys(nextWrong);
-            setErrorLog((prev) => {
-              if (prev.some((e) => e.key === locked)) return prev;
-              const entry = ew.find((w) => w.key === locked);
-              const ayahText = selectedAyahs.find((a) => a.number === entry?.globalAyah)?.text ?? "";
-              return [...prev, {
-                key: locked,
-                word: entry?.word ?? lockedWord.word,
-                expected: lockedWord.norm,
-                spoken: delta.join(" "),
-                globalAyah: entry?.globalAyah ?? 0,
-                ayahText,
-              }];
-            });
-            beep(660, 0.12);
-            vibrate([120, 60, 120]);
-            const idx = ew.findIndex((w) => w.key === locked);
-            if (idx >= 0) consumedRef.current = idx + 1;
-          }
-        }
-      }
-      lastResultTime.current = Date.now();
-      resetPauseTimer();
-      return;
-    }
+    // معالجة تصحيح كلمات خاطئة (إعادة نطقها صحيحة) تُجرى ضمن الحلقة أدناه.
 
     const nextRevealed = new Set(revealedRef.current);
     const nextWrong = new Set(wrongKeysRef.current);
@@ -421,40 +362,31 @@ export default function TasmeeReader({
         const spokenToken = windowSlice[bestIdx];
         if (wordMatches(spokenToken, w.norm, strict)) {
           tentativeRef.current = null;
+          const wasWrong = wrongKeysRef.current.has(w.key);
           const wasRevealed = revealedRef.current.has(w.key);
           nextRevealed.add(w.key);
-          if (wasRevealed) {
+          if (wasWrong) {
+            nextWrong.delete(w.key);
+            const nextPurple = new Set(purpleKeysRef.current);
+            nextPurple.add(w.key);
+            purpleKeysRef.current = nextPurple;
+            setPurpleKeys(nextPurple);
+            beep(880, 0.1);
+          } else if (wasRevealed) {
             const nextPurple = new Set(purpleKeysRef.current);
             nextPurple.add(w.key);
             purpleKeysRef.current = nextPurple;
             setPurpleKeys(nextPurple);
           }
         } else {
-          const attempts = tentativeRef.current?.key === w.key ? tentativeRef.current.attempts + 1 : 1;
-          if (attempts <= 2) {
-            // فرصة ثانية قبل تسجيل الخطأ: كثير من الأخطاء من المحرّك أو اللهجة.
-            tentativeRef.current = { key: w.key, attempts };
-            lockedKeyRef.current = w.key;
-            consumedRef.current = i;
-            setYellowKey(w.key);
-            beep(520, 0.08);
-            break;
-          }
+          // خطأ فوري: علامة حمراء، ولا إيقاف — تُحتسب التكملة.
           tentativeRef.current = null;
           nextWrong.add(w.key);
           const ayahText = selectedAyahs.find((a) => a.number === w.globalAyah)?.text ?? "";
           newErrors.push({ key: w.key, word: w.word, expected: w.norm, spoken: delta[si + bestIdx], globalAyah: w.globalAyah, ayahText });
-          // توقّف عند الخطأ حتى تُقرأ الكلمة صحيحة.
-          lockedKeyRef.current = w.key;
         }
         si += bestIdx + 1;
-        if (lockedKeyRef.current === w.key && nextWrong.has(w.key) && !nextRevealed.has(w.key)) {
-          // لا تنتقل إلى الكلمات التالية.
-          consumedRef.current = i; // stay on current
-          break;
-        } else {
-          consumedRef.current = i + 1;
-        }
+        consumedRef.current = i + 1;
       } else {
         // couldn't match expected word in window; skip spoken word and try again with same expected
         si += 1;
@@ -651,7 +583,7 @@ export default function TasmeeReader({
 
     const start = Math.min(fromAyah, toAyah);
     const end = Math.max(fromAyah, toAyah);
-    const session = tilawa.startMemorization({ surah, fromAyah: start, toAyah: end }, { confirm: { after: "next-word" } });
+    const session = tilawa.startMemorization({ surah, fromAyah: start, toAyah: end }, tasmeePolicyForSpeed(readingSpeed));
     sessionRef.current = session;
 
     const unsubscribe = session.subscribe((event) => {
@@ -880,6 +812,24 @@ export default function TasmeeReader({
           </div>
         </div>
         <div className="tasmee-config-fields">
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <span>سرعة القراءة</span>
+            {(Object.keys(TASMEE_SPEED_PROFILES) as TasmeeSpeed[]).map((id) => (
+              <button
+                key={id}
+                type="button"
+                className={readingSpeed === id ? "primary-button" : "ghost-button"}
+                aria-pressed={readingSpeed === id}
+                onClick={() => {
+                  writeTasmeeSpeed(id);
+                  setReadingSpeed(id);
+                }}
+                style={{ padding: "6px 12px", borderRadius: 10 }}
+              >
+                {TASMEE_SPEED_PROFILES[id].labelAr}
+              </button>
+            ))}
+          </div>
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span>المستوى</span>
             <div style={{ display: "flex", gap: 8 }}>
@@ -932,7 +882,7 @@ export default function TasmeeReader({
           <Icon name="download" size={16} /> تحميل نطق المصحف من الإعدادات
         </button>
         {engineStatus.state === "ready" ? (
-          <p className="muted" style={{ margin: "8px 0", fontSize: 13, color: "#15803d" }}>
+          <p className="muted" style={{ margin: "8px 0", fontSize: 13, color: "var(--success)" }}>
             التسميع الصوتي جاهز دون إنترنت ✓
           </p>
         ) : engineStatus.state === "loading" || modelDownloading ? (
@@ -1089,9 +1039,9 @@ export default function TasmeeReader({
             <div key={ayah.number} data-ayah-number={ayah.number} style={{ width: "100%", flex: "0 0 auto" }}>
               {ayah.numberInSurah === 1 ? (
                 <>
-                  <div style={{ textAlign: "center", margin: "12px 0 4px", fontWeight: 700, color: "#0f5f4e", fontSize: "1.25em" }}>{surahs[ayah.surah - 1]?.name ?? ayah.surahName}</div>
+                  <div style={{ textAlign: "center", margin: "12px 0 4px", fontWeight: 700, color: "var(--primary)", fontSize: "1.25em" }}>{surahs[ayah.surah - 1]?.name ?? ayah.surahName}</div>
                   {ayah.surah !== 1 && ayah.surah !== 9 ? (
-                    <div style={{ textAlign: "center", margin: "0 0 8px", fontWeight: 600, color: "#15803d", fontSize: "1.15em" }}>بسم الله الرحمن الرحيم</div>
+                    <div style={{ textAlign: "center", margin: "0 0 8px", fontWeight: 600, color: "var(--success)", fontSize: "1.15em" }}>بسم الله الرحمن الرحيم</div>
                   ) : null}
                 </>
               ) : null}
@@ -1104,7 +1054,7 @@ export default function TasmeeReader({
                 const isYellow = yellowKey === key;
                 const hidden = !isRevealed && !isWrong;
                 const bg = isWrong ? "rgba(239,68,68,0.32)" : isPurple ? "rgba(168,85,247,0.32)" : isRevealed ? "rgba(34,197,94,0.28)" : isYellow ? "rgba(250,204,21,0.28)" : "rgba(15,95,78,0.07)";
-                const color = hidden ? "transparent" : isRevealed ? "#14532d" : "#111827";
+                const color = hidden ? "transparent" : isRevealed ? "var(--success)" : "var(--text)";
                 const ayahText = ayah.text;
                 return (
                   <span key={index}
@@ -1252,7 +1202,7 @@ export default function TasmeeReader({
                   {/* مربع 1: الكلمة الخاطئة مع زر يشغّل مقطع الكلمة فقط. */}
                   <div style={{ display: "flex", alignItems: "stretch", gap: 8 }}>
                     <div style={{ flex: "0 0 auto", display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", background: "rgba(255,255,255,0.7)", borderRadius: 8 }}>
-                      <span style={{ color: "#991b1b", fontSize: 18, fontWeight: 700 }}>{e.word}</span>
+                      <span style={{ color: "var(--danger)", fontSize: 18, fontWeight: 700 }}>{e.word}</span>
                       <button type="button" className="icon-button" onClick={() => {
                         const total = words.length || 1;
                         playWordSlice(e.globalAyah, idx, total);

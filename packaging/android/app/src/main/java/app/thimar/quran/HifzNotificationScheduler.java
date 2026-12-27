@@ -91,10 +91,12 @@ public final class HifzNotificationScheduler {
         String title = item.optString("title", "ثمار");
         String body = item.optString("body", "");
         String tag = item.optString("tag", "hifz-" + i);
+        String url = item.optString("url", "/path");
         Intent intent = new Intent(app, HifzAlarmReceiver.class);
         intent.putExtra("title", title);
         intent.putExtra("body", body);
         intent.putExtra("tag", tag);
+        intent.putExtra("url", url);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent pi = PendingIntent.getBroadcast(app, REQUEST_BASE + i, intent, flags);

@@ -13,6 +13,7 @@ function readAndroidVersion() {
       versionCode: Number.isFinite(Number(meta.versionCode)) ? Number(meta.versionCode) : undefined,
       resourceVersionName: typeof meta.resourceVersionName === "string" ? meta.resourceVersionName : (typeof meta.resourceVersion === "string" ? meta.resourceVersion : undefined),
       resourceVersionCode: Number.isFinite(Number(meta.resourceVersionCode)) ? Number(meta.resourceVersionCode) : (Number.isFinite(Number(meta.resourceVersion)) ? Number(meta.resourceVersion) : undefined),
+      nativeVersionCode: Number.isFinite(Number(meta.nativeVersionCode)) ? Number(meta.nativeVersionCode) : undefined,
     };
   } catch {
     return {};
@@ -82,7 +83,7 @@ const manifest = {
   versionCode,
   resourceVersion: resourceVersionName,
   resourceVersionCode,
-  nativeVersionCode: versionCode,
+  nativeVersionCode: androidVersion.nativeVersionCode || versionCode,
   nativeVersionName: versionName,
   baseUrl: "/",
   generatedAt: new Date().toISOString(),

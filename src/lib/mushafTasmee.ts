@@ -5,6 +5,7 @@
  */
 
 import { loadHafsAyahs, type HafsAyah } from "./mushafText";
+import { splitMushafWords } from "./mushafWords";
 import { loadTajweed } from "./tajweed";
 import { wordMatches } from "./recitationMatch";
 import { cloud } from "./cloud";
@@ -12,7 +13,18 @@ import { getRememberedAccountId } from "./rememberedDevice.mjs";
 
 export type TasmeeScope = "page" | "selection" | "surah";
 
-export type WordStatus = "pending" | "ok" | "bad";
+export type WordStatus = "pending" | "ok" | "warn" | "bad";
+
+/** تنبيه دقيق على الكلمة: حركة (تشكيل) أو تجويد. */
+export type TasmeeIssue = "tashkeel" | "tajweed";
+
+export type TasmeeWarning = {
+  word: string;
+  issue: TasmeeIssue;
+  surah: number;
+  ayah: number;
+  global: number;
+};
 
 export type TasmeeWord = {
   text: string;
@@ -40,6 +52,8 @@ export type TasmeeSession = {
   maxErrors: number | null;
   reciterId: string;
   mistakes: { word: string; spoken?: string; surah: number; ayah: number; global: number }[];
+  /** تنبيهات التشكيل والتجويد (كلمات صحيحة الحروف لكن حركتها أو مدّها يحتاج ضبطًا). */
+  warnings?: TasmeeWarning[];
   /** UUID ثابت لمنع تكرار رفع الجلسة. */
   syncId?: string;
 };
@@ -180,8 +194,7 @@ if (typeof window !== "undefined") {
 export function tasmeeWords(ayahs: HafsAyah[]): TasmeeWord[] {
   const words: TasmeeWord[] = [];
   for (const ayah of ayahs) {
-    for (const raw of ayah.text.split(/\s+/)) {
-      const text = raw.trim();
+    for (const text of splitMushafWords(ayah.text)) {
       if (!text) continue;
       words.push({
         text,
@@ -210,20 +223,49 @@ export function alignTokens(
   statuses: WordStatus[],
   cursor: number,
   tokens: string[],
-  lookAhead = 3,
+  lookAhead = 5,
 ): { cursor: number; statuses: WordStatus[]; spoken: Record<number, string> } {
   const next = statuses.slice();
   const spoken: Record<number, string> = {};
   let at = cursor;
+  /* تتبع الكلمات المرجعية المطابقة (للكشف عن التكرار — لا يُحتسب خطأ). */
+  const matched = new Set<number>();
+  for (let i = 0; i < statuses.length; i += 1) if (statuses[i] === "ok") matched.add(i);
   for (const token of tokens) {
-    if (at >= words.length) break;
+    if (at >= words.length) {
+      /* تكرار بعد انتهاء النطاق: ابحث في كل المرجع (لا خطأ، لا تقدّم). */
+      let repAt = -1;
+      for (let look = 0; look < words.length; look += 1) {
+        if (wordMatches(token, words[look].text, "lenient")) { repAt = look; break; }
+      }
+      if (repAt >= 0) {
+        if (next[repAt] !== "ok") next[repAt] = "ok";
+        continue;
+      }
+      break;
+    }
     let matchedAt = -1;
-    const limit = Math.min(words.length, at + lookAhead + 1);
+    /* بحث في نافذة أوسع (lookAhead+4) لتخطّي الكلمات المنسيّة. */
+    const limit = Math.min(words.length, at + lookAhead + 4);
     for (let look = at; look < limit; look += 1) {
       if (wordMatches(token, words[look].text, "lenient")) {
         matchedAt = look;
         break;
       }
+    }
+    /* تكرار: إن لم نجد في الأمام، ابحث في الجزء المطابق مسبقًا (تكرار آية). */
+    if (matchedAt < 0 && at > 0) {
+      for (let look = 0; look < Math.min(at, words.length); look += 1) {
+        if (wordMatches(token, words[look].text, "lenient")) {
+          matchedAt = look;
+          break;
+        }
+      }
+    }
+    /* تكرار: إذا تطابقت كلمةٌ مرجعيةٌ مطابقةٌ مسبقًا، سجّل «ok» ولا تقدّم (لا خطأ). */
+    if (matchedAt >= 0 && matched.has(matchedAt)) {
+      if (next[matchedAt] !== "ok") next[matchedAt] = "ok";
+      continue;
     }
     if (matchedAt >= 0) {
       for (let skip = at; skip < matchedAt; skip += 1) {
@@ -232,11 +274,18 @@ export function alignTokens(
           spoken[skip] = "";
         }
       }
-      next[matchedAt] = "ok";
+      /* لا تُعيد تعيين كلمة already ok (تجنّب تحذيرات خاطئة). */
+      if (next[matchedAt] !== "ok") {
+        next[matchedAt] = "ok";
+      }
+      matched.add(matchedAt);
       at = matchedAt + 1;
     } else {
-      next[at] = "bad";
-      spoken[at] = token;
+      /* لا مطابقة في النافذة: علامة خطأ (استبدال/حذف) وتقدّم لتجنّب التوقف. */
+      if (next[at] !== "ok") {
+        next[at] = "bad";
+        spoken[at] = token;
+      }
       at += 1;
     }
   }

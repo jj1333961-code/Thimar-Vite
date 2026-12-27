@@ -788,11 +788,11 @@ export default function SettingsPage({
           </label>
           <label>
             <span>المظهر (الإضاءة)</span>
-            <select value={settings.theme} onChange={(event) => update("theme", event.target.value as "auto" | "light" | "dark" | "sepia")}>
+            <select value={settings.theme} onChange={(event) => update("theme", event.target.value as "auto" | "light" | "dark" | "paper")}>
               <option value="auto">تلقائي (حسب الجهاز)</option>
               <option value="light">فاتح</option>
               <option value="dark">داكن</option>
-              <option value="sepia">سيبيا</option>
+              <option value="paper">ورقي</option>
             </select>
           </label>
           <label>
@@ -1307,11 +1307,11 @@ export default function SettingsPage({
           ) : null}
         </div>
         {quranDownloading ? (
-          <div style={{ marginTop: 8, background: "#e5e7eb", borderRadius: 8, height: 8, overflow: "hidden" }}>
-            <div style={{ width: `${quranDownloadProgress}%`, background: "#16a34a", height: "100%", transition: "width 0.3s" }} />
+          <div style={{ marginTop: 8, background: "var(--border)", borderRadius: 8, height: 8, overflow: "hidden" }}>
+            <div style={{ width: `${quranDownloadProgress}%`, background: "var(--success)", height: "100%", transition: "width 0.3s" }} />
           </div>
         ) : null}
-        {quranDownloaded ? <p className="muted" style={{ marginTop: 8, color: "#16a34a" }}>✅ تم تحميل نطق المصحف (6236 آية) — يمكن التسميع بدون اتصال.</p> : null}
+        {quranDownloaded ? <p className="muted" style={{ marginTop: 8, color: "var(--success)" }}>✅ تم تحميل نطق المصحف (6236 آية) — يمكن التسميع بدون اتصال.</p> : null}
       </SectionCard>
 
       <SectionCard title="تحميل نطق تحفة الأطفال" subtitle="للتسميع بدون إنترنت">
@@ -1334,11 +1334,11 @@ export default function SettingsPage({
           ) : null}
         </div>
         {tuhfaDownloading ? (
-          <div style={{ marginTop: 8, background: "#e5e7eb", borderRadius: 8, height: 8, overflow: "hidden" }}>
-            <div style={{ width: `${tuhfaDownloadProgress}%`, background: "#16a34a", height: "100%", transition: "width 0.3s" }} />
+          <div style={{ marginTop: 8, background: "var(--border)", borderRadius: 8, height: 8, overflow: "hidden" }}>
+            <div style={{ width: `${tuhfaDownloadProgress}%`, background: "var(--success)", height: "100%", transition: "width 0.3s" }} />
           </div>
         ) : null}
-        {tuhfaDownloaded ? <p className="muted" style={{ marginTop: 8, color: "#16a34a" }}>✅ تم تحميل نطق تحفة الأطفال — يمكن التسميع بدون اتصال.</p> : null}
+        {tuhfaDownloaded ? <p className="muted" style={{ marginTop: 8, color: "var(--success)" }}>✅ تم تحميل نطق تحفة الأطفال — يمكن التسميع بدون اتصال.</p> : null}
       </SectionCard>
 
       <SectionCard title="التسميع الصوتي (بدون إنترنت)" subtitle="جزء دائم من حزمة التثبيت">
@@ -1353,11 +1353,11 @@ export default function SettingsPage({
           <a href={`${import.meta.env.BASE_URL}licenses/tilawa-NOTICE.md`} target="_blank" rel="noreferrer">التفاصيل الكاملة</a>
         </p>
         {asrDownloading ? (
-          <div style={{ marginTop: 8, background: "#e5e7eb", borderRadius: 8, height: 8, overflow: "hidden" }}>
-            <div style={{ width: `${Math.round(asrProgress * 100)}%`, background: "#16a34a", height: "100%", transition: "width 0.3s" }} />
+          <div style={{ marginTop: 8, background: "var(--border)", borderRadius: 8, height: 8, overflow: "hidden" }}>
+            <div style={{ width: `${Math.round(asrProgress * 100)}%`, background: "var(--success)", height: "100%", transition: "width 0.3s" }} />
           </div>
         ) : null}
-        {asrReadiness === "ready" ? <p className="muted" style={{ color: "#16a34a" }}>✅ التسميع الصوتي جاهز دون إنترنت.</p> : null}
+        {asrReadiness === "ready" ? <p className="muted" style={{ color: "var(--success)" }}>✅ التسميع الصوتي جاهز دون إنترنت.</p> : null}
         {asrReadiness === "integrity_failed" ? (
           <p className="game-error">
             {asrReadinessMessage || "تعذّر تجهيز التسميع الصوتي. أعد تثبيت التطبيق — لن يُنزَّل شيء من الشبكة تلقائيًا."}

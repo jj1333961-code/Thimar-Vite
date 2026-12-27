@@ -333,6 +333,89 @@ export async function draftComplaintReply(complaint: {
   }
 }
 
+/* ---------------- رفيق التسميع الذكي ---------------- */
+
+export type TasmeeCoachContext = {
+  scopeLabel: string;
+  surahName: string;
+  fromAyah: number;
+  toAyah: number;
+  ok: number;
+  warn: number;
+  wrong: number;
+  total: number;
+  accuracy: number;
+  durationSec: number;
+  mistakes: { word: string; spoken?: string }[];
+  warnings: { word: string; issue: "tashkeel" | "tajweed" }[];
+};
+
+export type TasmeeCoachReply = { text: string; source: "ai" | "local" };
+
+/** رد محلي دافئ دون إنترنت — لا يدّعي تحليلًا صوتيًا لا يوجد. */
+export function localTasmeeCoachReply(ctx: TasmeeCoachContext, question = ""): string {
+  const q = question.trim();
+  if (q) {
+    if (/(تعبت|تعبان|مرهق|مليت|زهقت|صعب|محبط|زعلان|حزين)/.test(q)) {
+      return `أنا معك 🌿 التسميع يحتاج صبرًا، وليس سرعة. خذ نفسًا وابدأ بآية واحدة فقط${ctx.mistakes[0] ? `، وركّز على كلمة «${ctx.mistakes[0].word}»` : ""}. كرّرها مع سماع القارئ ثلاث مرات ثم أعد التسميع، والنتيجة ستتحسن بإذن الله.`;
+    }
+    if (/(كيف.*(أثبت|اثبت|أحفظ|احفظ|أراجع|اراجع)|خطة|مراجعة|طريقة)/.test(q)) {
+      return `خطة عملية لجلستك القادمة:\n1) اسمع الآية من القارئ مرتين وأنت تنظر إلى النص.\n2) اقرأها بصوت واضح ثلاث مرات.\n3) سمّعها من الذاكرة وأنت تراقب الكلمات الملوّنة${ctx.mistakes.length ? `، وابدأ بكلمة «${ctx.mistakes[0].word}»` : ""}.\n4) أعد التسميع غدًا للمراجعة. التكرار المتباعد يثبّت الحفظ أكثر من التكرار المتصل.`;
+    }
+    if (/(لماذا|أخطأت|اخطأت|أخطائي|اخطائي|خطأ|غلط)/.test(q)) {
+      if (!ctx.mistakes.length && !ctx.warnings.length) {
+        return "لا توجد أخطاء مسجّلة في هذه الجلسة، ما شاء الله. إن أردت دقة أعلى فعّل «ضبط التشكيل» أو «التجويد» قبل البدء.";
+      }
+      const list = ctx.mistakes.slice(0, 5).map((m) => m.spoken ? `«${m.word}» (سمعت: ${m.spoken})` : `«${m.word}»`).join("، ");
+      return `الكلمات التي تحتاج تركيزًا: ${list || "لا توجد أخطاء حروف"}.\n${ctx.warnings.length ? `وهناك ${ctx.warnings.length} تنبيه تشكيل أو تجويد (بالأصفر) تحتاج ضبط الحركات أو المدّ.\n` : ""}استمع لكل كلمة من القارئ ثم كرّرها ثلاث مرات، وبعدها أعد تسميع الآية كاملة.`;
+    }
+    return "أنا رفيق التسميع 🌿 اسألني: لماذا أخطأت؟ كيف أثبّت الآيات؟ أو قل «شجّعني» إن كنت متعبًا.";
+  }
+  if (ctx.total === 0) return "لم أستلم كلمات لتقييمها. أعد التسميع واقرأ بصوت واضح قريب من الميكروفون.";
+  if (ctx.wrong === 0 && ctx.warn === 0) {
+    return `ما شاء الله 🌿 تسميع متقن بنسبة ${ctx.accuracy}٪ في ${ctx.durationSec} ثانية. ثبّت هذا الموضع بمراجعته غدًا مرة واحدة، ثم اربطه بالآية التالية.`;
+  }
+  if (ctx.accuracy >= 80) {
+    return `تسميع جيد جدًا (${ctx.accuracy}٪) 🌿 بقيت ${ctx.wrong} كلمة تحتاج تصحيحًا${ctx.warnings.length ? ` و${ctx.warnings.length} تنبيه تشكيل أو تجويد` : ""}${ctx.mistakes[0] ? `، أهمها «${ctx.mistakes[0].word}»` : ""}. أعد سماع الآية من القارئ مرة، ثم أعد تسميعها بتركيز على الكلمات الملوّنة.`;
+  }
+  if (ctx.accuracy >= 50) {
+    return `تسميع متوسط (${ctx.accuracy}٪) 🌿 لا بأس، هذا وقت التثبيت. ابدأ بالكلمات الحمراء${ctx.mistakes.length ? `: ${ctx.mistakes.slice(0, 4).map((m) => `«${m.word}»`).join("، ")}` : ""}. اسمع كل كلمة وكرّرها ثلاث مرات، ثم أعد الآية كاملة ولا تستعجل.`;
+  }
+  return `لا تقلق 🌿 النتيجة اليوم ${ctx.accuracy}٪، وهذا يعني أننا وجدنا مواضع المراجعة. خذ آية واحدة فقط، استمع لها مرتين، واقرأها مع النص ثم سمّعها. التكرار اللطيف مع الفهم أقوى من القراءة السريعة.`;
+}
+
+export async function getTasmeeCoachReply(ctx: TasmeeCoachContext, question = ""): Promise<TasmeeCoachReply> {
+  const local = localTasmeeCoachReply(ctx, question);
+  try {
+    const availability = await checkAiAvailability();
+    if (availability.mode !== "proxy") return { text: local, source: "local" };
+  } catch {
+    return { text: local, source: "local" };
+  }
+  const dataText = [
+    `النطاق: ${ctx.scopeLabel} — سورة ${ctx.surahName} من الآية ${ctx.fromAyah} إلى ${ctx.toAyah}`,
+    `عدد الكلمات: ${ctx.total}، صحيحة: ${ctx.ok}، تنبيهات تشكيل/تجويد: ${ctx.warn}، أخطاء: ${ctx.wrong}، الدقة: ${ctx.accuracy}٪، المدة: ${ctx.durationSec} ثانية`,
+    `الكلمات الخاطئة: ${ctx.mistakes.slice(0, 12).map((m) => m.spoken ? `${m.word} (سمع: ${m.spoken})` : m.word).join("، ") || "لا توجد"}`,
+    `تنبيهات التشكيل/التجويد: ${ctx.warnings.slice(0, 12).map((w) => `${w.word} (${w.issue === "tashkeel" ? "تشكيل" : "تجويد"})`).join("، ") || "لا توجد"}`,
+  ].join("\n");
+  const messages: AiMessage[] = [
+    {
+      role: "assistant",
+      content: "أنا «رفيق التسميع» في تطبيق ثمار: معلم قرآن دافئ، واقعي، مختصر، لا يلوم ولا يبالغ. أتحدث بلهجة عربية قريبة من أسلوب المستخدم (مصرية خفيفة إن كتب بها، وإلا فصحى مبسطة). أركّز على كلمة أو كلمتين محددتين وأقترح خطوة عملية واحدة. لا أدّعي أنني سمعت الصوت أو حلّلت المخارج؛ تنبيهات التشكيل والتجويد تقديرية من المقارنة الآلية.",
+    },
+    {
+      role: "user",
+      content: `${question.trim() ? `سؤال الطالب: ${question.trim()}\n\n` : ""}بيانات جلسة التسميع (أرقام وكلمات فقط، بلا أي بيانات شخصية):\n${dataText}\n\nأعطني ردًا عربيًا من 2 إلى 4 جمل: مشاعر متعاطفة مناسبة للنتيجة، ثم كلمة محددة للتركيز عليها، ثم خطوة عملية واحدة. إن كانت النتيجة ممتازة فشجّع دون مبالغة.`,
+    },
+  ];
+  try {
+    const text = await aiChat(messages, { task: "recitation", role: "student", temperature: 0.7, maxTokens: 320 });
+    return text && text.trim() ? { text: text.trim(), source: "ai" } : { text: local, source: "local" };
+  } catch {
+    return { text: local, source: "local" };
+  }
+}
+
 /* ---------------- تصحيح التسميع ---------------- */
 
 export function fallbackRecitationFeedback(

@@ -53,28 +53,28 @@
 }
 
 [data-theme="dark"] .hv-app {
-  --hv-bg: #0f1713;
-  --hv-card: #17221c;
-  --hv-card-2: #1d2b23;
-  --hv-text: #eef4ef;
-  --hv-muted: #a4b2a7;
-  --hv-border: #2b3c32;
-  --hv-green: #7ad3a2;
-  --hv-green-2: #58bd88;
-  --hv-green-soft: #15301f;
-  --hv-gold: #e0b45c;
-  --hv-gold-strong: #f0c977;
-  --hv-gold-soft: #33290f;
-  --hv-gold-border: #5a4720;
-  --hv-on-accent: #0e1a14;
-  --hv-danger: #ff8f86;
-  --hv-danger-soft: #3a1a17;
-  --hv-danger-border: #63302a;
-  --hv-warn: #f2c25e;
-  --hv-warn-soft: #33290f;
-  --hv-track: #22312a;
-  --hv-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.7);
-  --hv-shadow-soft: 0 4px 14px -8px rgba(0, 0, 0, 0.55);
+  --hv-bg: #101310;
+  --hv-card: #1D231D;
+  --hv-card-2: #242B24;
+  --hv-text: #E5E6DE;
+  --hv-muted: #B0B5A9;
+  --hv-border: #353D34;
+  --hv-green: #356B50;
+  --hv-green-2: #4A8A66;
+  --hv-green-soft: #1f2a22;
+  --hv-gold: #D3B36B;
+  --hv-gold-strong: #E3B567;
+  --hv-gold-soft: #2a2418;
+  --hv-gold-border: #353D34;
+  --hv-on-accent: #101310;
+  --hv-danger: #E47777;
+  --hv-danger-soft: #3a2222;
+  --hv-danger-border: #5a3030;
+  --hv-warn: #E3B567;
+  --hv-warn-soft: #2a2418;
+  --hv-track: #171B17;
+  --hv-shadow: 0 12px 30px -18px rgba(0, 0, 0, 0.45);
+  --hv-shadow-soft: 0 4px 14px -8px rgba(0, 0, 0, 0.35);
 }
 
 .hv-app *,
@@ -1624,4 +1624,11 @@ html[dir="ltr"] .hv-back-icon {
   .hv-level-label {
     font-size: calc(0.6rem * var(--app-font-scale, 1));
   }
+}
+
+/* زر الدخول إلى نموذج Tajweed التجريبي أعلى صفحة الحفظ */
+.hv-tajweed-entry {
+  width: 100%;
+  margin-bottom: 0.7rem;
+  border-style: dashed;
 }

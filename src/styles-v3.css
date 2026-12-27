@@ -1,50 +1,72 @@
 :root {
-  --bg: #f6f1e7;
-  --bg-2: #faf6ed;
-  --card: #fffaf2;
-  --text: #2b261f;
-  --muted: #7a6f60;
-  --primary: #1f6f5f;
-  --primary-2: #2f8f7a;
-  --accent: #d4a017;
-  --danger: #b94a3a;
-  --success: #2f7a4a;
-  --warning: #c8891a;
-  --border: #e3d9c6;
-  --shadow: 0 12px 34px rgba(45, 30, 10, 0.07);
+  --bg: #F8F7F2;
+  --bg-2: #F0EEE6;
+  --card: #FFFFFF;
+  --card-2: #F5F2E9;
+  --card-elevated: #FFFFFF;
+  --text: #252923;
+  --text-strong: #183D2E;
+  --muted: #686B62;
+  --muted-2: #85877E;
+  --muted-3: #9A9B93;
+  --primary: #245C46;
+  --primary-2: #2F7A5C;
+  --accent: #B7954B;
+  --danger: #B63C3C;
+  --success: #287A50;
+  --warning: #A66A19;
+  --border: #E2DFD5;
+  --divider: #EAE7DE;
+  --active: #DCE9DF;
+  --shadow: 0 12px 34px rgba(45, 30, 10, 0.06);
+  --icon-primary: #245C46;
+  --icon-secondary: #686B62;
+  --icon-active: #245C46;
+  --icon-muted: #9A9B93;
   --radius: 18px;
   --nav-h: clamp(50px, calc(50px * var(--app-font-scale, 1)), 64px);
   --topbar-h: 64px;
 }
 
 [data-theme="dark"] {
-  --bg: #1c1a17;
-  --bg-2: #23211d;
-  --card: #2a2722;
-  --text: #d9d1c3;
-  --muted: #9e9586;
-  --primary: #5fbfa8;
-  --primary-2: #7fd4bd;
-  --accent: #e0b44a;
-  --danger: #e07a6a;
-  --success: #7fc49a;
-  --warning: #e0a84a;
-  --border: #3a352e;
+  --bg: #101310;
+  --bg-2: #171B17;
+  --card: #1D231D;
+  --card-2: #242B24;
+  --card-elevated: #2A322A;
+  --text: #E5E6DE;
+  --text-strong: #F2F0E7;
+  --muted: #B0B5A9;
+  --muted-2: #92998D;
+  --muted-3: #777F73;
+  --primary: #356B50;
+  --primary-2: #4A8A66;
+  --accent: #D3B36B;
+  --danger: #E47777;
+  --success: #6BC18A;
+  --warning: #E3B567;
+  --border: #353D34;
+  --divider: #2B322A;
+  --active: #354638;
   --shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
+  --icon-primary: #D4C18A;
+  --icon-secondary: #B0B5A9;
+  --icon-active: #D4C18A;
+  --icon-muted: #777F73;
   /* توافق المتغيرات القديمة (styles.css / styles-v2.css) مع الوضع الداكن. */
   --ivory: var(--bg);
   --cream: var(--bg-2);
   --surface: var(--card);
   --ink: var(--text);
-  --ink-soft: #c9c0b2;
-  --sage: #5fbfa8;
-  --sage-dark: #7fc4b2;
-  --sage-soft: #2b3b34;
-  --gold: #e0b44a;
-  --gold-soft: #3a3323;
+  --ink-soft: #B0B5A9;
+  --sage: #356B50;
+  --sage-dark: #4A8A66;
+  --sage-soft: #1f2a22;
+  --gold: #D3B36B;
+  --gold-soft: #2a2418;
   --line: var(--border);
-  --line-soft: #322e28;
-  --danger-soft: #3b2522;
+  --line-soft: #2B322A;
+  --danger-soft: #3a2222;
   --shadow-soft: var(--shadow);
 }
 
@@ -70,15 +92,46 @@
   color: var(--accent);
 }
 
-[data-theme="sepia"] {
-  --bg: #f3e7d3;
-  --bg-2: #f8efdf;
-  --card: #fbf3e4;
-  --text: #3a2f22;
-  --muted: #7a6850;
-  --primary: #7a5a1f;
-  --primary-2: #9a7428;
-  --border: #e2d2b8;
+[data-theme="paper"] {
+  --bg: #F1E7D3;
+  --bg-2: #E9DDC5;
+  --card: #F7F0E2;
+  --card-2: #EDE2CE;
+  --card-elevated: #FAF4E8;
+  --text: #514637;
+  --text-strong: #493B2C;
+  --muted: #786B58;
+  --muted-2: #988A74;
+  --muted-3: #B0A18A;
+  --primary: #596B45;
+  --primary-2: #6F8255;
+  --accent: #B08A4A;
+  --danger: #A94B42;
+  --success: #557A4B;
+  --warning: #A87935;
+  --border: #D9CBB2;
+  --divider: #E1D4BE;
+  --active: #DFD3B7;
+  --shadow: 0 12px 34px rgba(73, 59, 44, 0.08);
+  /* legacy compat */
+  --ivory: var(--bg);
+  --cream: var(--bg-2);
+  --surface: var(--card);
+  --ink: var(--text);
+  --ink-soft: #786B58;
+  --sage: #596B45;
+  --sage-dark: #6F8255;
+  --sage-soft: #EDE2CE;
+  --gold: #B08A4A;
+  --gold-soft: #EDE2CE;
+  --line: var(--border);
+  --line-soft: #E1D4BE;
+  --danger-soft: #EDE0D8;
+  --shadow-soft: var(--shadow);
+  --icon-primary: #746044;
+  --icon-secondary: #786B58;
+  --icon-active: #596B45;
+  --icon-muted: #B0A18A;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -7193,7 +7246,7 @@ html, body { max-width: 100%; overflow-x: hidden; }
   width: 100%;
 }
 .mushaf-tasmee-inline .mushaf-tasmee-panel {
-  max-height: 40vh;
+  max-height: min(72vh, 620px);
   border-radius: 14px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
 }
@@ -7201,10 +7254,13 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .mushaf-tasmee-panel {
   width: 100%;
   max-width: 780px;
-  max-height: 94vh;
+  max-height: 94dvh;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
   background: #fffdf8;
   color: #17251f;
@@ -7270,13 +7326,104 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .mushaf-tasmee-summary { margin: 0; font-size: 12px; color: #52635c; }
 .mushaf-tasmee-error { margin: 0; font-size: 12px; color: #b91c1c; line-height: 1.6; }
-.mushaf-tasmee-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-.mushaf-tasmee-actions.is-sticky {
+.mushaf-tasmee-actions {
   position: sticky;
   bottom: 0;
-  padding-top: 6px;
-  background: linear-gradient(to top, #fffdf8 65%, rgba(255, 253, 248, 0));
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 8px 0 calc(2px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, #fffdf8 78%, rgba(255, 253, 248, 0));
 }
+.mushaf-tasmee-actions button {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+.mushaf-tasmee-actions.is-sticky { padding-top: 6px; }
+.mushaf-tasmee-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mushaf-tasmee-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(15, 95, 78, 0.18);
+  background: rgba(15, 95, 78, 0.04);
+  cursor: pointer;
+}
+.mushaf-tasmee-check input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: #0f766e;
+  flex: none;
+}
+.mushaf-tasmee-check span { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.mushaf-tasmee-check strong { font-size: 12.5px; color: #0b5c48; }
+.mushaf-tasmee-check small { font-size: 11px; line-height: 1.5; color: #52635c; }
+.mushaf-tasmee-check input:disabled + span strong { color: #0f766e; }
+.mushaf-tasmee-word.is-warn {
+  background: rgba(250, 204, 21, 0.24);
+  color: #713f12;
+  text-decoration: underline wavy #eab308;
+}
+.mushaf-tasmee-mistakes.is-warn-list li { background: rgba(250, 204, 21, 0.14); }
+.mushaf-tasmee-mistakes.is-warn-list .mushaf-tasmee-mistake-word { color: #713f12; }
+
+/* شاشة تجهيز المحاكي والعد التنازلي قبل بدء الاستماع */
+.tasmee-prep {
+  position: fixed;
+  inset: 0;
+  z-index: 2800;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(10, 20, 14, 0.55);
+  backdrop-filter: blur(2px);
+}
+.tasmee-prep-card {
+  width: min(300px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 16px;
+  border-radius: 18px;
+  background: var(--card, #fffdf8);
+  color: var(--text, #17251f);
+  border: 1px solid var(--border, rgba(15, 95, 78, 0.22));
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.32);
+  text-align: center;
+}
+.tasmee-prep-label { font-size: 13px; font-weight: 700; line-height: 1.6; }
+.tasmee-prep-count {
+  font-size: 44px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--primary, #0f766e);
+  font-variant-numeric: tabular-nums;
+}
+.tasmee-prep-bar {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--primary, #0f766e) 16%, transparent);
+}
+.tasmee-prep-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--primary, #0f766e), var(--h-gold, #b8892f));
+  transition: width 0.25s ease;
+}
+.tasmee-prep-card small { font-size: 11px; color: var(--muted, #52635c); }
 .mushaf-tasmee-bar {
   display: flex;
   align-items: center;
@@ -7402,7 +7549,10 @@ html, body { max-width: 100%; overflow-x: hidden; }
 [data-theme="dark"] .mushaf-tasmee-bar { color: var(--accent, #7fd1b5); }
 [data-theme="dark"] .mushaf-tasmee-scope { background: #1d2621; color: var(--text, #e7efe9); border-color: var(--border, #2d3a33); }
 [data-theme="dark"] .mushaf-tasmee-word.is-pending { background: rgba(255, 255, 255, 0.08); }
-[data-theme="dark"] .mushaf-tasmee-actions.is-sticky { background: linear-gradient(to top, #161d19 65%, rgba(22, 29, 25, 0)); }
+[data-theme="dark"] .mushaf-tasmee-actions { background: linear-gradient(to top, #161d19 78%, rgba(22, 29, 25, 0)); }
+[data-theme="dark"] .mushaf-tasmee-check { background: rgba(255, 255, 255, 0.04); border-color: var(--border, #2d3a33); }
+[data-theme="dark"] .mushaf-tasmee-check strong { color: var(--accent, #7fd1b5); }
+[data-theme="dark"] .mushaf-tasmee-check small { color: var(--muted, #b0b5a9); }
 .mushaf-tasmee-listening { color: #0f766e; font-weight: 700; }
 .mushaf-tasmee-word.is-pending.is-shown { color: #334155; background: rgba(0, 0, 0, 0.05); filter: none; }
 
@@ -7414,9 +7564,10 @@ html, body { max-width: 100%; overflow-x: hidden; }
   transform: translateX(-50%);
   z-index: 2100;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   gap: 6px;
+  height: 46px;
 }
 .tasmee-recorder-bar {
   display: flex;
@@ -7445,9 +7596,10 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .tasmee-recorder-btn:hover { background: color-mix(in srgb, var(--primary) 12%, var(--card)); }
 .tasmee-recorder-btn.is-stop {
-  background: var(--danger);
-  border-color: var(--danger);
-  color: #fff;
+  background: var(--bg-2, #f1f5f2);
+  border-color: var(--border);
+  color: #b91c1c;
+  box-shadow: none;
 }
 .tasmee-recorder-btn.is-resume {
   background: color-mix(in srgb, var(--success, #15803d) 22%, var(--card));
@@ -7460,6 +7612,81 @@ html, body { max-width: 100%; overflow-x: hidden; }
   background: color-mix(in srgb, var(--card) 88%, transparent);
   padding: 2px 8px;
   border-radius: 8px;
+}
+.tasmee-recorder-error {
+  max-width: min(92vw, 420px);
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.7;
+  color: #fff;
+  background: #b91c1c;
+  border-radius: 10px;
+  padding: 7px 11px;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+.tasmee-error-action {
+  display: inline-block;
+  margin-inline-start: 8px;
+  padding: 3px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mushaf-tasmee-coach {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--primary, #0f766e) 28%, var(--border));
+  background: color-mix(in srgb, var(--primary, #0f766e) 7%, var(--card, #fffdf8));
+}
+.mushaf-tasmee-coach h4 {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--primary, #0f766e);
+}
+.mushaf-tasmee-coach-text {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.95;
+  white-space: pre-line;
+  color: var(--text, #17251f);
+}
+.mushaf-tasmee-coach-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mushaf-tasmee-coach-actions small {
+  font-size: 11px;
+  color: var(--muted, #52635c);
+}
+.mushaf-tasmee-coach-form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mushaf-tasmee-coach-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border, rgba(15, 95, 78, 0.22));
+  background: var(--bg-2, #f1f5f2);
+  color: var(--text, #17251f);
+  font: inherit;
+  font-size: 13px;
+}
+.mushaf-tasmee-coach-form input::placeholder {
+  color: var(--muted, #52635c);
 }
 
 /* تسميع داخل المصحف: تمييز الكلمات دون أي تغيير في الخط أو الترتيب أو المواضع. */
@@ -7485,11 +7712,13 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .tasmee-recorder-wrap {
   transition: opacity 0.18s ease, transform 0.18s ease;
 }
-.tasmee-recorder-wrap.is-speaking {
+.tasmee-recorder-wrap.is-speaking,
+.tasmee-recorder-wrap.is-hidden {
   opacity: 0;
   transform: translate(-50%, 14px);
   pointer-events: none;
 }
+.tasmee-recorder-wrap.is-hidden { visibility: hidden; }
 .tasmee-recorder-bar {
   gap: 10px;
   padding: 8px 12px;
@@ -7509,9 +7738,10 @@ html, body { max-width: 100%; overflow-x: hidden; }
 }
 .tasmee-recorder-btn:active { transform: scale(0.94); }
 .tasmee-recorder-btn.is-stop {
-  background: linear-gradient(160deg, #ef4444, #b91c1c);
-  border-color: #b91c1c;
-  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.42);
+  background: var(--bg-2, #f1f5f2);
+  border-color: var(--border);
+  color: #b91c1c;
+  box-shadow: none;
 }
 
 /* Tasmee display-mode choice inside the ayah menu sheet */

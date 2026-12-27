@@ -3,6 +3,7 @@ import { loadPageMap, loadTajweed, tajweedText, type PageMap, type TajweedData }
 import { surahs } from "../../data/surahs";
 import { useHistoryBack } from "../../lib/useHistoryBack";
 import { ayahKey, loadHafsAyahs, loadHafsOrder, type HafsAyah } from "../../lib/mushafText";
+import { splitMushafWords } from "../../lib/mushafWords";
 import { selectionAfterTap } from "../../lib/ayahSelectionCore";
 import { loadSettings } from "../../lib/appStore";
 import { useKeepScreenAwake } from "../../lib/useKeepScreenAwake";
@@ -29,15 +30,10 @@ const HIDDEN_KEY = "thimar.mushaf.hidden.v1";
 const BASMALA = "بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ";
 const LONG_PRESS_MS = 480;
 
-/* علامات زخرفية/وقف قائمة بذاتها (مثل ۞) ليست كلمات في تخطيط الصفحة،
-   وتعدادها ككلمة كان يُزيح فهرس الكلمات فيختلّ نص الآية وترتيبه. */
-const STANDALONE_MARK = /^[\s\u0610-\u061A\u06D6-\u06ED\u08D3-\u08FF\u200E\u200F\uFEFF]+$/;
-
-/** كلمات الآية بنفس التقسيم الذي يعتمده تخطيط الصفحة المطبوع. */
+/** كلمات الآية بنفس التقسيم الذي يعتمده تخطيط الصفحة المطبوع (علامة زخرفية
+   قائمة بذاتها مثل ۞ ليست كلمة؛ تعدادها ككلمة كان يُزيح فهرس الكلمات). */
 function ayahWords(encoded: string): string[] {
-  return tajweedText(encoded)
-    .split(/\s+/)
-    .filter((word) => word.length > 0 && !STANDALONE_MARK.test(word));
+  return splitMushafWords(tajweedText(encoded));
 }
 
 function arabicNumber(value: number): string {
@@ -880,10 +876,31 @@ export default function MushafPagesText({
                                       <span
                                         className={`mushaf-tasmee-inline-word is-${status}${current ? " is-current" : ""}${hiddenWord ? " is-hidden-word" : ""}${revealed ? " is-revealed" : ""}`}
                                         data-tasmee-index={ti}
-                                        onClick={(event) => {
-                                          if (status !== "bad") return;
+                                        onPointerDown={(event) => {
+                                          /* لا يصل اللمس إلى مرحلة المصحف فلا يُلغى النقر ولا يتغيّر التحديد. */
                                           event.stopPropagation();
-                                          /* الضغط على الكلمة الخاطئة: إظهارها ونطقها الصحيح (قابل للتكرار). */
+                                        }}
+                                        onClick={(event) => {
+                                          event.stopPropagation();
+                                          /* الكلمة المخفية: تظهر مؤقتًا ثم تختفي مرة أخرى. */
+                                          if (status === "pending") {
+                                            setTasmeeRevealed((prev) => {
+                                              const next = new Set(prev);
+                                              next.add(ti);
+                                              return next;
+                                            });
+                                            window.setTimeout(() => {
+                                              setTasmeeRevealed((prev) => {
+                                                if (!prev.has(ti)) return prev;
+                                                const next = new Set(prev);
+                                                next.delete(ti);
+                                                return next;
+                                              });
+                                            }, 2500);
+                                            return;
+                                          }
+                                          if (status === "ok") return;
+                                          /* الكلمة الخاطئة أو المنبَّه عليها: إظهارها ونطق الصحيح (قابل للتكرار). */
                                           setTasmeeRevealed((prev) => {
                                             if (prev.has(ti)) return prev;
                                             const next = new Set(prev);
@@ -968,7 +985,12 @@ export default function MushafPagesText({
           onRevealChange={setTasmeeRevealAll}
           onActiveChange={(active) => {
             setTasmeeActive(active);
-            if (!active) {
+            if (active) {
+              /* عند البدء يُزال تحديد الآيات نهائيًا ويُقفل التحديد أثناء المحاكاة. */
+              clearSelection();
+              setTasmeeRevealed(new Set());
+              setTasmeeRevealAll(false);
+            } else {
               setTasmeeRevealed(new Set());
               setTasmeeRevealAll(false);
             }

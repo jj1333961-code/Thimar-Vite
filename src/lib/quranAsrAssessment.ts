@@ -210,7 +210,7 @@ function substitutionCostNormalized(a: string, b: string): number {
   if (a === b) return 0;
   const distance = levenshtein(a, b);
   const ratio = distance / Math.max(a.length, b.length);
-  if (distance <= 1 || ratio <= 0.2) return 0.15; // اختلاف إملائي/تعرّف طفيف
+  if (distance <= 1 || ratio <= 0.25) return 0.15; // اختلاف إملائي/تعرّف طفيف
   return Math.min(1, 0.45 + ratio * 0.55);
 }
 
@@ -224,7 +224,7 @@ function align(spoken: SpokenWord[], expected: AssessmentRefWord[]): AlignmentCe
   if (n === 0) return expected.map(() => ({ cost: OMISSION_COST, op: "omission" as AlignmentOp }));
   if (m === 0) return spoken.map(() => ({ cost: INSERTION_COST, op: "insertion" as AlignmentOp }));
 
-  const width = Math.max(40, Math.ceil(Math.abs(n - m)) + 24);
+  const width = Math.max(60, Math.ceil(Math.abs(n - m)) + 32);
   const ratio = m / n;
   /* تطبيع الكلمات المنطوقة مرة واحدة، بدل تكرار التطبيع لكل خلية في النطاق. */
   const spokenNormalized = spoken.map((word) => normalizeQuranAsrWord(word.text));

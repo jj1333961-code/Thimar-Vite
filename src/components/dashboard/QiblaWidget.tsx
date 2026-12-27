@@ -119,7 +119,7 @@ export default function QiblaWidget() {
           <svg className="qibla-compass" viewBox="0 0 220 220" role="img" aria-label="بوصلة القبلة: السهم بالكعبة يشير إلى اتجاه القبلة">
             <defs>
               <linearGradient id="qiblaNeedle" x1="0" y1="1" x2="0" y2="0">
-                <stop offset="0%" stopColor="#0f5f4e" />
+                <stop offset="0%" stopColor="var(--primary)" />
                 <stop offset="100%" stopColor="#1a8f74" />
               </linearGradient>
             </defs>

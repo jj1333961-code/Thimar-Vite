@@ -13,11 +13,13 @@ public class HifzAlarmReceiver extends BroadcastReceiver {
     String body = intent.getStringExtra("body");
     String tag = intent.getStringExtra("tag");
     String safeTag = (tag == null || tag.trim().isEmpty()) ? "hifz-reminder" : tag.trim();
+    String url = intent.getStringExtra("url");
+    if (url == null || url.trim().isEmpty()) url = "/path";
     NotificationHelper.show(
         context.getApplicationContext(),
         title == null || title.trim().isEmpty() ? "ثمار" : title,
         body == null ? "" : body,
-        "/",
+        url,
         safeTag);
     LaunchLog.add(context, "عرض إشعار حفظ: " + safeTag);
   }

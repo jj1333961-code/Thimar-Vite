@@ -119,8 +119,8 @@ export default function MushafAyahMenu({
 
   /* الجولة: ثمانية أزرار حول المركز بحجم مصغّر يناسب الشاشة مع إبقاء القائمة داخلها. */
   const layout = useMemo(() => {
-    const size = viewport.width < 380 ? 38 : 42;
-    const radius = Math.max(64, Math.min(84, Math.min(viewport.width, viewport.height) / 4.9));
+    const size = viewport.width < 380 ? 42 : viewport.width < 768 ? 50 : 58;
+    const radius = Math.max(72, Math.min(110, Math.min(viewport.width, viewport.height) / 4.2));
     const side = radius + size / 2 + 8;
     const minX = side;
     const maxX = Math.max(minX, viewport.width - side);
@@ -209,7 +209,7 @@ export default function MushafAyahMenu({
     { key: "pin", label: "علامة مرجعية", run: handleBookmark, active: marked },
     { key: "note", label: "ملاحظة شخصية", run: openNotes },
     { key: "copy", label: "نسخ الآيات", run: () => void handleCopy() },
-    { key: "mic", label: "تسميع الآيات", run: () => (onStartTasmee ? onStartTasmee(false) : setSheet("recite")) },
+    { key: "mic", label: "علامة التسميع", run: () => (onStartTasmee ? onStartTasmee(false) : setSheet("recite")) },
   ];
 
   return (

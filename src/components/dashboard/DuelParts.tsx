@@ -218,7 +218,7 @@ export function ChatPanel({
 
 /** ألوان المجموعات في الغرفة: لون ثابت ومختلف لكل اسم مجموعة. */
 export const GROUP_COLORS = [
-  "#0f5f4e",
+  "var(--primary)",
   "#c9973a",
   "#3b6fb6",
   "#a64b7a",
