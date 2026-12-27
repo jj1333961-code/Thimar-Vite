@@ -39,9 +39,11 @@ function walk(dir) {
     const relDir = relative(root, full).split(sep).join("/");
     if (st.isDirectory()) {
       if (relDir === "updates" || relDir.startsWith("updates/")) return result;
+      // أصول /offline تُقدَّم من الخادم/الحزمة وليست ملفات تحديث تفاضلي.
+      if (relDir === "offline" || relDir.startsWith("offline/")) return result;
       result.push(...walk(full));
     } else {
-      if (relDir.startsWith("updates/")) return result;
+      if (relDir.startsWith("updates/") || relDir.startsWith("offline/")) return result;
       result.push(full);
     }
   }
