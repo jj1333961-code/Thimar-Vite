@@ -641,7 +641,10 @@ export default function SettingsPage({
         const availableResource = Number(metadata.resourceVersionCode ?? available);
         const installedResource = installedResourceVersion();
         const needsResource = assetOnly && (installedResource === null || availableResource > installedResource);
-        if (available > installedCode || needsResource) {
+        // For asset-only updates, "available" depends on the resource version,
+        // not the (unchanged) native APK versionCode.
+        const showAvailable = assetOnly ? needsResource : (available > installedCode);
+        if (showAvailable) {
           setUpdateStatus("available");
           setUpdateVersion(String(metadata.versionName ?? metadata.versionCode));
           setUpdateReleaseNotes(metadata.releaseNotes ?? null);
@@ -655,6 +658,9 @@ export default function SettingsPage({
               ? (isArabic ? "يتوفر تحديث موارد صغير (بدون تنزيل APK)" : "A small resource update is available (no APK download)")
               : (isArabic ? "يتوفر تحديث جديد لثمار" : "A new update is available for Thimar"),
           );
+        } else if (assetOnly) {
+          setUpdateStatus("latest");
+          setUpdateMessage(isArabic ? "أنت تستخدم أحدث إصدار من تطبيق ثمار." : "You are using the latest version of Thimar.");
         } else if (available === installedCode) {
           setUpdateStatus("latest");
           setUpdateMessage(isArabic ? "أنت تستخدم أحدث إصدار من تطبيق ثمار." : "You are using the latest version of Thimar.");

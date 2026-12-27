@@ -1,10 +1,10 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.31",
-  "versionCode": 54,
-  "resourceVersionName": "1.11.31",
-  "resourceVersionCode": 54,
+  "versionName": "1.11.32",
+  "versionCode": 55,
+  "resourceVersionName": "1.11.32",
+  "resourceVersionCode": 55,
   "nativeVersionCode": 53,
   "minSupportedVersionCode": 1,
   "available": true,
@@ -63,6 +63,10 @@
     {
       "versionName": "1.11.30",
       "versionCode": 53
+    },
+    {
+      "versionName": "1.11.32",
+      "versionCode": 55
     }
   ],
   "releaseDate": "2026-12-27",
@@ -70,32 +74,26 @@
   "releaseNotes": {
     "ar": {
       "features": [],
-      "improvements": [
-        "تحميل صوت القارئ كملف واحد لكل سورة بدلاً من ملف كل آية، لتقليل إشعارات التحميل."
-      ],
+      "improvements": [],
       "bugFixes": [
-        "إصلاح انخفاض/صمت الصوت بين الآيات عند تشغيل التلاوة (preload=auto).",
-        "إزالة الإشعارات المتكررة أثناء تحميل عدة ملفات (setOnlyAlertOnce)."
+        "إصلاح إعادة ظهور نافذة التحديث بعد اكتمال تحديث الموارد."
       ],
       "securityUpdates": []
     },
     "en": {
       "features": [],
-      "improvements": [
-        "Reciter audio now downloads as one file per surah (instead of one file per ayah), reducing download notifications."
-      ],
+      "improvements": [],
       "bugFixes": [
-        "Fixed audio dip/silence between ayahs during recitation playback (preload=auto).",
-        "Removed repeated notifications during multi-file downloads (setOnlyAlertOnce)."
+        "Fixed the update prompt reappearing after a resource update completes."
       ],
       "securityUpdates": []
     }
   },
   "shortDescription": {
-    "ar": "تحديث موارد 1.11.31 — تحميل صوت القارئ كملف واحد لكل سورة (إشعارات أقل)، وإصلاح فجوة/انخفاض الصوت بين الآيات.",
-    "en": "Resource update 1.11.31 — reciter audio downloads as one file per surah (fewer notifications), and fix the audio gap/dip between ayahs."
+    "ar": "تحديث 1.11.32 — إصلاح إعادة ظهور نافذة التحديث بعد اكتمال تحديث الموارد.",
+    "en": "Update 1.11.32 — fix the update prompt reappearing after a resource update completes."
   },
-  "resourceSize": 1944923,
+  "resourceSize": 1944919,
   "fileName": "thimar-1.11.30-release.apk",
   "fileSize": 90551278,
   "sha256": "f96de73bf2b3acd4d98e3d9357d39f7e7f570c23006071fa5a9c2a735a0f9288",

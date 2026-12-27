@@ -340,8 +340,14 @@ export default function UpdatePrompt() {
           const assetOnly = meta.assetOnly === true || meta.apkRequired === false;
           const latestResource = Number(meta.resourceVersionCode ?? latest);
           const currentResource = installedResourceVersion();
-          const needsAssetUpdate = assetOnly && (currentResource === null || latestResource > currentResource);
-          if ((current !== null && latest > current) || needsAssetUpdate) {
+          // For asset-only (resource) updates the prompt must depend on the
+          // resource version, not the native APK versionCode — otherwise the
+          // prompt reappears after every successful resource update because
+          // the native version never changes.
+          const needsUpdate = assetOnly
+            ? (currentResource === null || latestResource > currentResource)
+            : (current !== null && latest > current);
+          if (needsUpdate) {
             setAvailableVersion(latest);
             const displaySize = assetOnly ? meta.resourceSize : meta.fileSize;
             if (typeof displaySize === "number") setAvailableSize(displaySize);
