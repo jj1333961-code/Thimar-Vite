@@ -57,4 +57,5 @@ jobs:
           THIMAR_PUSH_SECRET: ${{ secrets.THIMAR_PUSH_SECRET }}
           SUPABASE_FUNCTION_URL: https://jbsvmpiwdwowizzfzlqr.supabase.co/functions/v1/send-update-notification
           NOTIFY_ONLY: "true"
+          VERSION_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.event.release.tag_name }}
         run: bash scripts/publish-android-update.sh
