@@ -5,8 +5,8 @@
  * وحد Cloudflare لكل ملف 25 م.ب. لذلك لا يُشحن داخل حزمة الموقع. يُحمَّل من
  * مصادر خارجية مجانية (jsDelivr ← cdnjs) ويُخزَّن محليًا في Cache Storage
  * للاستخدام دون اتصال. في التطوير يُخدم من node_modules على `/assets/wasm/*`.
- * ترتيب المصادر: نفس النطاق ← رابط R2 المضبوط في البناء (VITE_ORT_WASM_BASE)
- * ← cdnjs (احتياطي للموقع الحالي على Freebuff Sites).
+ * ترتيب المصادر: نسخة الحزمة المضمَّنة ← نفس النطاق ← رابط R2 المضبوط في البناء
+ * (VITE_ORT_WASM_BASE) ← cdnjs (احتياطي للموقع الحالي على Freebuff Sites).
  *
  * لا يُستخدم أي ملف قبل التحقق من حجمه وبصمته. والنسخة المتحقَّقة تُحفظ في
  * Cache Storage، فلا يُنزَّل الملف مرة أخرى في كل فتح للتطبيق.
@@ -123,6 +123,52 @@ async function downloadVerified(
 }
 
 /**
+ * يستخدم نسخة WASM المضمَّنة داخل الحزمة (/offline/v1) إن وُجدت، بلا أي شبكة.
+ * على الويب العادي لا توجد حزمة (assets فارغة) فيعود null ويُتبع مسار التنزيل.
+ */
+async function loadBundledWasm(): Promise<OrtWasmPaths | null> {
+  try {
+    const manifestRes = await fetch("/offline/v1/manifest.json", { cache: "no-store" });
+    if (!manifestRes.ok) return null;
+    const text = await manifestRes.text();
+    if (!text.trimStart().startsWith("{")) return null;
+    const manifest = JSON.parse(text) as {
+      schema?: number;
+      assetBase?: string;
+      assets?: Array<{ path?: string; label?: string }>;
+    };
+    if (manifest.schema !== 1 || !Array.isArray(manifest.assets)) return null;
+    const wasmAsset = manifest.assets.find((item) => item.label === "wasm");
+    const loaderAsset = manifest.assets.find((item) => item.label === "wasm-loader");
+    if (!wasmAsset?.path) return null;
+    const base = typeof manifest.assetBase === "string" && manifest.assetBase ? manifest.assetBase : "/offline/v1/";
+    const root = base.startsWith("/") ? base : `/${base}`;
+    const url = (path: string) => `${root.replace(/\/?$/, "/")}${path.replace(/^\/+/, "")}`;
+    const wasmRes = await fetch(url(wasmAsset.path), { cache: "no-store" });
+    if (!wasmRes.ok) return null;
+    const wasmBytes = await wasmRes.arrayBuffer();
+    if (!(await verifyOrtBytes(wasmBytes, ORT_WASM_BYTES, ORT_WASM_SHA256))) return null;
+    const paths: OrtWasmPaths = { wasm: objectUrl(wasmBytes, "application/wasm") };
+    if (loaderAsset?.path) {
+      try {
+        const loaderRes = await fetch(url(loaderAsset.path), { cache: "no-store" });
+        if (loaderRes.ok) {
+          const loaderBytes = await loaderRes.arrayBuffer();
+          if (await verifyOrtBytes(loaderBytes, ORT_LOADER_BYTES, ORT_LOADER_SHA256)) {
+            paths.mjs = objectUrl(loaderBytes, "text/javascript");
+          }
+        }
+      } catch {
+        /* المحمّل اختياري */
+      }
+    }
+    return paths;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * يجهّز مساري wasm و mjs لـonnxruntime-web.
  *
  * - يعيد روابط blob من نسخة محلية متحقَّقة بعد أول تنزيل.
@@ -130,6 +176,8 @@ async function downloadVerified(
  * - إذا تعذّر `wasm` يفشل بخطأ صريح؛ لا تنفيذ بلا تحقق.
  */
 export async function resolveOrtWasmPaths(): Promise<OrtWasmPaths> {
+  const bundled = await loadBundledWasm();
+  if (bundled) return bundled;
   const cache = await openWasmCache();
 
   const [wasmBytes, loaderBytes] = await Promise.all([
