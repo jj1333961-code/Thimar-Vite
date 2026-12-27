@@ -102,9 +102,9 @@
     "en": "Update 1.11.30 — fix Tasmee engine setup, and Quran search from an icon at the top of the Mushaf page with full results in the Mushaf font."
   },
   "resourceSize": 4480018,
-  "fileName": "thimar-1.11.29-release.apk",
-  "fileSize": 90525956,
-  "sha256": "4e1e877325ff0b01b357864adfc41520d687d9b066960af773e89296b1f88f46",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.29/thimar-1.11.29-release.apk",
+  "fileName": "thimar-1.11.30-release.apk",
+  "fileSize": 90551278,
+  "sha256": "f96de73bf2b3acd4d98e3d9357d39f7e7f570c23006071fa5a9c2a735a0f9288",
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.30/thimar-1.11.30-release.apk",
   "nativeVersionName": "1.11.30"
 }
