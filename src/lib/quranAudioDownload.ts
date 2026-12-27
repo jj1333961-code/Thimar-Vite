@@ -664,11 +664,6 @@ export async function startMultiSurahDownload(
       loadedBytes: baseLoaded,
       totalBytes: baseTotal,
     }, true);
-    void showSystemNotification(
-      mode === "all" ? "تحميل القرآن كاملًا" : "تحميل السور",
-      `${name} — سورة ${surah} (${done + 1}/${targets.length})`,
-      { tag: `dl-${key}` },
-    );
     try {
       const result = await cacheSurahFiles(
         key,

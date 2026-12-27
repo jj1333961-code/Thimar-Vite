@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ayahAudioUrl, reciters, surahAudioUrl } from "../../data/reciters";
+import { reciters, surahAudioUrl } from "../../data/reciters";
 import { surahs } from "../../data/surahs";
-import { surahAyahCounts } from "../../data/juzSurahs";
 import {
   cancelDownload,
   downloadPercent,
@@ -44,18 +43,6 @@ function surahName(number: number) {
   return surahs.find((item) => item.n === number)?.name ?? `سورة ${number}`;
 }
 
-/* بداية الرقم العام لكل سورة: الفاتحة 1، البقرة 8، ... */
-function globalStartOf(surah: number): number {
-  let total = 1;
-  for (let index = 0; index < surah - 1; index += 1) total += surahAyahCounts[index] ?? 0;
-  return total;
-}
-
-function ayahUrlsOfSurah(reciterId: string, surah: number): string[] {
-  const start = globalStartOf(surah);
-  const count = surahAyahCounts[surah - 1] ?? 0;
-  return Array.from({ length: count }, (_, index) => ayahAudioUrl(reciterId, start + index));
-}
 
 function ensureNotificationPermission() {
   try {
@@ -139,9 +126,9 @@ export default function QuranAudioDownloads({
       return {
         key: reciter.id,
         name: reciter.name,
-        subtitle: "آية بآية",
+        subtitle: "ملف السورة كاملة",
         mode: "ayah",
-        urlsFor: (surah) => ayahUrlsOfSurah(reciter.id, surah),
+        urlsFor: (surah) => [surahAudioUrl(reciter.id, surah)],
       };
     });
     const catalog: ReciterOption[] = timingReciters.map((reciter) => ({

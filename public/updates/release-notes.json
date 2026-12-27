@@ -2,6 +2,39 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionName": "1.11.31",
+      "versionCode": 54,
+      "releaseDate": "2026-12-27",
+      "shortDescription": {
+        "ar": "تحديث موارد 1.11.31 — تحميل صوت القارئ كملف واحد لكل سورة (إشعارات أقل)، وإصلاح فجوة/انخفاض الصوت بين الآيات.",
+        "en": "Resource update 1.11.31 — reciter audio downloads as one file per surah (fewer notifications), and fix the audio gap/dip between ayahs."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [],
+          "improvements": [
+            "تحميل صوت القارئ كملف واحد لكل سورة بدلاً من ملف لكل آية، لتقليل إشعارات التحميل."
+          ],
+          "bugFixes": [
+            "إصلاح انخفاض/صمت الصوت بين الآيات عند تشغيل التلاوة (preload=auto).",
+            "إزالة الإشعارات المتكررة أثناء تحميل عدة ملفات (setOnlyAlertOnce)."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [],
+          "improvements": [
+            "Reciter audio now downloads as one file per surah (instead of one file per ayah), reducing download notifications."
+          ],
+          "bugFixes": [
+            "Fixed audio dip/silence between ayahs during recitation playback (preload=auto).",
+            "Removed repeated notifications during multi-file downloads (setOnlyAlertOnce)."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
       "versionName": "1.11.30",
       "versionCode": 53,
       "releaseDate": "2026-12-27",

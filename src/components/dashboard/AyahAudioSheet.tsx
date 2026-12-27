@@ -399,6 +399,7 @@ export default function AyahAudioSheet({
     if (!selectedTimingReciter) {
       const resolvedAyahSrc = await resolveAudioSrc(ayahAudioUrl(reciterId, ayah.global));
       return new Promise((resolve) => {
+        audio.preload = "auto";
         audio.src = resolvedAyahSrc.src;
         let stopWatch: () => void = () => undefined;
         /* توقيت الكلمات الحقيقي من quran.com (مقاطع كل كلمة داخل ملف الآية). */
@@ -531,6 +532,7 @@ export default function AyahAudioSheet({
       stopResolverRef.current = () => finish(false);
       audio.onended = () => finish(true);
       audio.onerror = () => finish(false);
+      audio.preload = "auto";
       audio.src = src;
       void audio.play().then(() => undefined, () => finish(false));
     });

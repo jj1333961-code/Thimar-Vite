@@ -108,7 +108,7 @@ public final class NotificationHelper {
         .setContentText(text)
         .setStyle(new NotificationCompat.BigTextStyle().bigText(text))
         .setAutoCancel(true)
-        .setOnlyAlertOnce(false)
+        .setOnlyAlertOnce(true)
         .setPriority(NotificationCompat.PRIORITY_HIGH)
         .setCategory(NotificationCompat.CATEGORY_MESSAGE)
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

@@ -1,15 +1,15 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.30",
-  "versionCode": 53,
-  "resourceVersionName": "1.11.30",
-  "resourceVersionCode": 53,
+  "versionName": "1.11.31",
+  "versionCode": 54,
+  "resourceVersionName": "1.11.31",
+  "resourceVersionCode": 54,
   "nativeVersionCode": 53,
   "minSupportedVersionCode": 1,
   "available": true,
-  "apkRequired": true,
-  "assetOnly": false,
+  "apkRequired": false,
+  "assetOnly": true,
   "assetManifestUrl": "https://thimar.freebuff.page/updates/web-manifest.json",
   "versionHistory": [
     {
@@ -69,39 +69,33 @@
   "publishedAt": "2026-12-27",
   "releaseNotes": {
     "ar": {
-      "features": [
-        "البحث في القرآن الكريم من أيقونة البحث أعلى صفحة المصحف، مع عرض كل النتائج كاملة في صناديق بخط المصحف."
-      ],
+      "features": [],
       "improvements": [
-        "تجهيز محرك التسميع أسرع: يُقرأ النموذج والمرجع وملفات التشغيل مرة واحدة فقط، ويبدأ التجهيز فور فتح شاشة التسميع.",
-        "إزالة خانتي البحث الطويلتين من الصفحة الرئيسية للمصحف («ابحث في القرآن…» و«ابحث باسم السورة…»)."
+        "تحميل صوت القارئ كملف واحد لكل سورة بدلاً من ملف كل آية، لتقليل إشعارات التحميل."
       ],
       "bugFixes": [
-        "إصلاح بقاء رسالة «جارٍ تجهيز محرك التسميع» مدة طويلة على الهاتف.",
-        "إصلاح قصّ نتائج البحث في القرآن وعدم ظهور الآية كاملة."
+        "إصلاح انخفاض/صمت الصوت بين الآيات عند تشغيل التلاوة (preload=auto).",
+        "إزالة الإشعارات المتكررة أثناء تحميل عدة ملفات (setOnlyAlertOnce)."
       ],
       "securityUpdates": []
     },
     "en": {
-      "features": [
-        "Search the Quran from a search icon at the top of the Mushaf page. All results show in full in boxes with the Mushaf font."
-      ],
+      "features": [],
       "improvements": [
-        "Faster Tasmee engine setup: the model, reference and runtime files are read once only, and setup starts as soon as the Tasmee screen opens.",
-        "Removed the two long search boxes from the main Mushaf page (Quran search and Surah name search)."
+        "Reciter audio now downloads as one file per surah (instead of one file per ayah), reducing download notifications."
       ],
       "bugFixes": [
-        "Fixed the Tasmee engine setup staying on its loading message for a long time on phones.",
-        "Fixed Quran search results being clipped instead of showing the full ayah."
+        "Fixed audio dip/silence between ayahs during recitation playback (preload=auto).",
+        "Removed repeated notifications during multi-file downloads (setOnlyAlertOnce)."
       ],
       "securityUpdates": []
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.30 — إصلاح تجهيز محرك التسميع، والبحث في القرآن من أيقونة أعلى صفحة المصحف مع نتائج كاملة بخط المصحف.",
-    "en": "Update 1.11.30 — fix Tasmee engine setup, and Quran search from an icon at the top of the Mushaf page with full results in the Mushaf font."
+    "ar": "تحديث موارد 1.11.31 — تحميل صوت القارئ كملف واحد لكل سورة (إشعارات أقل)، وإصلاح فجوة/انخفاض الصوت بين الآيات.",
+    "en": "Resource update 1.11.31 — reciter audio downloads as one file per surah (fewer notifications), and fix the audio gap/dip between ayahs."
   },
-  "resourceSize": 4480018,
+  "resourceSize": 1944923,
   "fileName": "thimar-1.11.30-release.apk",
   "fileSize": 90551278,
   "sha256": "f96de73bf2b3acd4d98e3d9357d39f7e7f570c23006071fa5a9c2a735a0f9288",
