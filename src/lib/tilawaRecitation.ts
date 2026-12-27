@@ -60,17 +60,6 @@ export function readTilawaTierOverride(): "lite" | "full" | null {
   }
 }
 
-/*
- * تخزين لا يحتفظ بشيء عند العمل من الحزمة المضمَّنة: النموذج يُقرأ من داخل التطبيق
- * مباشرة. بدون هذا كانت fetchModel() تنسخ النموذج المختار (٢٤٫٦ أو ٦٧٫٨ م.ب) إلى
- * Cache Storage فوق نسخته داخل الـAPK. لا يُحذف أي ملف مضمَّن هنا لأن الكتابة لا تحدث أصلًا.
- */
-const BUNDLED_STORAGE: TilawaStorage = {
-  get: async () => null,
-  put: async () => {},
-  delete: async () => {},
-  keys: async () => [],
-};
 
 export class OfflineAssetsError extends Error {
   constructor(message: string) {
@@ -462,6 +451,153 @@ export function scheduleTilawaPreload(): void {
   else window.setTimeout(start, 0);
 }
 
+/*
+ * يقرأ ملفًا مضمَّنًا من داخل التطبيق مرة واحدة فقط: يتحقق من الحجم والبصمة أثناء
+ * القراءة (بلا قراءة ثانية لاحقًا)، ويبلّغ عن التقدم بالبايتات.
+ */
+async function fetchVerifiedBundleAsset(
+  manifest: BundleManifest,
+  asset: BundleAsset,
+  subtle: SubtleCrypto,
+  onBytes?: (bytes: number) => void,
+): Promise<Uint8Array> {
+  const url = bundleUrl(manifest.assetBase, asset.path);
+  let res: Response;
+  try {
+    res = await fetch(url, { cache: "no-store" });
+  } catch {
+    throw new OfflineAssetsError(`تعذّر قراءة الملف المضمَّن ${asset.path}. أعد تثبيت التطبيق.`);
+  }
+  if (!res.ok) {
+    throw new OfflineAssetsError(`ملف مضمَّن مفقود: ${asset.path} (HTTP ${res.status}). أعد تثبيت التطبيق.`);
+  }
+  let bytes: Uint8Array;
+  if (res.body) {
+    const reader = res.body.getReader();
+    const out = new Uint8Array(asset.bytes);
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value || !value.length) continue;
+      if (received + value.length > asset.bytes) {
+        throw new OfflineAssetsError(`حجم غير مطابق للملف المضمَّن ${asset.path}. أعد تثبيت التطبيق.`);
+      }
+      out.set(value, received);
+      received += value.length;
+      onBytes?.(received);
+    }
+    if (received !== asset.bytes) {
+      throw new OfflineAssetsError(`حجم غير مطابق للملف المضمَّن ${asset.path}: ${received} بدل ${asset.bytes}.`);
+    }
+    bytes = out;
+  } else {
+    const raw = new Uint8Array(await res.arrayBuffer());
+    if (raw.length !== asset.bytes) {
+      throw new OfflineAssetsError(`حجم غير مطابق للملف المضمَّن ${asset.path}: ${raw.length} بدل ${asset.bytes}.`);
+    }
+    bytes = raw;
+    onBytes?.(raw.length);
+  }
+  const digest = await sha256Hex(subtle, bytes);
+  if (digest !== asset.sha256) {
+    throw new OfflineAssetsError(`بصمة غير مطابقة للملف المضمَّن ${asset.path}. أعد تثبيت التطبيق.`);
+  }
+  return bytes;
+}
+
+/**
+ * نسخة أندرويد المضمَّنة: نقرأ النموذج والمرجع وملفات ORT مرة واحدة فقط بالتوازي،
+ * ونتحقق منها، ثم نمرّر البايتات الجاهزة إلى محرك Tilawa حتى لا تُقرأ أو تُهشَّر
+ * مرة ثانية. كانت القراءة المزدوجة لكل الملفات (١١٠ م.ب) تجعل التجهيز يستغرق
+ * دقائق على الهاتف فيبدو كأنه متوقف.
+ */
+async function loadBundledTilawa(
+  bundle: BundleManifest,
+  subtle: SubtleCrypto,
+  onProgress?: (p: LoadProgress) => void,
+): Promise<Tilawa> {
+  const hasFull = bundle.assets.some((asset) => asset.label === "full");
+  const requestedTier = readTilawaTierOverride() ?? "lite";
+  const tier: "lite" | "full" = requestedTier === "full" && hasFull ? "full" : "lite";
+  const modelAsset = bundle.assets.find((asset) => asset.label === tier);
+  const referenceAsset = bundle.assets.find((asset) => asset.label === "reference");
+  const wasmAsset = bundle.assets.find((asset) => asset.label === "wasm");
+  const loaderAsset = bundle.assets.find((asset) => asset.label === "wasm-loader");
+  if (!modelAsset || !referenceAsset || !wasmAsset) {
+    const missing = !modelAsset ? "lite" : !referenceAsset ? "reference" : "wasm";
+    throw new OfflineAssetsError(`ملف مضمَّن مفقود: ${missing}. أعد تثبيت التطبيق.`);
+  }
+  const assets: BundleAsset[] = loaderAsset
+    ? [modelAsset, referenceAsset, wasmAsset, loaderAsset]
+    : [modelAsset, referenceAsset, wasmAsset];
+  const grandTotal = Math.max(1, assets.reduce((sum, asset) => sum + asset.bytes, 0));
+  const loadedByPath = new Map<string, number>();
+  const report = (fraction: number, stage = "model") => {
+    if (!onProgress) return;
+    const clamped = Math.max(0.02, Math.min(1, fraction));
+    onProgress({
+      stage,
+      loaded: Math.round(clamped * grandTotal),
+      total: grandTotal,
+      fraction: clamped,
+      fromCache: true,
+    } as unknown as LoadProgress);
+  };
+  const onBytes = (asset: BundleAsset) => (bytes: number) => {
+    loadedByPath.set(asset.path, bytes);
+    let sum = 0;
+    for (const item of assets) sum += loadedByPath.get(item.path) ?? 0;
+    report(0.03 + 0.5 * Math.min(1, sum / grandTotal));
+  };
+  report(0.03);
+  const [modelBytes, referenceBytes, wasmBytes, loaderBytes] = await Promise.all([
+    fetchVerifiedBundleAsset(bundle, modelAsset, subtle, onBytes(modelAsset)),
+    fetchVerifiedBundleAsset(bundle, referenceAsset, subtle, onBytes(referenceAsset)),
+    fetchVerifiedBundleAsset(bundle, wasmAsset, subtle, onBytes(wasmAsset)),
+    loaderAsset ? fetchVerifiedBundleAsset(bundle, loaderAsset, subtle, onBytes(loaderAsset)) : Promise.resolve(null),
+  ]);
+  report(0.55);
+
+  const wasmPaths: { wasm: string; mjs?: string } = {
+    wasm: URL.createObjectURL(new Blob([wasmBytes as unknown as BlobPart], { type: "application/wasm" })),
+  };
+  if (loaderBytes) {
+    wasmPaths.mjs = URL.createObjectURL(new Blob([loaderBytes as unknown as BlobPart], { type: "text/javascript" }));
+  }
+
+  /* مفاتيح تطابق سجل نماذج Tilawa: modelKey لـ fetchModel، ومسار المرجع لـ fetchReference. */
+  const modelKey = `${tier === "full" ? "spliced-clean" : "spliced-clean-lite"}@1-int8/model.onnx`;
+  const referenceKey = "reference/ref-v2.json";
+  const prefetchedStorage: TilawaStorage = {
+    get: async (key) => {
+      if (key === modelKey) return modelBytes;
+      if (key === referenceKey) return referenceBytes;
+      return null;
+    },
+    put: async () => {},
+    delete: async () => {},
+    keys: async () => [modelKey, referenceKey],
+  };
+
+  report(0.58, "warmup");
+  const tilawa = await createTilawa({
+    tier,
+    assetBase: bundle.assetBase,
+    wasmPaths: wasmPaths as unknown as string,
+    storage: prefetchedStorage,
+    onProgress: (p) => {
+      let fraction = 0.62;
+      if (p.stage === "warmup") {
+        fraction = Number.isFinite(p.fraction) && p.fraction >= 0.999 ? 0.99 : 0.66;
+      }
+      report(fraction, "warmup");
+    },
+  });
+  report(1, "warmup");
+  return tilawa;
+}
+
 export function loadTilawa(onProgress?: (p: LoadProgress) => void): Promise<Tilawa> {
   if (!cached) {
     cached = (async () => {
@@ -472,29 +608,7 @@ export function loadTilawa(onProgress?: (p: LoadProgress) => void): Promise<Tila
         if (!subtle) {
           throw new OfflineAssetsError("التحقق من سلامة ملفات المحرك يحتاج WebCrypto، وهو غير متاح في هذا العرض.");
         }
-        const check = await verifyOfflineBundle(subtle);
-        if (!check.ok) throw new OfflineAssetsError(check.message);
-        const wasm = bundle.assets.find((asset) => asset.label === "wasm");
-        const mjs = bundle.assets.find((asset) => asset.label === "wasm-loader");
-        const hasFull = bundle.assets.some((asset) => asset.label === "full");
-        const requestedTier = readTilawaTierOverride() ?? "lite";
-        const tier = requestedTier === "full" && !hasFull ? "lite" : requestedTier;
-        const wasmPaths =
-          wasm && mjs
-            ? ({
-                wasm: bundleUrl(bundle.assetBase, wasm.path),
-                mjs: bundleUrl(bundle.assetBase, mjs.path),
-              } as unknown as string)
-            : undefined;
-        return createTilawa({
-          tier,
-          assetBase: bundle.assetBase,
-          wasmPaths,
-          storage: BUNDLED_STORAGE,
-          onProgress: (p) => {
-            onProgress?.(p);
-          },
-        });
+        return loadBundledTilawa(bundle, subtle, onProgress);
       }
       await verifyTilawaCache();
       if (!subtle) {

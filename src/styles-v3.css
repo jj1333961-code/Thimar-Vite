@@ -3728,29 +3728,38 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   font-weight: 700;
 }
 .quran-hub-result {
+  flex: none;
   content-visibility: auto;
-  contain-intrinsic-size: 0 72px;
-  display: grid;
-  gap: 4px;
+  contain-intrinsic-size: auto 130px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
   text-align: start;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--bg-2);
   color: var(--text);
   font: inherit;
   cursor: pointer;
+  overflow: visible;
+  white-space: normal;
+  height: auto;
 }
 .quran-hub-result:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
 .quran-hub-result-ref { font-size: clamp(11px, 3.2vw, 12.5px); font-weight: 700; color: var(--primary); }
 .quran-hub-result-text {
-  font-family: "Amiri Quran", "Scheherazade New", "Amiri", serif;
-  font-size: clamp(17px, 4.6vw, 21px);
-  line-height: 1.95;
+  display: block;
+  font-family: "Hafs", "Amiri Quran", "Scheherazade New", "Amiri", serif;
+  font-size: clamp(20px, 5.4vw, 27px);
+  line-height: 2.15;
+  text-align: right;
   overflow-wrap: anywhere;
+  white-space: normal;
 }
 .quran-hub-result-text mark { background: rgba(250, 204, 21, 0.55); color: inherit; border-radius: 3px; padding: 0 1px; }
 

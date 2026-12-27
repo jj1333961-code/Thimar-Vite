@@ -26,6 +26,7 @@ import {
   OfflineAssetsError,
   getTilawaPreloadSnapshot,
   loadTilawa,
+  preloadTilawa,
   prepareMicrophone,
   retryTilawaPreload,
   subscribeTilawaPreload,
@@ -301,6 +302,12 @@ export default function MushafTasmeeSheet({
 
   /* حالة المحرك المشترك: جاهز/جارٍ/خطأ، دون بدء تجهيز جديد من هذه الشاشة. */
   useEffect(() => subscribeTilawaPreload(setEngineStatus), []);
+
+  /* على أندرويد يبدأ تجهيز المحرك المحلي فور فتح شاشة التسميع بدل انتظار ضغط الزر. */
+  useEffect(() => {
+    if (!isNativeApp() && hasSpeechRecognition()) return;
+    void preloadTilawa().catch(() => undefined);
+  }, []);
 
   /* كشف النشاط الصوتي: يُخفي شريط التحكم أثناء الكلام ويعيده عند السكون. */
   const bumpSpeaking = () => {

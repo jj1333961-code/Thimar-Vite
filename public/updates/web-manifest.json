@@ -1,13 +1,13 @@
 {
   "platform": "web",
-  "versionName": "1.11.29",
-  "versionCode": 52,
-  "resourceVersion": "1.11.29",
-  "resourceVersionCode": 52,
-  "nativeVersionCode": 52,
-  "nativeVersionName": "1.11.29",
+  "versionName": "1.11.30",
+  "versionCode": 53,
+  "resourceVersion": "1.11.30",
+  "resourceVersionCode": 53,
+  "nativeVersionCode": 53,
+  "nativeVersionName": "1.11.30",
   "baseUrl": "/",
-  "generatedAt": "2026-12-27T04:27:02.367Z",
+  "generatedAt": "2026-12-27T05:24:20.947Z",
   "files": [
     {
       "path": "adhan/afasy-fajr.mp3",
@@ -70,64 +70,64 @@
       "sha256": "b4b3c75cfe65a93dd56ead63dae638fb84bdfb1ced5193c7b78431281c919513"
     },
     {
-      "path": "assets/AdhanLogPage-FeklgCrD.js",
+      "path": "assets/AdhanLogPage-DqwoqPh7.js",
       "bytes": 7687,
-      "sha256": "20ae71aabde96496e8fd83c47aa0a3ae4404ca1bb9c86b5ab27f03b9a6932365"
+      "sha256": "2313de6a5426c4526924cf44b2a8d8a94ad673b4bf16c3a73f3c79a5399f7d67"
     },
     {
-      "path": "assets/AdhanNotifier-Kc-G-UEn.js",
+      "path": "assets/AdhanNotifier-CXPZX231.js",
       "bytes": 11856,
-      "sha256": "f44f9f07cc9a344b37578d6ee02fbbb45d0b33e718a7f686bd4857ba48778af9"
+      "sha256": "e837e1c4bbb8311254d0f285591eeb6687a48e998c59fd7a29a1fbbdcfc2b33a"
     },
     {
-      "path": "assets/AdhkarPage-vg0kz2So.js",
+      "path": "assets/AdhkarPage-C6N_Fsom.js",
       "bytes": 27869,
-      "sha256": "ee8209a192491d4398dc0462192fcd8ff776b562380b4406a3eec109647b4a24"
+      "sha256": "7a6c025793316d6d3ba55acaf7f1d9a539aa786ab5fc0cce8a7241bd8d4afd5b"
     },
     {
-      "path": "assets/ChallengeHub-BX2p_CIv.js",
+      "path": "assets/ChallengeHub-RXAL_8kP.js",
       "bytes": 298632,
-      "sha256": "bd7b568569d907e39c53e1c888c503b8c8322f44961babda1777c78a713e3cb0"
+      "sha256": "4e70d6273ddfb111c719a82fa4b307602dbe3c232599f3cb5d9dc92baffb7513"
     },
     {
-      "path": "assets/ChildrenPage-DymI1_6G.js",
+      "path": "assets/ChildrenPage-CNzJ-wal.js",
       "bytes": 3411,
-      "sha256": "414c50f0ffbd81c1731b523918572f666f11ad63ce548a33abcfeed6168284ce"
+      "sha256": "7d1e78b149c9ba8b6e1ae826f1520df775408ef2229eccb1485bc4c532a75a6b"
     },
     {
-      "path": "assets/DailyReminder-Dc4fdJGw.js",
+      "path": "assets/DailyReminder-DSS_Bu_-.js",
       "bytes": 1166,
-      "sha256": "cb40b1ebb5c3b6959dc6f95c260c4a3b761eaa5638df07ef64fe7acbb9765b2d"
+      "sha256": "7a207694d81dae18b0fdbe66a832900ccf8c1d7789a23afebaa0df4576133e7b"
     },
     {
-      "path": "assets/Exam-CnIY48Va.js",
+      "path": "assets/Exam-Rkkcoyim.js",
       "bytes": 16741,
-      "sha256": "fe0a0ef2d4932638281c9328aa5fefd7306584cf7c874c5531c41eba3700f92b"
+      "sha256": "6b64c64d7835fa39b4f74cafa4dd704ae2f60b11004fbb7b9419e1e2638b34e9"
     },
     {
-      "path": "assets/FatwaPage-xTx9YcAj.js",
+      "path": "assets/FatwaPage-DlEUqi8o.js",
       "bytes": 11821,
-      "sha256": "fc1961c7ada7e2a175f0d2f997998d350c8e6cfa443a0e7295c0f609ecf70732"
+      "sha256": "9986c846615164e4bc605f7f12a3eb5a6fc36a0a1d2eb71fd45ea5dcab43fcfc"
     },
     {
-      "path": "assets/GameProgressCard-BtINALlN.js",
+      "path": "assets/GameProgressCard-C22IUBaf.js",
       "bytes": 2124,
-      "sha256": "5f1a5c47938449eff22e17077c28f9e917df62df240f248f53c96454dd9374d3"
+      "sha256": "c29502f1139d31299da11c981ccaa71a5ff4e547ddad9fb474e82af2c025aaa6"
     },
     {
-      "path": "assets/HomePage-BhDP6r4H.js",
+      "path": "assets/HomePage-Dukiavki.js",
       "bytes": 12311,
-      "sha256": "37253edd53059d9b3916f7ae012e5aaa80fec535483688ebed7a49248959082b"
+      "sha256": "da6d1bc064e53b786c49989eb117f5548bcc745cf6086084f53c895c5f2a027a"
     },
     {
-      "path": "assets/HomeworkPage-c7NRzb6g.js",
+      "path": "assets/HomeworkPage-B4EThZJ7.js",
       "bytes": 30410,
-      "sha256": "b5068e2fa0c78bdeb69dd821a773a1acc648377ef45e792084465ee3462e33c9"
+      "sha256": "790128932857d52622db148a2c94555e4d1e8da42b5eccd5bc17d13d8a1f0f9d"
     },
     {
-      "path": "assets/IncomingCallHost-Bsc-RgF6.js",
+      "path": "assets/IncomingCallHost-CvJUt6BT.js",
       "bytes": 42731,
-      "sha256": "bda2a1352c1054ce926e9277350d18fbd7fd6f2cc8f079c51d19f0d725037d8c"
+      "sha256": "bf263221e8a6ad9b9383f53f1d5289df5ecbb4b7036e9315184d34534f3a08d4"
     },
     {
       "path": "assets/IncomingCallHost-PhabzJKS.css",
@@ -135,69 +135,69 @@
       "sha256": "fbb41df4d2422c88afc9c04cb47803b99a69d6ea709ec9aeaa946547f1dbeb1f"
     },
     {
-      "path": "assets/MemoHome-JktIdwNV.js",
+      "path": "assets/MemoHome-Cj0K5cgc.js",
       "bytes": 242864,
-      "sha256": "8f733e6589bc2986ed60da0ca10d77d4be27cd5f7ed357ef979818f70a348b6a"
+      "sha256": "8c8a8435240039f5552368eb790d2fb13f2b04971f2cec27ddc12b3fa2fac597"
     },
     {
-      "path": "assets/MessagesPage-h7iH4uT-.js",
+      "path": "assets/MessagesPage-BAC2YaON.js",
       "bytes": 27919,
-      "sha256": "e5f9cbc3506a8a22dee48470423dc2e2092719ade0d3f09ddee085dd04b6cedf"
+      "sha256": "1cfb3249089d067fff02ae54c9413ee0e5e33236c21c7a2c5f46463f6970c90c"
     },
     {
-      "path": "assets/MushafPagesText-CB2wUsQm.js",
+      "path": "assets/MushafPagesText-RYglXCpF.js",
       "bytes": 80651,
-      "sha256": "85c737521f3cef456fce6840cc62e8af6b3ce9d0a7c5e02bbc12e9e426893888"
+      "sha256": "483ecc956760bcf8e9fdecbca11c7ad7d19323d5d3ac11fb69f3af11fa2a05c7"
     },
     {
-      "path": "assets/MushafTasmeeSheet-GhtW3rt_.js",
-      "bytes": 52766,
-      "sha256": "c718c25776ffc975ca9f80d72760ee78faa957ec5a06a01f9aceb96e9794ffe4"
+      "path": "assets/MushafTasmeeSheet-CBzjux23.js",
+      "bytes": 52840,
+      "sha256": "6af908eb2fbf6c632d01cd290f7320b21325c8d091c6cf0d2cb4aa0892cf0a6a"
     },
     {
-      "path": "assets/NotificationsPage-BWbRMIWC.js",
+      "path": "assets/NotificationsPage-sdGN18cv.js",
       "bytes": 5808,
-      "sha256": "935c0aafb8e5c25fe9c29be67e97eeae29b914b5f5e0e62b5c7ed821278ec721"
+      "sha256": "e0f888c1ef1e0039d70ed7b102c57556ac0664b8201d0c5ae8ca66010f9db02d"
     },
     {
-      "path": "assets/QuranReadingEntry-CEV6tGVX.js",
-      "bytes": 19585,
-      "sha256": "8212497b9a9d085d58545d98962e717b57b7ee4189492d5944b68acc6dd7d575"
+      "path": "assets/QuranReadingEntry-Qz-tRl75.js",
+      "bytes": 18001,
+      "sha256": "b459849625634809d2d179332d5a64b325af888bceb36c68093d258f12454254"
     },
     {
-      "path": "assets/RecitationCoach-Cdzz-Mae.js",
+      "path": "assets/RecitationCoach-ZKKKhL9w.js",
       "bytes": 8726,
-      "sha256": "25ec9c3ee1f4972acf65c5d9b1e6bc7982700046dcf10cdaa286bbfb4331b1d0"
+      "sha256": "e438586fa790e9b06a120750d1bddbccc59cc6da7614723ec72a36173ee59a7c"
     },
     {
-      "path": "assets/ReportsPage-BDXI4Zmh.js",
+      "path": "assets/ReportsPage-DY8mcVCp.js",
       "bytes": 5964,
-      "sha256": "e4ea466c3b64a5476203717ca48b7d65976d819ddd9bb600c8843eb67820545e"
+      "sha256": "93ea80f9c147b8f5301ad49b1bbbce9aedeb6d9e03ded15f522f136d8a6965e2"
     },
     {
-      "path": "assets/SettingsPage-B2lZ-yUj.js",
+      "path": "assets/SettingsPage-Jlzjxyaw.js",
       "bytes": 81702,
-      "sha256": "911ca265b68a2327049adcb1fd5a2f1ec76e54a580e03ee5aec037535d57be6d"
+      "sha256": "dae4d4a0cafcd28ea7018843cce5fb00270494ce5837437a0a0d39a688dce672"
     },
     {
-      "path": "assets/StudyPages-DEbWxIV9.js",
+      "path": "assets/StudyPages-DjpTl51f.js",
       "bytes": 69604,
-      "sha256": "4772110a29a8403b4152d466891702e1bf77394fc8b52fa57cdd160e30b8d8b3"
+      "sha256": "eba723664febb54b425c00e16a8674124579f43f76788c7cbf20663d7c908968"
     },
     {
-      "path": "assets/TasbihPage-C367RFhZ.js",
+      "path": "assets/TasbihPage-pX9fpfvF.js",
       "bytes": 10313,
-      "sha256": "8d6b0932991da103bd4ee552cb3e230de4b4d244cf451af84e0134e33820837a"
+      "sha256": "ae937a94351f39858816c03a38bc5b0b5446963c8a5c1b8aa476948438d13e0b"
     },
     {
-      "path": "assets/TasmeeReader-jSd3y7Q0.js",
+      "path": "assets/TasmeeReader-CbdVyMN7.js",
       "bytes": 28509,
-      "sha256": "53df76dc775939cbb38e3eece9fce5372b0fccff0e45b909cb5742faba5fc9dc"
+      "sha256": "132f0847a8a33cd194894e843c756934b6ebdba27e5d92019468f05e106a5248"
     },
     {
-      "path": "assets/TuhfaTasmeeReader-ESqPdXuq.js",
+      "path": "assets/TuhfaTasmeeReader-DBwltcX1.js",
       "bytes": 25707,
-      "sha256": "e84e5b7c1b108a1c28405c9ed7f349d86a653dbe7f41e56f85f9205a2997ea89"
+      "sha256": "92e8f315298424260dac8a08953a6d0ae9a91734175dd3fb6a51bc92807c83f7"
     },
     {
       "path": "assets/adhanBridge-BUPVK6SR.js",
@@ -215,24 +215,24 @@
       "sha256": "c3c943dba71c4a1962341aa5907944a402d38861a779b72e93947edae3fd75dc"
     },
     {
-      "path": "assets/ai-sD2Jhold.js",
+      "path": "assets/ai-BX_y0Xjv.js",
       "bytes": 13459,
-      "sha256": "f88ce4ae9487d3b1d6262ed672503c514276481cf274eec00e386283344ecc27"
+      "sha256": "7942f5e2d9a98b7a703f03a50c5350a394f7e9cbb7b8a5ad8e87a3e6f99439e9"
     },
     {
-      "path": "assets/aiReminder-Dpp03EJH.js",
+      "path": "assets/aiReminder-MVeR-2or.js",
       "bytes": 13608,
-      "sha256": "7339211b3f0960726bf820a57f8662daed9b7b344578ec05b520c49210ce0153"
+      "sha256": "07d0f48e202bc9162cca674677154ad2647a7e697c218c1d12ac60497e1bd690"
     },
     {
-      "path": "assets/align-DR37C2WF.js",
+      "path": "assets/align-BWGRhOdA.js",
       "bytes": 73956,
-      "sha256": "77f2626b119df871b33a94c53704f6128f98ffbab09c6ee4be36a94486e96f51"
+      "sha256": "50a4f2cbb8b71553b063d1257e130b8728de3eb2ca725e4eb990cfd47d75d3f2"
     },
     {
-      "path": "assets/chatPeers-gVWNA5dJ.js",
+      "path": "assets/chatPeers-ChTMqrPX.js",
       "bytes": 2777,
-      "sha256": "d8ab45ab1968b2622f6c9097b37406e7392834a628254a4fbca8831a9e667c5c"
+      "sha256": "17b0d1c5ca0499521866b5732aa94bc82a16d67919eb57404e37e54d715f3a5f"
     },
     {
       "path": "assets/dialect-4WXjo_u_.js",
@@ -240,14 +240,14 @@
       "sha256": "e8aff53f78f5ad63707ef5bbd910d298b27199d229f7fb7c97f1a26ed3b52503"
     },
     {
-      "path": "assets/duelBank-JLUMj0vw.js",
+      "path": "assets/duelBank-wvLvxBuZ.js",
       "bytes": 7511,
-      "sha256": "05edb520f243eee9c242302874df26624c72fb413271bba4eda76cced736e616"
+      "sha256": "2846b851f1c886859fb9250000e9a7dfeafe04322d2330ea07c7ee0626be9887"
     },
     {
-      "path": "assets/esm-Jsl49Azk.js",
+      "path": "assets/esm-DmQ0A5HZ.js",
       "bytes": 602,
-      "sha256": "dfdf72ae7d8189f8967d29d32576d9deb72e380747011eb3bf42aaa6f4d182fc"
+      "sha256": "23821ca940daa134ea57be185d8f00595468bc4e57f66141bc76e1fbcaf74f3a"
     },
     {
       "path": "assets/fatwaOffline-DqhTvWNx.js",
@@ -255,14 +255,14 @@
       "sha256": "e87ef3ba2eb281be175edf9e4ebc1d93045ea0c85f8bbf5df5cf93a535c99b74"
     },
     {
-      "path": "assets/index-16HeeQld.js",
+      "path": "assets/index-B0kMJnku.js",
       "bytes": 669617,
-      "sha256": "111f7124c413750699817a4158f415f10761afa6019e452840d85301c5713c38"
+      "sha256": "39a62bc3317ac70933047caf8a815dde22195e568137953af204640e5753cb8c"
     },
     {
-      "path": "assets/index-DC_tRs8m.css",
-      "bytes": 547115,
-      "sha256": "4c1d05099d29715eb10a2fc9a0023ea97a40d54474d50dfe4dc114dedb5e4ed0"
+      "path": "assets/index-BzHBwtL4.css",
+      "bytes": 547274,
+      "sha256": "57f7a54d2b7e59a014a77b8a25fd0413a3d3c4b0ed877be2c2f90e16812eee60"
     },
     {
       "path": "assets/index-jeR3R4Oy.js",
@@ -275,14 +275,14 @@
       "sha256": "b69b6e1c53cdc0599cef61e372837732fbb04d54c1e9c22507d01f7da9f4ba2d"
     },
     {
-      "path": "assets/mediaRef-BmI_53_l.js",
+      "path": "assets/mediaRef-DFjNhthn.js",
       "bytes": 261,
-      "sha256": "823da5ae94dc3f03fabd8a2c3db47d3f4f8863e030eba57051117027eaf7cead"
+      "sha256": "a673fbbb7c152f079077f2782be4dc6b6c4fad16c8bc45ce363b87c30eb20530"
     },
     {
-      "path": "assets/mushafTasmee-ClOOIw57.js",
+      "path": "assets/mushafTasmee-C2U9AzwB.js",
       "bytes": 4969,
-      "sha256": "30a02cbc161b35a76b891b9d80fac941fb3d10391df82f78b0f51c646c739a2f"
+      "sha256": "da4d5db81e07e452f29efe256e8e8a59c6da7853e770faa60f8ab31b11a52628"
     },
     {
       "path": "assets/ortWasm-Ds_oZTrV.js",
@@ -290,24 +290,24 @@
       "sha256": "e12e5c36f7a2cccac2c30b268843f808789b4ed95ba318953e284c87d602007b"
     },
     {
-      "path": "assets/quran-ClBNRrX3.js",
+      "path": "assets/quran-B_0AFn4T.js",
       "bytes": 4454,
-      "sha256": "02168b96fa433dbbe6548286909b5b36a694300e98410a01e1072b71fc12cf74"
+      "sha256": "9cc20417b00f3bdcd61a47d5569a69456066cec9e9651746ccb33f4e1fa293b8"
     },
     {
-      "path": "assets/quranAsrSmall-BmPFcJm4.js",
+      "path": "assets/quranAsrSmall-ex5jyvpw.js",
       "bytes": 8912,
-      "sha256": "7e841faa920c574749e9ef38b3d83d164747ec49691f27329efa7ae8b044cf0e"
+      "sha256": "e817f6f4cc0b5de094f456a84d842724607d5ea09bf1adf51532d5449db00973"
     },
     {
-      "path": "assets/recitation-BypkAq47.js",
+      "path": "assets/recitation-CmKGoR1S.js",
       "bytes": 825,
-      "sha256": "7e26cf2ca7703a90c0040c45fc05856922e17b040ae8eaa1a63ab48218052b45"
+      "sha256": "326eec6c4c2f6b758d7c05fbeddc17a8aa41e5233339e275b8d3b554b2d3b7c2"
     },
     {
-      "path": "assets/recitationMatch-CW2AmRw3.js",
+      "path": "assets/recitationMatch-BBFSSlAN.js",
       "bytes": 1187,
-      "sha256": "adcd591873db424e4e04b6376c93a111c2da080348bec1694e60ea3976337150"
+      "sha256": "69add10e492942dc89a039f4d4b99ab3a1025c55bbb04d835442c743ac161860"
     },
     {
       "path": "assets/reciters-1ZaqN0oM.js",
@@ -315,14 +315,14 @@
       "sha256": "276fd846a1cabad1522efd8242bcf036663034fcc567521a46cf9e4c4760bf28"
     },
     {
-      "path": "assets/recorder-CdF8dI6o.js",
+      "path": "assets/recorder-B77Dv31J.js",
       "bytes": 2127,
-      "sha256": "8ef43a785ac56ca03215540364f6ddac1363c5c579662660ae66e9b2c93ff60a"
+      "sha256": "d76991d94b1b53d612a0aa16b354b13fbed38caaf63c7ee969bfc0ed585ff39f"
     },
     {
-      "path": "assets/reminderSync-e2fJ8cyI.js",
+      "path": "assets/reminderSync-nafs12lQ.js",
       "bytes": 2476,
-      "sha256": "0c27623d9fea0f7dd6d61115c5e272659b147a49d7f653cdbde1ea9c6b5726cd"
+      "sha256": "1a126c69c8da9cb76f4064ed011b1a6177212b9909dfdc809df05a0e116b36d8"
     },
     {
       "path": "assets/speech-DIPOVn_c.js",
@@ -340,9 +340,9 @@
       "sha256": "969397834e2a181c8d7dfe27497a3047479ab97545e63c61de8db229719e86d8"
     },
     {
-      "path": "assets/tilawaRecitation-Ct8j631o.js",
-      "bytes": 1053433,
-      "sha256": "17fef9024a6734ef84e38281249838c535b62f8733da347f031620bcf7e5e5bc"
+      "path": "assets/tilawaRecitation-DCWgBqET.js",
+      "bytes": 1055571,
+      "sha256": "3a0141010475f0500eec2f48e625dbbccd143b786eae4345842d974cbce9696f"
     },
     {
       "path": "assets/tuhfaVerseAudio-4GdHSw4h.js",
@@ -350,9 +350,9 @@
       "sha256": "24f8bcc3d1fdf88f2f5ae0ec8954845872085b9adcdcb07dffc8a3797a114f18"
     },
     {
-      "path": "assets/ui-C_vtsFVj.js",
+      "path": "assets/ui-DKvb5PsE.js",
       "bytes": 1161,
-      "sha256": "306a7788b29297da02c149b676f8d07b32f1296a49a4e9ca86b3b4fbfef4969e"
+      "sha256": "b47441594b1c601074d4b29631a866766cef4d3044f7aeda11025723508ac5c6"
     },
     {
       "path": "assets/web-VdgHyJP3.js",
@@ -1032,7 +1032,7 @@
     {
       "path": "index.html",
       "bytes": 12625,
-      "sha256": "edb8e2a349da5998962272a68fd45f48cb5e3d3d221f261217942e39c65aaca4"
+      "sha256": "98dee0b4d57647df61206560f115b1284118f060638fc0d0e7eae3bead33e897"
     },
     {
       "path": "legal.css",

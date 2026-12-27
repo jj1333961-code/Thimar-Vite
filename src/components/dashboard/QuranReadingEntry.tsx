@@ -30,18 +30,11 @@ const TABS: { id: Tab; label: string; icon: IconName }[] = [
   { id: "records", label: "سجلات التسميع", icon: "clipboard" },
 ];
 
-const PLACEHOLDERS: Record<Tab, string> = {
-  surah: "ابحث باسم السورة أو رقمها…",
-  juz: "ابحث برقم الجزء…",
-  marks: "ابحث في العلامات…",
-  khatmah: "اكتب رقم الصفحة للانتقال إليها…",
-  notes: "ابحث في الملاحظات…",
-  records: "ابحث في سجلات التسميع…",
-};
-
 /* ---------- تظليل نتيجة البحث داخل الآية ---------- */
 
-const SEARCH_PAGE_SIZE = 40;
+function arabicNumber(value: number): string {
+  return String(value).replace(/\d/g, (digit) => "٠١٢٣٤٥٦٧٨٩"[Number(digit)]);
+}
 
 function highlightMatch(text: string, map: number[], startNorm: number, endNorm: number): ReactNode {
   if (startNorm < 0 || endNorm <= startNorm || map.length === 0) return text;
@@ -59,7 +52,7 @@ function highlightMatch(text: string, map: number[], startNorm: number, endNorm:
 
 export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
   const [tab, setTab] = useState<Tab>("surah");
-  const [query, setQuery] = useState("");
+  const [jumpPage, setJumpPage] = useState("");
   const [openSurah, setOpenSurah] = useState<number | null>(null);
   const [surahAyahs, setSurahAyahs] = useState<Ayah[]>([]);
   const [surahLoading, setSurahLoading] = useState(false);
@@ -71,7 +64,6 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
   const [searchIndex, setSearchIndex] = useState<QuranSearchHit[] | null>(null);
   const [searchIndexProgress, setSearchIndexProgress] = useState(0);
   const [searchIndexError, setSearchIndexError] = useState(false);
-  const [searchLimit, setSearchLimit] = useState(SEARCH_PAGE_SIZE);
   const [openPage, setOpenPage] = useState<number | null>(null);
   const [highlight, setHighlight] = useState<number | null>(null);
   const [index, setIndex] = useState<Map<number, AyahInfo>>(new Map());
@@ -158,20 +150,12 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
     };
   }, [searchOpen, searchIndex]);
 
-  useEffect(() => {
-    setSearchLimit(SEARCH_PAGE_SIZE);
-  }, [searchQuery, searchSurah, searchJuz]);
-
-  /* إدخال البحث مؤجَّل حتى يبقى الكتابة سلسة، والنتائج محدودة بصفحات. */
+  /* إدخال البحث مؤجَّل حتى يبقى الكتابة سلسة. */
   const deferredSearchQuery = useDeferredValue(searchQuery);
   const searchResults = useMemo(() => {
     if (!searchIndex || !deferredSearchQuery.trim()) return [];
     return searchQuran(searchIndex, deferredSearchQuery, searchSurah, searchJuz);
   }, [deferredSearchQuery, searchIndex, searchSurah, searchJuz]);
-  const visibleSearchResults = useMemo(
-    () => searchResults.slice(0, searchLimit),
-    [searchResults, searchLimit],
-  );
   const searchLoading = searchOpen && !searchIndex && !searchIndexError;
   const normalizedSearchQuery = useMemo(
     () => normalizeQuery(deferredSearchQuery),
@@ -185,8 +169,6 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
 
   const pageOfAyah = (global: number): number | null => index.get(global)?.page ?? null;
 
-  const normalizedQuery = normalizeQuery(query);
-
   const firstPageByJuz = useMemo(() => {
     const map = new Map<number, number>();
     for (const info of index.values()) {
@@ -196,14 +178,6 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
     }
     return map;
   }, [index]);
-
-  const surahList = useMemo(() => {
-    const digits = query.trim();
-    if (!digits) return surahs;
-    return surahs.filter(
-      (surah) => normalizeQuery(surah.name).includes(normalizedQuery) || String(surah.n) === digits,
-    );
-  }, [query, normalizedQuery]);
 
   /* أول صفحة في المصحف لكل سورة: اختيار السورة يفتح المصحف عندها. */
   const surahStartPages = useMemo(() => {
@@ -223,11 +197,6 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
     else setOpenSurah(surahNumber);
   };
 
-  const juzList = useMemo(() => {
-    const digits = query.replace(/[^\d]/g, "");
-    return juzStarts.filter((item) => !digits || String(item.juz).includes(digits) || String(item.juz) === digits);
-  }, [query]);
-
   const surahHits = useMemo(() => {
     const value = surahSearch.trim();
     if (!value) return [];
@@ -237,33 +206,22 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
     );
   }, [surahSearch]);
 
-  const marksList = useMemo(() => {
-    const needle = normalizeQuery(query);
-    return [...marks]
-      .sort((a, b) => a - b)
-      .map((global) => ({ global, info: index.get(global) }))
-      .filter(({ info, global }) => {
-        if (!needle) return true;
-        if (!info) return String(global).includes(needle);
-        return (
-          normalizeQuery(`${surahNameOf(info.surah)} ${info.ayah} ${info.text}`).includes(needle) ||
-          String(global).includes(needle)
-        );
-      });
-  }, [marks, index, query]);
+  const marksList = useMemo(
+    () =>
+      [...marks]
+        .sort((a, b) => a - b)
+        .map((global) => ({ global, info: index.get(global) })),
+    [marks, index],
+  );
 
-  const notesList = useMemo(() => {
-    const needle = normalizeQuery(query);
-    return Object.entries(notes)
-      .filter(([, value]) => value && value.trim())
-      .map(([key, value]) => ({ global: Number(key), note: value, info: index.get(Number(key)) }))
-      .sort((a, b) => a.global - b.global)
-      .filter(({ note, info, global }) => {
-        if (!needle) return true;
-        const text = `${note} ${info ? surahNameOf(info.surah) + " " + info.ayah : ""} ${global}`;
-        return normalizeQuery(text).includes(needle);
-      });
-  }, [notes, index, query]);
+  const notesList = useMemo(
+    () =>
+      Object.entries(notes)
+        .filter(([, value]) => value && value.trim())
+        .map(([key, value]) => ({ global: Number(key), note: value, info: index.get(Number(key)) }))
+        .sort((a, b) => a.global - b.global),
+    [notes, index],
+  );
 
   /* فتح كامل الشاشة للمصحف داخل هذه الشاشة. */
   if (openPage !== null) {
@@ -337,7 +295,7 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
             {!searchLoading && !searchIndexError && searchQuery.trim() && searchResults.length === 0 ? (
               <p className="quran-hub-empty">لا توجد نتائج مطابقة لـ «{searchQuery.trim()}».</p>
             ) : null}
-            {visibleSearchResults.map((match) => {
+            {searchResults.map((match) => {
               const page = match.page ?? pageOfAyah(match.number);
               const range = matchRange(match.norm, normalizedSearchQuery);
               const map = range ? buildNormalized(match.text).map : [];
@@ -354,21 +312,13 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
                     سورة {match.surah?.name ?? surahNameOf(match.surah?.number)} • الآية {match.numberInSurah}
                     {page ? ` • صفحة ${page}` : ""}
                   </span>
-                  <span className="quran-hub-result-text">
+                  <span className="quran-hub-result-text" dir="rtl">
                     {range ? highlightMatch(match.text, map, range.start, range.end) : match.text}
+                    <span className="quran-hub-ayah-num">{arabicNumber(match.numberInSurah)}</span>
                   </span>
                 </button>
               );
             })}
-            {visibleSearchResults.length < searchResults.length ? (
-              <button
-                type="button"
-                className="ghost-button"
-                onClick={() => setSearchLimit((value) => value + SEARCH_PAGE_SIZE)}
-              >
-                عرض المزيد ({searchResults.length - visibleSearchResults.length} نتيجة متبقية)
-              </button>
-            ) : null}
           </div>
         </div>
       </div>
@@ -465,7 +415,7 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
     );
   }
 
-  /* الصفحة الرئيسية: صندوق البحث والتبويبات والمحتوى أسفلها. */
+  /* الصفحة الرئيسية: التبويبات والمحتوى أسفلها. */
   return (
     <div className="page standalone-page quran-hub-page">
       <div className="quran-hub-box">
@@ -474,43 +424,14 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
             <Icon name="x" size={18} />
           </button>
           <strong>القرآن الكريم</strong>
-          <span className="muted quran-hub-count">صفحة {lastRead?.page ?? 1}</span>
-        </div>
-
-        {/* البحث في القرآن: أعلى خانة البحث عن اسم السورة، والضغط عليها يفتح صفحة البحث بالحرف/الكلمة. */}
-        <button
-          type="button"
-          className="quran-hub-search quran-hub-search--ayah"
-          onClick={() => setSearchOpen(true)}
-          aria-label="البحث في القرآن الكريم بحرف أو كلمة أو آية"
-        >
-          <Icon name="search" size={18} />
-          <span className="quran-hub-search-hint">ابحث في القرآن الكريم بحرف أو كلمة أو آية…</span>
-          <span className="quran-hub-search-go" aria-hidden="true">
-            <Icon name="x" size={18} />
-          </span>
-        </button>
-
-        <div className="quran-hub-search">
-          <Icon name="search" size={18} />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter") return;
-              if (tab === "khatmah") {
-                const page = Number(query.replace(/[^\d]/g, ""));
-                if (page >= 1 && page <= 604) openMushaf(page);
-              }
-            }}
-            placeholder={PLACEHOLDERS[tab]}
-            aria-label="البحث حسب التبويب المحدد"
-          />
-          {query ? (
-            <button type="button" className="quran-hub-clear" onClick={() => setQuery("")} aria-label="مسح">
-              <Icon name="x" size={16} />
-            </button>
-          ) : null}
+          <button
+            type="button"
+            className="quran-hub-back"
+            onClick={() => setSearchOpen(true)}
+            aria-label="البحث في القرآن الكريم"
+          >
+            <Icon name="search" size={18} />
+          </button>
         </div>
 
         <div className="quran-hub-tabs" role="tablist" aria-label="أقسام المصحف">
@@ -521,10 +442,7 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
               role="tab"
               aria-selected={tab === item.id}
               className={`quran-hub-tab ${tab === item.id ? "active" : ""}`}
-              onClick={() => {
-                setTab(item.id);
-                setQuery("");
-              }}
+              onClick={() => setTab(item.id)}
             >
               <Icon name={item.icon} size={15} />
               {item.label}
@@ -535,8 +453,7 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
         <div className="quran-hub-content">
           {tab === "surah" ? (
             <div className="quran-hub-list">
-              {surahList.length === 0 ? <p className="quran-hub-empty">لا توجد سورة بهذا الاسم.</p> : null}
-              {surahList.map((surah) => (
+              {surahs.map((surah) => (
                 <button
                   key={surah.n}
                   type="button"
@@ -556,8 +473,7 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
 
           {tab === "juz" ? (
             <div className="quran-hub-list">
-              {juzList.length === 0 ? <p className="quran-hub-empty">لا يوجد جزء بهذا الرقم.</p> : null}
-              {juzList.map((item) => {
+              {juzStarts.map((item) => {
                 const firstPage = firstPageByJuz.get(item.juz) ?? null;
                 return (
                   <button
@@ -678,16 +594,35 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
                   </button>
                 </>
               )}
-              {query.trim() ? (
+              <div className="quran-hub-search">
+                <Icon name="search" size={18} />
+                <input
+                  value={jumpPage}
+                  onChange={(event) => setJumpPage(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return;
+                    const page = Number(jumpPage.replace(/[^\d]/g, ""));
+                    if (page >= 1 && page <= 604) openMushaf(page);
+                  }}
+                  placeholder="اكتب رقم الصفحة للانتقال إليها…"
+                  aria-label="رقم الصفحة"
+                />
+                {jumpPage ? (
+                  <button type="button" className="quran-hub-clear" onClick={() => setJumpPage("")} aria-label="مسح">
+                    <Icon name="x" size={16} />
+                  </button>
+                ) : null}
+              </div>
+              {jumpPage.trim() ? (
                 <button
                   type="button"
                   className="ghost-button"
                   onClick={() => {
-                    const page = Number(query.replace(/[^\d]/g, ""));
+                    const page = Number(jumpPage.replace(/[^\d]/g, ""));
                     if (page >= 1 && page <= 604) openMushaf(page);
                   }}
                 >
-                  الانتقال إلى الصفحة {query.replace(/[^\d]/g, "") || "—"}
+                  الانتقال إلى الصفحة {jumpPage.replace(/[^\d]/g, "") || "—"}
                 </button>
               ) : null}
             </div>
