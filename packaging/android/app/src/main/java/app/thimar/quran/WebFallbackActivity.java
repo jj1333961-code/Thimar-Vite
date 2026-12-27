@@ -438,6 +438,8 @@ public class WebFallbackActivity extends Activity {
     /* جسر تحديث الموارد (window.ThimarAssetUpdater) — تحديث تفاضلي مستمر. */
     assetUpdater = new ThimarAssetUpdater(this, webView);
     webView.addJavascriptInterface(assetUpdater, "ThimarAssetUpdater");
+    /* جسر تنزيل تحديث APK داخل التطبيق مع إشعار في شريط الإشعارات. */
+    webView.addJavascriptInterface(new ThimarUpdateBridge(this), "ThimarUpdater");
     /* جسر تخزين رمز الجلسة مشفّرًا بمفتاح Android Keystore. */
     webView.addJavascriptInterface(new SecureStore(this), "ThimarSecureStore");
     PushBridge.attach(webView, this);

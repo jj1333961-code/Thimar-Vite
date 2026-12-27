@@ -284,7 +284,7 @@ export default function UpdatePrompt() {
       if (completedRef.current) return;
       completedRef.current = true;
       playNotificationSound("success");
-      setStatus("اكتمل تنزيل التحديث — تم التحقق من الحزمة وتوقيعها. اضغط «تثبيت التحديث».");
+      setStatus("اكتمل تنزيل التحديث — افتح إشعار «تحديث ثمار جاهز للتثبيت» واضغط عليه للتثبيت.");
     } else if (!download || download.state === "idle") {
       completedRef.current = false;
     }
@@ -524,7 +524,7 @@ export default function UpdatePrompt() {
          * النظام. لا يوجد تثبيت صامت ولا Bookmark لتجاوز موافقة المستخدم.
          */
         if (nativeUpdater && typeof nativeUpdater.startApkDownload === "function") {
-          setStatus("بدأ تنزيل التحديث في إشعار النظام. يمكنك مغادرة التطبيق أو قفل الشاشة.");
+          setStatus("بدأ تنزيل التحديث داخل التطبيق… ستجد التقدم في شريط الإشعارات. اضغط على الإشعار عند الاكتمال للتثبيت.");
           let started = false;
           try {
             started = nativeUpdater.startApkDownload(androidMetadataUrl()) !== false;
@@ -765,7 +765,7 @@ export default function UpdatePrompt() {
             </div>
             <p className="muted" style={{ fontSize: 12, marginTop: 4 }}>
               {download.state === "complete"
-                ? "اكتمل التنزيل، وتم التحقق من سلامة الحزمة وتوقيعها — افتح إشعار النظام أو اضغط «تثبيت التحديث»."
+                ? "اكتمل تنزيل التحديث — افتح إشعار «تحديث ثمار جاهز للتثبيت» في شريط الإشعارات واضغط عليه للتثبيت."
                 : download.state === "failed"
                   ? `فشل التحديث: ${download.error || "تعذّر إكمال التنزيل"} — اضغط «إعادة التنزيل»؛ سيُستكمل من حيث توقف إن كان الملف صالحًا.`
                   : download.state === "waiting"
@@ -785,7 +785,8 @@ export default function UpdatePrompt() {
           <button type="button" className="ghost-button" onClick={() => setDetailsOpen(true)} disabled={busy}>
             عرض تفاصيل الإصدار
           </button>
-          {download?.state === "complete" ? (
+          {download?.state === "complete" &&
+          typeof (window as any).ThimarUpdater?.installDownloadedUpdate === "function" ? (
             <button
               type="button"
               className="primary-button"
@@ -807,7 +808,9 @@ export default function UpdatePrompt() {
               تثبيت التحديث
             </button>
           ) : null}
-          {download && (download.state === "complete" || download.state === "failed") ? (
+          {download &&
+          (download.state === "complete" || download.state === "failed") &&
+          typeof (window as any).ThimarUpdater?.verifyDownloadedUpdate === "function" ? (
             <button
               type="button"
               className="ghost-button"

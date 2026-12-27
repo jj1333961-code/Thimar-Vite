@@ -1,11 +1,11 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.28",
-  "versionCode": 51,
-  "resourceVersionName": "1.11.28",
-  "resourceVersionCode": 51,
-  "nativeVersionCode": 51,
+  "versionName": "1.11.29",
+  "versionCode": 52,
+  "resourceVersionName": "1.11.29",
+  "resourceVersionCode": 52,
+  "nativeVersionCode": 52,
   "minSupportedVersionCode": 1,
   "available": true,
   "apkRequired": true,
@@ -55,6 +55,10 @@
     {
       "versionName": "1.11.28",
       "versionCode": 51
+    },
+    {
+      "versionName": "1.11.29",
+      "versionCode": 52
     }
   ],
   "releaseDate": "2026-12-27",
@@ -62,44 +66,41 @@
   "releaseNotes": {
     "ar": {
       "features": [
-        "الضغط على الإشعار يفتح الشاشة المقصودة: إشعار التحديث يفتح صفحة التحديث، رسالة المحادثة تفتح المحادثة نفسها، تذكير الحفظ يفتح مسار الحفظ."
+        "تنزيل تحديث التطبيق يتم الآن داخل ثمار مع إشعار تقدّم في شريط الإشعارات، دون الانتقال إلى المتصفح."
       ],
       "improvements": [
-        "دعم كل صفحات التطبيق في روابط الإشعارات.",
-        "التسميع كامل دون إنترنت: جميع النماذج وruntime WASM مضمَّنة."
+        "بعد اكتمال التنزيل، اضغط على إشعار «تحديث ثمار جاهز للتثبيت» لتثبيت الإصدار الجديد."
       ],
       "bugFixes": [
-        "إصلاح عدم استجابة الضغط على إشعارات FCM (كانت تحتاج intent-filter للإجراء OPEN_NOTIFICATION).",
-        "إصلاح توجيه إشعارات الحفظ إلى الصفحة الرئيسية بدل مسار الحفظ."
+        "إصلاح فشل تحديث الموارد في التطبيقات المثبتة (كان ملف offline يمنع تثبيت التحديث)."
       ],
       "securityUpdates": [
-        "التحقق من الحجم والبصمة لكل نموذج قبل الاستخدام."
+        "التحقق من نطاق بيانات التحديث ورابط التنزيل قبل بدء التنزيل."
       ]
     },
     "en": {
       "features": [
-        "Tapping a notification opens the right screen: update opens Settings > Updates, chat message opens that conversation, memorization reminder opens the memorization path."
+        "App updates now download inside Thimar with a progress notification in the status bar, without opening the browser."
       ],
       "improvements": [
-        "All app pages are supported in notification links.",
-        "Tasmee works fully offline: all models and the WASM runtime are bundled."
+        "When the download finishes, tap the \"Thimar update ready to install\" notification to install the new version."
       ],
       "bugFixes": [
-        "Fixed FCM notification taps doing nothing (missing OPEN_NOTIFICATION intent filter).",
-        "Fixed memorization reminders opening the home page instead of the memorization path."
+        "Fixed resource update failing on installed apps (an offline file blocked the update from being applied)."
       ],
       "securityUpdates": [
-        "Verify size and hash of every model file before use."
+        "Verify the update metadata domain and download link before starting the download."
       ]
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.28 — الضغط على أي إشعار يفتح التطبيق على صفحته المقصودة (التحديث، الرسائل، الحفظ)، والتسميع يعمل دون إنترنت.",
-    "en": "Update 1.11.28 — tapping any notification opens the app on its target page (updates, messages, memorization), and tasmee works offline."
+    "ar": "تحديث 1.11.29 — تنزيل التحديثات داخل التطبيق مع إشعار في شريط الإشعارات، دون فتح المتصفح.",
+    "en": "Update 1.11.29 — download app updates inside Thimar with a status-bar notification, without opening the browser."
   },
   "resourceSize": 4480018,
-  "fileName": "thimar-1.11.28-release.apk",
+  "fileName": "thimar-1.11.29-release.apk",
   "fileSize": 90529307,
   "sha256": "10c3c5b3bd76d143c795aacaa69bb515d5d24d2052b0baf8db95fddaf9e474e7",
-  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.28/thimar-1.11.28-release.apk"
+  "downloadUrl": "https://github.com/jj1333961-code/Thimar-Vite/releases/download/v1.11.29/thimar-1.11.29-release.apk",
+  "nativeVersionName": "1.11.29"
 }

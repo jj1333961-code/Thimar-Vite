@@ -2,6 +2,45 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionName": "1.11.29",
+      "versionCode": 52,
+      "releaseDate": "2026-12-27",
+      "shortDescription": {
+        "ar": "تحديث 1.11.29 — تنزيل التحديثات داخل التطبيق مع إشعار في شريط الإشعارات، دون فتح المتصفح.",
+        "en": "Update 1.11.29 — download app updates inside Thimar with a status-bar notification, without opening the browser."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "تنزيل تحديث التطبيق يتم الآن داخل ثمار مع إشعار تقدّم في شريط الإشعارات، دون الانتقال إلى المتصفح."
+          ],
+          "improvements": [
+            "بعد اكتمال التنزيل، اضغط على إشعار «تحديث ثمار جاهز للتثبيت» لتثبيت الإصدار الجديد."
+          ],
+          "bugFixes": [
+            "إصلاح فشل تحديث الموارد في التطبيقات المثبتة (كان ملف offline يمنع تثبيت التحديث)."
+          ],
+          "securityUpdates": [
+            "التحقق من نطاق بيانات التحديث ورابط التنزيل قبل بدء التنزيل."
+          ]
+        },
+        "en": {
+          "features": [
+            "App updates now download inside Thimar with a progress notification in the status bar, without opening the browser."
+          ],
+          "improvements": [
+            "When the download finishes, tap the \"Thimar update ready to install\" notification to install the new version."
+          ],
+          "bugFixes": [
+            "Fixed resource update failing on installed apps (an offline file blocked the update from being applied)."
+          ],
+          "securityUpdates": [
+            "Verify the update metadata domain and download link before starting the download."
+          ]
+        }
+      }
+    },
+    {
       "versionName": "1.11.26",
       "versionCode": 49,
       "releaseDate": "2026-12-25",
