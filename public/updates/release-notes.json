@@ -2,6 +2,33 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionName": "1.11.33",
+      "versionCode": 56,
+      "releaseDate": "2026-12-27",
+      "shortDescription": {
+        "ar": "تحديث 1.11.33 — إظهار رسالة «تم تحديث الموارد بنجاح» عند الضغط على «تحديث الآن».",
+        "en": "Update 1.11.33 — show a “resources updated successfully” message when pressing “Update now”."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [],
+          "improvements": [],
+          "bugFixes": [
+            "إظهار رسالة «تم تحديث الموارد بنجاح» وإعادة تحميل التطبيق بعد الضغط على «تحديث الآن»."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [],
+          "improvements": [],
+          "bugFixes": [
+            "Show a “resources updated successfully” message and reload the app after pressing “Update now”."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
       "versionName": "1.11.32",
       "versionCode": 55,
       "releaseDate": "2026-12-27",

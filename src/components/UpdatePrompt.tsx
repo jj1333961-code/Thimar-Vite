@@ -496,8 +496,34 @@ export default function UpdatePrompt() {
           const updater = (window as any).ThimarAssetUpdater;
           if (updater && typeof updater.update === "function") {
             setStatus("جارٍ تحديث الموارد (تفاضلي)…");
-            try { updater.update(); } catch (e) { setStatus(`تعذّر بدء التحديث: ${String(e)}`); }
+            const latestResource = Number(metadata?.resourceVersionCode ?? metadata?.versionCode ?? 0);
+            try { updater.update(); } catch (e) { setStatus(`تعذّر بدء التحديث: ${String(e)}`); setBusy(false); return; }
             setBusy(false);
+            // أبلغ المستخدم بالنتيجة: راقب إصدار الموارد المثبّت (يُحدَّث عند الانتهاء) ثم أعد تحميل الواجهة.
+            const parseResource = (raw: unknown): number | null => {
+              try {
+                const text = String(raw || "");
+                const match = text.match(/\((\d+)\)\s*$/);
+                return match ? Number(match[1]) : null;
+              } catch { return null; }
+            };
+            const startedAt = Date.now();
+            const timer = window.setInterval(() => {
+              try {
+                const installed = (typeof updater.getInstalledVersion === "function") ? updater.getInstalledVersion() : null;
+                const code = parseResource(installed);
+                if (code !== null && latestResource > 0 && code >= latestResource) {
+                  window.clearInterval(timer);
+                  setStatus("تم تحديث الموارد بنجاح. سيُعاد تحميل التطبيق…");
+                  window.setTimeout(() => { try { window.location.reload(); } catch { /* ignore */ } }, 1200);
+                  return;
+                }
+                if (Date.now() - startedAt > 120000) {
+                  window.clearInterval(timer);
+                  setStatus("لم يكتمل تحديث الموارد بعد. تحقق من الاتصال ثم اضغط «تحديث الآن» مرة أخرى.");
+                }
+              } catch { /* ignore transient bridge errors */ }
+            }, 2000);
             return;
           }
           // نسخة قديمة جداً بلا محدّث موارد: لا نُنزّل APK غير موجود في بيانات الموارد.
@@ -726,8 +752,9 @@ export default function UpdatePrompt() {
         <h3>هناك تحديث جديد — Thimar</h3>
         <p className="muted">يتوفر إصدار جديد من تطبيق ثمار. يمكنك تنزيله الآن أو تأجيله.</p>
         <p className="muted" style={{ fontSize: 13 }}>
-          التحديث تراكمي: ملف واحد كامل يتضمّن جميع التحديثات والإصلاحات التي صدرت بعد إصدارك
-          الحالي، فلا حاجة إلى تثبيتها واحدة واحدة.
+          {availableMeta?.assetOnly === true || availableMeta?.apkRequired === false
+            ? "تحديث موارد (جزئي): تُنزَّل الملفات المتغيرة فقط (≈ " + (availableSize ? (availableSize / (1024 * 1024)).toFixed(1) + " MB" : "") + ")، ويبقى التطبيق مثبّتًا — لا حاجة إلى تنزيل التطبيق كاملًا."
+            : "التحديث تراكمي: ملف واحد كامل يتضمّن جميع التحديثات والإصلاحات التي صدرت بعد إصدارك\n          الحالي، فلا حاجة إلى تثبيتها واحدة واحدة."}
         </p>
         <p className="muted">
           الإصدار المثبّت: <strong>{installedVersionLabel(availableMeta)}</strong>

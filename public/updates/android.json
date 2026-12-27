@@ -1,10 +1,10 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.32",
-  "versionCode": 55,
-  "resourceVersionName": "1.11.32",
-  "resourceVersionCode": 55,
+  "versionName": "1.11.33",
+  "versionCode": 56,
+  "resourceVersionName": "1.11.33",
+  "resourceVersionCode": 56,
   "nativeVersionCode": 53,
   "minSupportedVersionCode": 1,
   "available": true,
@@ -67,6 +67,10 @@
     {
       "versionName": "1.11.32",
       "versionCode": 55
+    },
+    {
+      "versionName": "1.11.33",
+      "versionCode": 56
     }
   ],
   "releaseDate": "2026-12-27",
@@ -76,7 +80,7 @@
       "features": [],
       "improvements": [],
       "bugFixes": [
-        "إصلاح إعادة ظهور نافذة التحديث بعد اكتمال تحديث الموارد."
+        "إظهار رسالة «تم تحديث الموارد بنجاح» وإعادة تحميل التطبيق بعد الضغط على «تحديث الآن»."
       ],
       "securityUpdates": []
     },
@@ -84,16 +88,16 @@
       "features": [],
       "improvements": [],
       "bugFixes": [
-        "Fixed the update prompt reappearing after a resource update completes."
+        "Show a “resources updated successfully” message and reload the app after pressing “Update now”."
       ],
       "securityUpdates": []
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.32 — إصلاح إعادة ظهور نافذة التحديث بعد اكتمال تحديث الموارد.",
-    "en": "Update 1.11.32 — fix the update prompt reappearing after a resource update completes."
+    "ar": "تحديث 1.11.33 — إظهار رسالة «تم تحديث الموارد بنجاح» عند الضغط على «تحديث الآن».",
+    "en": "Update 1.11.33 — show a “resources updated successfully” message when pressing “Update now”."
   },
-  "resourceSize": 1944919,
+  "resourceSize": 1946017,
   "fileName": "thimar-1.11.30-release.apk",
   "fileSize": 90551278,
   "sha256": "f96de73bf2b3acd4d98e3d9357d39f7e7f570c23006071fa5a9c2a735a0f9288",
