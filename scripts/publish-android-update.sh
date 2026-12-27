@@ -12,6 +12,7 @@ cd "$ROOT"
 GRADLE_FILE="packaging/android/app/build.gradle"
 METADATA_FILE="public/updates/android.json"
 VERSION_NAME="${VERSION_NAME:-$(grep -oP 'versionName\s+"\K[^"]+' "$GRADLE_FILE" | head -1)}"
+VERSION_NAME="${VERSION_NAME#v}"
 VERSION_CODE="${VERSION_CODE:-$(grep -oP 'versionCode\s+\K[0-9]+' "$GRADLE_FILE" | head -1)}"
 TAG="v${VERSION_NAME}"
 APK_NAME="${APK_NAME:-app-release.apk}"
@@ -188,7 +189,7 @@ fi
 # جدول إعدادات الدفع، فلا يعتمد الإشعار على مطابقة السر المشترك.
 PUSH_TOKEN="${THIMAR_UPDATE_TOKEN:-${THIMAR_PUSH_SECRET}}"
 RESPONSE_FILE=/tmp/thimar-notify-response.json
-HTTP_CODE=$(curl -sS -o "$RESPONSE_FILE" -w "%{http_code}" -X POST "${FUNCTION_URL}" \
+HTTP_CODE=$(curl -sS -m 120 -o "$RESPONSE_FILE" -w "%{http_code}" -X POST "${FUNCTION_URL}" \
   -H "apikey: ${ANON_KEY}" \
   -H "Authorization: Bearer ${PUSH_TOKEN}" \
   -H "X-Push-Secret: ${THIMAR_PUSH_SECRET}" \
