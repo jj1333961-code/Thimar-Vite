@@ -575,6 +575,22 @@ export default function UpdatePrompt() {
           setBusy(false);
           return;
         }
+        /*
+         * التطبيق لا يملك محدّث APK داخليًا (التثبيت الداخلي أُزيل لأسباب أمنية).
+         * نفتح رابط التنزيل الرسمي في متصفح النظام: مدير تنزيل النظام يدعم
+         * الاستئناف، ثم يضغط المستخدم الملف المتنزّل لتثبيت التحديث.
+         */
+        const officialUrl = typeof metadata?.downloadUrl === "string" ? metadata.downloadUrl : "";
+        if (/^https:\/\//i.test(officialUrl)) {
+          setStatus("جارٍ فتح رابط التحديث في المتصفح. نزّل الملف ثم اضغط عليه لتثبيت التحديث — ستبقى بياناتك.");
+          try {
+            window.location.href = officialUrl;
+            setBusy(false);
+            return;
+          } catch {
+            /* نكمل بالرسالة الاحتياطية */
+          }
+        }
         setStatus("هذا الإصدار لا يدعم التنزيل المستأنف. حدّث التطبيق من قناة التوزيع الرسمية.");
         setBusy(false);
         return;
