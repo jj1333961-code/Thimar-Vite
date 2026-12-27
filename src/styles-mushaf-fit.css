@@ -470,12 +470,40 @@ body.ai-chat-open .thread-messages {
   touch-action: pan-y;
 }
 
-/* ============ التسميع داخل المصحف: إخفاء غير المقروء، خطأ أحمر واضح ============ */
+/* ============ التسميع داخل المصحف: الكلمات ظاهرة دائمًا، ألوان + علامة ============ */
 .qp-ayah-text .mushaf-tasmee-inline-word.is-hidden-word {
   color: transparent;
   background: transparent;
   text-shadow: none;
 }
+/* علامة صغيرة بجانب اللون حتى لا يعتمد التمييز على اللون وحده. */
+.qp-ayah-text .mushaf-tasmee-inline-word[data-mark]::after {
+  content: attr(data-mark);
+  display: inline-block;
+  margin-inline-start: 1px;
+  font-family: "Tajawal", system-ui, sans-serif;
+  font-size: 0.5em;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: super;
+  text-decoration: none;
+}
+.qp-ayah-text .mushaf-tasmee-inline-word.is-ok[data-mark]::after { color: #15803d; }
+.qp-ayah-text .mushaf-tasmee-inline-word.is-bad[data-mark]::after { color: #b91c1c; }
+.qp-ayah-text .mushaf-tasmee-inline-word.is-warn[data-mark]::after { color: #a16207; }
+/* تلميح التصحيح الأخضر بجانب شريط التحكم أثناء التسميع. */
+.tasmee-recorder-fix {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.18);
+  color: #14532d;
+  font-size: 12px;
+  font-weight: 700;
+}
+.tasmee-recorder-fix strong { color: #15803d; font-family: "Hafs", "Amiri Quran", serif; font-size: 15px; }
 .qp-ayah-text .mushaf-tasmee-inline-word.is-bad {
   background: rgba(220, 38, 38, 0.24);
   color: #991b1b;

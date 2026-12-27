@@ -47,6 +47,13 @@ import {
 } from "../../lib/tasmeeEngines";
 import { adaptiveTasmeePolicy } from "../../lib/tasmeeInsights";
 import {
+  TASMEE_LEVELS,
+  optionsForTasmeeLevel,
+  readTasmeeLevel,
+  writeTasmeeLevel,
+  type TasmeeLevel,
+} from "../../lib/tasmeeLevels";
+import {
   getTasmeeCoachReply,
   localTasmeeCoachReply,
   type TasmeeCoachContext,
@@ -184,9 +191,11 @@ export default function MushafTasmeeSheet({
     try { (window as any).speechSynthesis?.addEventListener?.("voiceschanged", check); } catch { /* ignore */ }
     return () => { try { (window as any).speechSynthesis?.removeEventListener?.("voiceschanged", check); } catch { /* ignore */ } };
   }, []);
-  /* خياران فقط للضبط الدقيق: التشكيل (حركات بلا تجويد)، والتجويد (تشكيل + تجويد معًا). */
-  const [checkTashkeel, setCheckTashkeel] = useState(false);
-  const [checkTajweed, setCheckTajweed] = useState(false);
+  /* مستويان مستقلان فقط للضبط الدقيق، يختار المستخدم أحدهما قبل بدء التسميع:
+     الأول ضبط التشكيل، والثاني التجويد المتقدم (تشكيل + تجويد). */
+  const [tasmeeLevel, setTasmeeLevel] = useState<TasmeeLevel>(() => readTasmeeLevel());
+  const checkTashkeel = true;
+  const checkTajweed = tasmeeLevel === "tajweed";
   const [preparing, setPreparing] = useState<{ label: string; progress: number | null; seconds: number } | null>(null);
   const [barVisible, setBarVisible] = useState(true);
   const [ayahs, setAyahs] = useState<HafsAyah[]>([]);
@@ -1309,7 +1318,7 @@ export default function MushafTasmeeSheet({
     setCoachInput("");
     coachCtxRef.current = null;
     statusesRef.current = new Array<WordStatus>(words.length).fill("pending");
-    const opts = { tashkeel: checkTashkeel || checkTajweed, tajweed: checkTajweed };
+    const opts = optionsForTasmeeLevel(tasmeeLevel);
     optionsRef.current = opts;
 
     /*
@@ -1586,6 +1595,20 @@ export default function MushafTasmeeSheet({
               ⏺️
             </button>
           </div>
+          {(() => {
+            /* الكلمة الصحيحة للتلميح الأخضر: آخر كلمة خاطئة في الموضع الصحيح من المصحف. */
+            let lastBad = -1;
+            for (let i = statuses.length - 1; i >= 0; i -= 1) {
+              if (statuses[i] === "bad") { lastBad = i; break; }
+            }
+            const fixWord = lastBad >= 0 ? words[lastBad] : undefined;
+            if (!fixWord || preparing) return null;
+            return (
+              <span className="tasmee-recorder-fix" role="status" aria-live="polite">
+                الصواب: <strong>{fixWord.text}</strong>
+              </span>
+            );
+          })()}
           {!preparing ? (
             <span className="tasmee-recorder-note" role="status" aria-live="polite">
               {micPaused
@@ -1660,34 +1683,25 @@ export default function MushafTasmeeSheet({
               </label>
             ) : null}
 
-            <div className="mushaf-tasmee-checks" role="group" aria-label="خيارات الضبط الدقيق">
-              <label className="mushaf-tasmee-check">
-                <input
-                  type="checkbox"
-                  checked={checkTashkeel || checkTajweed}
-                  disabled={checkTajweed}
-                  onChange={(event) => setCheckTashkeel(event.target.checked)}
-                />
-                <span>
-                  <strong>ضبط التشكيل</strong>
-                  <small>يركّز المحرك على الحركات (التشكيل) دون التجويد — تنبيه أصفر.</small>
-                </span>
-              </label>
-              <label className="mushaf-tasmee-check">
-                <input
-                  type="checkbox"
-                  checked={checkTajweed}
-                  onChange={(event) => {
-                    const next = event.target.checked;
-                    setCheckTajweed(next);
-                    if (next) setCheckTashkeel(true);
-                  }}
-                />
-                <span>
-                  <strong>التجويد</strong>
-                  <small>يضبط التشكيل والتجويد معًا (مدّ الأحرف وأحكام النطق الظاهرة في الصوت).</small>
-                </span>
-              </label>
+            <div className="mushaf-tasmee-checks" role="radiogroup" aria-label="مستوى الضبط الدقيق">
+              {TASMEE_LEVELS.map((level) => (
+                <label key={level.id} className="mushaf-tasmee-check">
+                  <input
+                    type="radio"
+                    name="tasmee-level"
+                    value={level.id}
+                    checked={tasmeeLevel === level.id}
+                    onChange={() => {
+                      setTasmeeLevel(level.id);
+                      writeTasmeeLevel(level.id);
+                    }}
+                  />
+                  <span>
+                    <strong>{level.title}</strong>
+                    <small>{level.hint}</small>
+                  </span>
+                </label>
+              ))}
             </div>
             <p className="mushaf-tasmee-hint">
               الأداء تلقائي على أسرع وتيرة تناسب سرعة قراءتك، والأخطاء تُحسب تلقائيًا بلا حد أقصى.

@@ -870,12 +870,15 @@ export default function MushafPagesText({
                                   const status = tasmeeStatuses[ti] ?? "pending";
                                   const current = ti === tasmeeCursor && status === "pending";
                                   const revealed = tasmeeRevealAll || tasmeeRevealed.has(ti);
-                                  const hiddenWord = status === "pending" && !revealed;
+                                  /* كلمات المصحف تظل ظاهرة دائمًا أثناء التسميع؛ لا نُخفيها.
+                                     نُلوّنها ونضيف علامة صغيرة بجانب اللون (أخضر ✓، أحمر ✗، أصفر !). */
+                                  const mark = status === "ok" ? "✓" : status === "bad" ? "✗" : status === "warn" ? "!" : undefined;
                                   return (
                                     <Fragment key={widx}>
                                       <span
-                                        className={`mushaf-tasmee-inline-word is-${status}${current ? " is-current" : ""}${hiddenWord ? " is-hidden-word" : ""}${revealed ? " is-revealed" : ""}`}
+                                        className={`mushaf-tasmee-inline-word is-${status}${current ? " is-current" : ""}${revealed ? " is-revealed" : ""}`}
                                         data-tasmee-index={ti}
+                                        data-mark={mark}
                                         onPointerDown={(event) => {
                                           /* لا يصل اللمس إلى مرحلة المصحف فلا يُلغى النقر ولا يتغيّر التحديد. */
                                           event.stopPropagation();

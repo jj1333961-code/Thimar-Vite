@@ -484,22 +484,14 @@ export function formatDownloadSize(bytes: number): string {
   return formatSize(bytes);
 }
 
+/**
+ * تقدم التحميل يُعرض داخل واجهة التطبيق فقط (شريط التقدم وبطاقة القارئ).
+ * لا نُصدر إشعار نظام عند كل تحديث: كان ذلك يُرسل إشعارًا كل ~1.1 ثانية ويُصدر
+ * صوت تنبيه متكرر. يبقى إشعار واحد عند الانتهاء أو الفشل أو الإلغاء.
+ */
 function notifyProgress(download: ActiveDownload, force = false): void {
-  const now = Date.now();
-  const last = lastNotifyAt.get(download.key) ?? 0;
-  if (!force && now - last < 1100) return;
-  lastNotifyAt.set(download.key, now);
-  const percent = downloadPercent(download);
-  const elapsed = formatElapsed(now - download.startedAt);
-  const size = download.totalBytes > 0
-    ? `${formatSize(download.loadedBytes)} / ${formatSize(download.totalBytes)}`
-    : formatSize(download.loadedBytes);
-  const title = download.mode === "all" ? "جارٍ تحميل القرآن كاملًا" : "جارٍ تحميل السورة";
-  void showSystemNotification(
-    title,
-    `${download.name} — ${percent}% · الوقت ${elapsed} · الحجم ${size}`,
-    { tag: `dl-${download.key}` },
-  );
+  void download;
+  void force;
 }
 
 function updateActive(key: string, patch: Partial<ActiveDownload>, forceNotify = false): void {

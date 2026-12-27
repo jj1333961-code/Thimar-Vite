@@ -57,6 +57,7 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
   const [surahAyahs, setSurahAyahs] = useState<Ayah[]>([]);
   const [surahLoading, setSurahLoading] = useState(false);
   const [surahSearch, setSurahSearch] = useState("");
+  const [surahListSearch, setSurahListSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [searchJuz, setSearchJuz] = useState(0);
@@ -453,21 +454,42 @@ export default function QuranReadingEntry({ onBack }: { onBack: () => void }) {
         <div className="quran-hub-content">
           {tab === "surah" ? (
             <div className="quran-hub-list">
-              {surahs.map((surah) => (
-                <button
-                  key={surah.n}
-                  type="button"
-                  className="quran-hub-item"
-                  onClick={() => openSurahInMushaf(surah.n)}
-                >
-                  <span className="quran-hub-num">{surah.n}</span>
-                  <span className="quran-hub-item-body">
-                    <strong>سورة {surah.name}</strong>
-                    <span>{surahAyahCounts[surah.n - 1] ?? 0} آية</span>
-                  </span>
-                  <Icon name="arrow-right" size={16} className="quran-hub-chevron" />
-                </button>
-              ))}
+              <div className="quran-hub-search quran-hub-surah-search">
+                <Icon name="search" size={18} />
+                <input
+                  value={surahListSearch}
+                  onChange={(event) => setSurahListSearch(event.target.value)}
+                  placeholder="ابحث عن اسم السورة…"
+                  aria-label="بحث باسم السورة"
+                />
+                {surahListSearch ? (
+                  <button type="button" className="quran-hub-clear" onClick={() => setSurahListSearch("")} aria-label="مسح">
+                    <Icon name="x" size={16} />
+                  </button>
+                ) : null}
+              </div>
+              {surahs
+                .filter((surah) => {
+                  const value = surahListSearch.trim();
+                  if (!value) return true;
+                  const needle = normalizeQuery(value);
+                  return normalizeQuery(surah.name).includes(needle) || String(surah.n) === value;
+                })
+                .map((surah) => (
+                  <button
+                    key={surah.n}
+                    type="button"
+                    className="quran-hub-item"
+                    onClick={() => openSurahInMushaf(surah.n)}
+                  >
+                    <span className="quran-hub-num">{surah.n}</span>
+                    <span className="quran-hub-item-body">
+                      <strong>سورة {surah.name}</strong>
+                      <span>{surahAyahCounts[surah.n - 1] ?? 0} آية</span>
+                    </span>
+                    <Icon name="arrow-right" size={16} className="quran-hub-chevron" />
+                  </button>
+                ))}
             </div>
           ) : null}
 

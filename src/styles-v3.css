@@ -3525,6 +3525,13 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   box-shadow: none;
   transition: none;
 }
+/* خانة بحث مستقلة مستطيلة في تبويب السور داخل المصحف. */
+.quran-hub-surah-search {
+  margin-bottom: 10px;
+  border-radius: 8px;
+  border-width: 2px;
+  background: var(--card);
+}
 .quran-hub-search:focus-within {
   border-color: #c9a227;
   box-shadow: none;

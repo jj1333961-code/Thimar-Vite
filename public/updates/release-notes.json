@@ -2,6 +2,41 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionName": "1.11.35",
+      "versionCode": 58,
+      "releaseDate": "2026-12-27",
+      "shortDescription": {
+        "ar": "تحديث 1.11.35 — إيقاف إشعارات التحميل المتكررة، خانة بحث للسور، ومستويا التسميع مع تلوين كلمات المصحف.",
+        "en": "Update 1.11.35 — stop repeated download notifications, add a surah search box, and tasmee levels with inline Mushaf word colours."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "مستويان مستقلان للتسميع: ضبط التشكيل، والتجويد المتقدم.",
+            "ألوان التصحيح المباشرة على كلمات المصحف: أخضر للصحيح، أحمر للخطأ، أصفر للتشكيل والتجويد، مع علامة بجانب الكلمة وتلميح أخضر بالصواب."
+          ],
+          "improvements": [],
+          "bugFixes": [
+            "إيقاف الإشعارات المتكررة وصوت التنبيه أثناء تحميل صوت القارئ (إشعار واحد عند الانتهاء).",
+            "إضافة خانة بحث مستطيلة لاسم السورة في تبويب السور داخل المصحف."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [
+            "Two independent tasmee levels: tashkeel accuracy, and advanced tajweed.",
+            "Inline Mushaf word colours: green for correct, red for wrong, yellow for tashkeel/tajweed, plus a per-word marker and a green correction hint."
+          ],
+          "improvements": [],
+          "bugFixes": [
+            "Stop repeated notifications and alert sound while downloading reciter audio (one notification on completion).",
+            "Add a rectangular surah-name search box in the Surahs tab of the Mushaf."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
       "versionName": "1.11.34",
       "versionCode": 57,
       "releaseDate": "2026-12-27",
