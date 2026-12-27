@@ -21,8 +21,18 @@ QASR_SPELLING_SHA="7adff00aa1d4b0413a3a89f898117682a22639624b3666121f6de785e0fb3
 QASR_LICENSE_SHA="3a9d79091d3c680c22dfa9af3dc8dfa12e62f6f9eb94bad36361393453a5583c"
 QASR_BASE="https://huggingface.co/Abdou/quran-asr-small/resolve/$QASR_REV"
 
+# HisnLabs Tajweed v2 (Apache-2.0) — نموذج المحاكي (ضبط التشكيل والتجويد) يُضمَّن مع النسخة الجديدة.
+TAJWEED_REV="b3b0503d32b4d9a8a0447880b4564fd3e9d69c15"
+TAJWEED_SHA="79cca1a2fc7ef81e325a3071a5f26cfec69203ef2c63177549065cdc1022c373"
+for pinned in "$FULL_SHA" "$LITE_SHA" "$REF_SHA" "$WASM_SHA" "$QASR_MODEL_SHA" "$QASR_TOKENS_SHA" "$QASR_SPELLING_SHA" "$QASR_LICENSE_SHA" "$TAJWEED_SHA"; do
+  if ! [[ "$pinned" =~ ^[0-9a-f]{64}$ ]]; then
+    echo "بصمة SHA-256 مثبَّتة غير صالحة (يجب أن تكون 64 خانة سداسية عشرية): $pinned" >&2
+    exit 1
+  fi
+done
+
 mkdir -p "$OUT/models/spliced-clean-lite/1-int8" \
-  "$OUT/reference" "$OUT/runtime/ort" "$OUT/quran-asr-small"
+  "$OUT/reference" "$OUT/runtime/ort" "$OUT/quran-asr-small" "$OUT/tajweed-v2"
 
 get() { # url dest expected-sha
   local url="$1" dest="$2" sha="$3"
@@ -35,7 +45,7 @@ get() { # url dest expected-sha
   mv "$dest.part" "$dest"
   local got
   got="$(sha256sum "$dest" | cut -d' ' -f1)"
-  if [ "$got" != "$sha" ]; then
+      if [ "${#got}" -ne 64 ] || [ "$got" != "$sha" ]; then
     echo "SHA-256 mismatch for $dest: $got != $sha" >&2
     rm -f "$dest"
     exit 1
@@ -51,6 +61,9 @@ get "$QASR_BASE/model.int8.onnx" "$OUT/quran-asr-small/model.int8.onnx" "$QASR_M
 get "$QASR_BASE/tokens.txt" "$OUT/quran-asr-small/tokens.txt" "$QASR_TOKENS_SHA"
 get "$QASR_BASE/spelling.json" "$OUT/quran-asr-small/spelling.json" "$QASR_SPELLING_SHA"
 get "$QASR_BASE/LICENSE" "$OUT/quran-asr-small/LICENSE" "$QASR_LICENSE_SHA"
+
+get "https://huggingface.co/Hisnlabs/tajweed-v2/resolve/$TAJWEED_REV/onnx/model-int8.onnx" \
+  "$OUT/tajweed-v2/model-int8.onnx" "$TAJWEED_SHA"
 
 cp "$ORT_DIR/ort-wasm-simd-threaded.jsep.wasm" "$OUT/runtime/ort/"
 cp "$ORT_DIR/ort-wasm-simd-threaded.jsep.mjs" "$OUT/runtime/ort/"
@@ -70,6 +83,7 @@ files = [
     ("quran-asr-small/tokens.txt", "quran-asr-tokens"),
     ("quran-asr-small/spelling.json", "quran-asr-spelling"),
     ("quran-asr-small/LICENSE", "quran-asr-license"),
+    ("tajweed-v2/model-int8.onnx", "tajweed-v2-model"),
 ]
 assets = []
 for rel, label in files:
