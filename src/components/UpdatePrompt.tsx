@@ -507,15 +507,27 @@ export default function UpdatePrompt() {
                 return match ? Number(match[1]) : null;
               } catch { return null; }
             };
+            const initialCode = parseResource((typeof updater.getInstalledVersion === "function") ? updater.getInstalledVersion() : null);
             const startedAt = Date.now();
+            let reloaded = false;
+            const doReload = (msg: string) => {
+              if (reloaded) return;
+              reloaded = true;
+              window.clearInterval(timer);
+              setStatus(msg);
+              window.setTimeout(() => { try { window.location.reload(); } catch { /* ignore */ } }, 1200);
+            };
             const timer = window.setInterval(() => {
               try {
                 const installed = (typeof updater.getInstalledVersion === "function") ? updater.getInstalledVersion() : null;
                 const code = parseResource(installed);
                 if (code !== null && latestResource > 0 && code >= latestResource) {
-                  window.clearInterval(timer);
-                  setStatus("تم تحديث الموارد بنجاح. سيُعاد تحميل التطبيق…");
-                  window.setTimeout(() => { try { window.location.reload(); } catch { /* ignore */ } }, 1200);
+                  if (initialCode !== null && code > initialCode) {
+                    doReload("تم تحديث الموارد بنجاح. سيُعاد تحميل التطبيق…");
+                  } else {
+                    // لا تغيير (أنت تستخدم أحدث إصدار) — أعد التحميل لعرض الموارد على القرص وتفريغ الكاش.
+                    doReload("أنت تستخدم أحدث إصدار من الموارد. سيُعاد تحميل التطبيق…");
+                  }
                   return;
                 }
                 if (Date.now() - startedAt > 120000) {

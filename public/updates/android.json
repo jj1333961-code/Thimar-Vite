@@ -1,10 +1,10 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.33",
-  "versionCode": 56,
-  "resourceVersionName": "1.11.33",
-  "resourceVersionCode": 56,
+  "versionName": "1.11.34",
+  "versionCode": 57,
+  "resourceVersionName": "1.11.34",
+  "resourceVersionCode": 57,
   "nativeVersionCode": 53,
   "minSupportedVersionCode": 1,
   "available": true,
@@ -71,6 +71,10 @@
     {
       "versionName": "1.11.33",
       "versionCode": 56
+    },
+    {
+      "versionName": "1.11.34",
+      "versionCode": 57
     }
   ],
   "releaseDate": "2026-12-27",
@@ -80,7 +84,7 @@
       "features": [],
       "improvements": [],
       "bugFixes": [
-        "إظهار رسالة «تم تحديث الموارد بنجاح» وإعادة تحميل التطبيق بعد الضغط على «تحديث الآن»."
+        "إعادة تحميل التطبيق بعد الضغط على «تحديث الآن» لعرض الموارد على القرص وتفريغ الكاش."
       ],
       "securityUpdates": []
     },
@@ -88,16 +92,16 @@
       "features": [],
       "improvements": [],
       "bugFixes": [
-        "Show a “resources updated successfully” message and reload the app after pressing “Update now”."
+        "Reload the app after pressing “Update now” to show on-disk resources and clear the cache."
       ],
       "securityUpdates": []
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.33 — إظهار رسالة «تم تحديث الموارد بنجاح» عند الضغط على «تحديث الآن».",
-    "en": "Update 1.11.33 — show a “resources updated successfully” message when pressing “Update now”."
+    "ar": "تحديث 1.11.34 — إعادة تحميل التطبيق عند الضغط على «تحديث الآن» حتى مع «أنت تستخدم أحدث إصدار».",
+    "en": "Update 1.11.34 — reload the app when pressing “Update now”, even when “you are using the latest version”."
   },
-  "resourceSize": 1946017,
+  "resourceSize": 1946264,
   "fileName": "thimar-1.11.30-release.apk",
   "fileSize": 90551278,
   "sha256": "f96de73bf2b3acd4d98e3d9357d39f7e7f570c23006071fa5a9c2a735a0f9288",
