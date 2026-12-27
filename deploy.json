@@ -1,0 +1,23 @@
+{
+  "entrypoint": "worker.js",
+  "compatibilityDate": "2025-01-01",
+  "modules": [
+    {
+      "name": "worker.js",
+      "type": "esm",
+      "path": "./worker.js"
+    },
+    {
+      "name": "worker-push.js",
+      "type": "esm",
+      "path": "./worker-push.js"
+    },
+    {
+      "name": "worker-trace.js",
+      "type": "esm",
+      "path": "./worker-trace.js"
+    }
+  ],
+  "assetsDirectory": "./dist",
+  "spa": true
+}

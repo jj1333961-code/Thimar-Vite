@@ -368,7 +368,6 @@ export async function sendToAccounts(env, accountIds, payload) {
  */
 
 const FCM_CHANNEL = "thimar_notifications";
-const FCM_CLICK_ACTION = "app.thimar.quran.OPEN_NOTIFICATION";
 const FCM_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 
 let fcmCache = { email: null, token: null, expiresAt: 0 };
@@ -595,7 +594,6 @@ function fcmBody(token, payload) {
           sound: "default",
           default_vibrate_timings: true,
           tag: payload.tag,
-          click_action: FCM_CLICK_ACTION,
           visibility: "PUBLIC",
         },
       },
