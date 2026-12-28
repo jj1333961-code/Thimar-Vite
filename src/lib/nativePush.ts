@@ -316,8 +316,59 @@ export async function syncNativePush(accountId: string): Promise<void> {
 
 function openInApp(url: string) {
   if (!url) return;
+  if (url.includes("update=1")) {
+    try {
+      const parsed = new URL(url, "https://thimar.freebuff.page");
+      reportUpdateReceipt("opened", parsed.searchParams.get("tag") || "");
+    } catch {
+      /* ignore malformed urls */
+    }
+  }
   if (onOpenHandler) onOpenHandler(url);
   window.dispatchEvent(new CustomEvent("thimar:push-open", { detail: { type: "open", url } }));
+}
+
+const reportedReceipts = new Set<string>();
+
+/**
+ * إثبات وصول إشعار التحديث من الجهاز نفسه.
+ * FCM لا يعطي إثبات تسليم؛ نسجّل «received» عند استلام الرسالة و«opened» عند فتح
+ * صفحة التحديث من الإشعار، ويُربط السجل بمعرّف الجهاز غير الشخصي.
+ */
+export function reportUpdateReceipt(kind: "received" | "opened", tag?: string): void {
+  try {
+    const native = bridge();
+    if (!native) return;
+    const safeTag = String(tag ?? "").trim();
+    if (!/^thimar-update-[0-9]{1,8}$/.test(safeTag)) return;
+    const deviceId = native.deviceId?.() || "";
+    if (!deviceId) return;
+    const key = `${kind}:${safeTag}`;
+    if (reportedReceipts.has(key)) return;
+    reportedReceipts.add(key);
+    const appVersion = native.appVersion?.() ?? null;
+    const appVersionCode = native.appVersionCode?.() ?? null;
+    void Promise.resolve(
+      cloud.rpc("thimar_update_receipt", {
+        p_tag: safeTag,
+        p_kind: kind,
+        p_device_id: deviceId,
+        p_app_version: appVersion,
+        p_app_version_code: appVersionCode,
+      }),
+    )
+      .then((result: { error?: unknown }) => {
+        if (result?.error) {
+          reportedReceipts.delete(key);
+          log("تعذّر تسجيل إثبات إشعار التحديث: " + String((result.error as any)?.message ?? result.error));
+        }
+      })
+      .catch(() => {
+        reportedReceipts.delete(key);
+      });
+  } catch {
+    /* الإبلاغ تشخيصي ولا يعطّل الإشعار */
+  }
 }
 
 let handlersInstalled = false;
@@ -358,6 +409,8 @@ function installHandlers() {
       return;
     }
     if (event === "pushReceived") {
+      const receivedTag = String(payload?.tag ?? "thimar");
+      if (receivedTag.startsWith("thimar-update-")) reportUpdateReceipt("received", receivedTag);
       window.dispatchEvent(
         new CustomEvent<PushEvent>("thimar:push", {
           detail: {
@@ -365,7 +418,7 @@ function installHandlers() {
             title: String(payload?.title ?? ""),
             body: String(payload?.body ?? ""),
             url: String(payload?.url ?? "/"),
-            tag: String(payload?.tag ?? "thimar"),
+            tag: receivedTag,
           },
         }),
       );

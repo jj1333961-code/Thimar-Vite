@@ -117,9 +117,21 @@ async function updateTokenAuthorized(request: Request, supabase: any): Promise<b
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function sendOne(endpoint: string, bearer: string, token: string, payload: unknown, maxAttempts = 3): Promise<{ ok: boolean; invalid: boolean; attempts: number }> {
+type SendResult = {
+  ok: boolean;
+  invalid: boolean;
+  attempts: number;
+  status: number;
+  errorCode: string;
+  errorMessage: string;
+  messageId: string;
+};
+
+async function sendOne(endpoint: string, bearer: string, token: string, payload: unknown, maxAttempts = 3): Promise<SendResult> {
   let attempt = 0;
   let lastStatus = 0;
+  let lastErrorCode = "";
+  let lastErrorMessage = "";
   while (attempt < maxAttempts) {
     attempt += 1;
     try {
@@ -128,26 +140,49 @@ async function sendOne(endpoint: string, bearer: string, token: string, payload:
         headers: { Authorization: `Bearer ${bearer}`, "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      if (response.ok) return { ok: true, invalid: false, attempts: attempt };
+      if (response.ok) {
+        let messageId = "";
+        try {
+          const data = await response.json();
+          messageId = String(data?.name ?? "");
+        } catch { /* ignore body parse errors */ }
+        return { ok: true, invalid: false, attempts: attempt, status: response.status, errorCode: "", errorMessage: "", messageId };
+      }
       lastStatus = response.status;
-      // Invalid token: do not retry.
-      if (response.status === 404 || response.status === 400) {
-        try { await response.text(); } catch { /* ignore */ }
-        return { ok: false, invalid: true, attempts: attempt };
+      const text = await response.text().catch(() => "");
+      let errorCode = "";
+      let errorMessage = text.slice(0, 240);
+      try {
+        const parsed = JSON.parse(text);
+        const err = parsed?.error ?? {};
+        errorCode = String(err?.status ?? err?.details?.[0]?.errorCode ?? "");
+        errorMessage = String(err?.message ?? errorMessage).slice(0, 240);
+      } catch { /* keep raw text */ }
+      // Only a dead/invalid registration token is removed from the database.
+      // Other 400 errors can be payload/configuration bugs, so keep the token.
+      const tokenInvalid = response.status === 404
+        || errorCode === "UNREGISTERED"
+        || errorCode === "SENDER_ID_MISMATCH"
+        || (errorCode === "INVALID_ARGUMENT" && /registration token|token/i.test(errorMessage));
+      if (tokenInvalid) {
+        return { ok: false, invalid: true, attempts: attempt, status: response.status, errorCode: errorCode || "INVALID_TOKEN", errorMessage, messageId: "" };
       }
       // Rate limit / server error: retry with backoff.
       if (response.status === 429 || response.status >= 500) {
-        try { await response.text(); } catch { /* ignore */ }
+        lastErrorCode = errorCode || `HTTP_${response.status}`;
+        lastErrorMessage = errorMessage;
         if (attempt < maxAttempts) await sleep(Math.min(8000, 1000 * Math.pow(2, attempt - 1)));
         continue;
       }
-      try { await response.text(); } catch { /* ignore */ }
-      return { ok: false, invalid: false, attempts: attempt };
-    } catch (_err) {
+      return { ok: false, invalid: false, attempts: attempt, status: response.status, errorCode: errorCode || `HTTP_${response.status}`, errorMessage, messageId: "" };
+    } catch (err) {
+      lastStatus = 0;
+      lastErrorCode = "NETWORK_ERROR";
+      lastErrorMessage = err instanceof Error ? err.message.slice(0, 240) : "NETWORK_ERROR";
       if (attempt < maxAttempts) await sleep(Math.min(8000, 1000 * Math.pow(2, attempt - 1)));
     }
   }
-  return { ok: false, invalid: false, attempts: attempt };
+  return { ok: false, invalid: false, attempts: attempt, status: lastStatus, errorCode: lastErrorCode || `HTTP_${lastStatus}`, errorMessage: lastErrorMessage, messageId: "" };
 }
 
 Deno.serve(async (request) => {
@@ -191,20 +226,44 @@ Deno.serve(async (request) => {
   }
 
   const versionCode = Number(metadata.versionCode);
-  const campaignId = `release-${versionCode}`;
+  /* إصدارات web-only تحتفظ بنفس versionCode الأصلي (بلا APK جديد)، فمفتاح الحملة
+   * يستخدم resourceVersionCode الأكبر لتجنّب قفل "أُرسل سابقًا" الخاطئ. */
+  const resourceCode = Number(metadata.resourceVersionCode ?? 0);
+  const campaignCode = Number.isFinite(resourceCode) && resourceCode > versionCode ? resourceCode : versionCode;
+  const campaignId = `release-${campaignCode}`;
+  const versionName = String(metadata.versionName ?? "").trim();
+  const summaryText = String((metadata.releaseNotes?.ar?.shortDescription) ?? (metadata.releaseNotes?.en?.shortDescription) ?? metadata.shortDescription?.ar ?? metadata.shortDescription?.en ?? "").trim();
+  const tag = `thimar-update-${campaignCode}`;
+  const notificationTitle = `🌿 ثمار${versionName ? ` ${versionName}` : ""} متاح الآن`;
+  const notificationBody = summaryText
+    ? `تحديث جديد لتطبيق ثمار${versionName ? ` ${versionName}` : ""}: ${summaryText}`
+    : `يتوفر الآن تحديث جديد لتطبيق ثمار${versionName ? ` ${versionName}` : ""}. اضغط للتحديث الآن.`;
+  const notificationUrl = `thimar://settings/updates?update=1&version=${encodeURIComponent(versionName)}&tag=${encodeURIComponent(tag)}`;
 
   // Idempotency lock: acquire "sending" state. Never run two campaigns for the same release.
   const nowIso = new Date().toISOString();
   let existing: any = null;
   try {
-    const result = await supabase.from("thimar_update_notifications").select("*").eq("version_code", versionCode).maybeSingle();
+    const result = await supabase.from("thimar_update_notifications").select("*").eq("version_code", campaignCode).maybeSingle();
     existing = result.data;
   } catch (_e) {
     existing = null;
   }
 
   if (existing && existing.status === "sent") {
-    return json(200, { sent: existing.sent_count ?? 0, failed: existing.failed_count ?? 0, invalid: existing.invalid_count ?? 0, versionCode, note: "ALREADY_NOTIFIED" }, headers);
+    return json(200, {
+      sent: existing.sent_count ?? 0,
+      accepted: existing.accepted_count ?? existing.sent_count ?? 0,
+      failed: existing.failed_count ?? 0,
+      invalid: existing.invalid_count ?? 0,
+      targetedDevices: existing.attempted_count ?? existing.sent_count ?? 0,
+      versionCode,
+      campaignCode,
+      versionName,
+      status: "sent",
+      deliveryProof: "NOT_PROVIDED_BY_FCM",
+      note: "ALREADY_NOTIFIED",
+    }, headers);
   }
   if (existing && existing.status === "sending" && existing.started_at) {
     const started = new Date(existing.started_at).getTime();
@@ -215,7 +274,7 @@ Deno.serve(async (request) => {
 
   // Acquire/refresh the sending lock.
   const lockPayload: any = {
-    version_code: versionCode,
+    version_code: campaignCode,
     version_name: metadata.versionName,
     status: "sending",
     campaign_id: campaignId,
@@ -223,7 +282,7 @@ Deno.serve(async (request) => {
     updated_at: nowIso,
   };
   if (existing) {
-    await supabase.from("thimar_update_notifications").update(lockPayload).eq("version_code", versionCode);
+    await supabase.from("thimar_update_notifications").update(lockPayload).eq("version_code", campaignCode);
   } else {
     const { error: insertErr } = await supabase.from("thimar_update_notifications").insert(lockPayload);
     if (insertErr) {
@@ -237,7 +296,7 @@ Deno.serve(async (request) => {
       supabase.from("thimar_notification_audit").insert({ campaign_id: campaignId, version_code: versionCode, version_name: metadata.versionName, event, payload }).then(() => {}).catch(() => {});
     } catch { /* ignore */ }
   };
-  audit("started", { metadataUrl, versionCode });
+  audit("started", { metadataUrl, versionCode, versionName, campaignCode, notificationTitle });
 
   try {
     const { data: tokensRows } = await supabase.from("thimar_fcm_tokens").select("token, account_id, app_version, app_version_code").eq("platform", "android");
@@ -265,10 +324,10 @@ Deno.serve(async (request) => {
 
     const eligibleRows = (tokensRows ?? []).filter((row: any) => {
       if (typeof row.app_version_code === "number" && Number.isFinite(row.app_version_code)) {
-        return row.app_version_code < versionCode;
+        return row.app_version_code < campaignCode;
       }
       const installedCode = codeForName(row.app_version);
-      if (installedCode !== null) return installedCode < versionCode;
+      if (installedCode !== null) return installedCode < campaignCode;
       const installedParts = versionParts(row.app_version);
       if (!installedParts || !targetParts) {
         // لا يمكن تحديد الإصدار المثبّت: نعتبر الجهاز مؤهَّلاً (قد يكون قديمًا)
@@ -278,8 +337,32 @@ Deno.serve(async (request) => {
       return compareVersions(installedParts, targetParts) < 0;
     });
     const tokens = [...new Set(eligibleRows.map((row: any) => row.token as string))];
+    const rowByToken = new Map(eligibleRows.map((row: any) => [row.token, row]));
+    const totalTokens = (tokensRows ?? []).length;
 
     if (!tokens.length) {
+      const counts = {
+        targetedDevices: 0,
+        tokensInDatabase: totalTokens,
+        eligibleDevices: eligibleRows.length,
+        skippedUpToDate: Math.max(0, totalTokens - eligibleRows.length),
+        attempted: 0,
+        acceptedByFcm: 0,
+        failed: 0,
+        invalidRemoved: 0,
+      };
+      const deliveryLog = {
+        versionName,
+        versionCode,
+        campaignCode,
+        tag,
+        generatedAt: new Date().toISOString(),
+        notification: { title: notificationTitle, body: notificationBody, clickUrl: notificationUrl },
+        counts,
+        failuresByCode: {},
+        devices: [],
+        note: "acceptedByFcm is provider acceptance only; it is not proof of delivery to a device.",
+      };
       const finalPayload: any = {
         status: "no_tokens",
         sent_count: 0,
@@ -289,11 +372,27 @@ Deno.serve(async (request) => {
         accepted_count: 0,
         finished_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
-        audit: { attempted: 0, accepted: 0, failed: 0, invalid: 0, note: "NO_TOKENS" },
+        audit: { ...counts, note: "NO_TOKENS" },
+        delivery_log: deliveryLog,
       };
-      await supabase.from("thimar_update_notifications").update(finalPayload).eq("version_code", versionCode);
-      audit("finished", { note: "NO_TOKENS" });
-      return json(200, { sent: 0, failed: 0, invalid: 0, attempted: 0, accepted: 0, versionCode, note: "NO_TOKENS" }, headers);
+      await supabase.from("thimar_update_notifications").update(finalPayload).eq("version_code", campaignCode);
+      audit("finished", { ...counts, note: "NO_TOKENS" });
+      return json(200, {
+        sent: 0,
+        accepted: 0,
+        failed: 0,
+        invalid: 0,
+        attempted: 0,
+        targetedDevices: 0,
+        tokensInDatabase: totalTokens,
+        skippedUpToDate: counts.skippedUpToDate,
+        versionCode,
+        campaignCode,
+        versionName,
+        status: "no_tokens",
+        deliveryProof: "NOT_PROVIDED_BY_FCM",
+        note: "NO_TOKENS",
+      }, headers);
     }
 
     const bearer = await accessToken(account);
@@ -304,27 +403,43 @@ Deno.serve(async (request) => {
     const invalid: string[] = [];
     let attempted = 0;
 
-    for (const token of tokens) {
+    const CONCURRENCY = 25;
+    const queue = [...tokens];
+    const deviceResults: Array<Record<string, unknown>> = [];
+    const failuresByCode: Record<string, number> = {};
+    const runOne = async (token: string) => {
       attempted += 1;
+      const row: any = rowByToken.get(token) ?? { token };
       const payload = {
         message: {
           token,
+          notification: { title: notificationTitle, body: notificationBody },
           data: {
-            title: "🌿 تحديث جديد لتطبيق ثمار",
-            body: "يتوفر الآن تحديث جديد لتطبيق ثمار! قم بتحديث التطبيق للاستفادة من التحسينات والتطويرات الجديدة، وتجربة أفضل للمميزات. شكرًا لكونك جزءًا من مجتمع ثمار ❤️",
-            url: "thimar://settings/updates?update=1",
-            tag: `thimar-update-${versionCode}`,
-            versionName: String(metadata.versionName ?? ""),
+            title: notificationTitle,
+            body: notificationBody,
+            url: notificationUrl,
+            tag,
+            versionName,
             versionCode: String(versionCode),
+            campaignCode: String(campaignCode),
             fileSize: String(metadata.fileSize ?? ""),
             downloadUrl: String(metadata.downloadUrl ?? ""),
-            summary: String((metadata.releaseNotes?.ar?.shortDescription) ?? (metadata.releaseNotes?.en?.shortDescription) ?? ""),
+            summary: summaryText,
             action: "update_now",
           },
           android: {
             priority: "HIGH",
             ttl: "86400s",
-            collapse_key: `thimar-update-${versionCode}`,
+            collapse_key: tag,
+            notification: {
+              channel_id: "thimar_notifications",
+              icon: "ic_stat_thimar",
+              color: "#0F5F4E",
+              sound: "default",
+              default_vibrate_timings: true,
+              tag,
+              visibility: "PUBLIC",
+            },
           },
         },
       };
@@ -332,15 +447,57 @@ Deno.serve(async (request) => {
       if (result.ok) sent += 1;
       else {
         failed += 1;
+        const code = result.errorCode || `HTTP_${result.status}`;
+        failuresByCode[code] = (failuresByCode[code] ?? 0) + 1;
         if (result.invalid) invalid.push(token);
       }
+      deviceResults.push({
+        accountId: row.account_id ?? null,
+        appVersion: row.app_version ?? null,
+        appVersionCode: row.app_version_code ?? null,
+        tokenTail: token.slice(-6),
+        ok: result.ok,
+        attempts: result.attempts,
+        status: result.status,
+        messageId: result.messageId || null,
+        errorCode: result.errorCode || null,
+        errorMessage: result.errorMessage || null,
+      });
+    };
+    while (queue.length) {
+      const batch = queue.splice(0, CONCURRENCY);
+      await Promise.all(batch.map(runOne));
     }
 
     if (invalid.length) {
       try { await supabase.from("thimar_fcm_tokens").delete().in("token", invalid); } catch (_e) { /* ignore */ }
     }
 
+    deviceResults.sort((a: any, b: any) => String(a.accountId ?? "").localeCompare(String(b.accountId ?? "")));
+    const counts = {
+      targetedDevices: tokens.length,
+      tokensInDatabase: totalTokens,
+      eligibleDevices: eligibleRows.length,
+      skippedUpToDate: Math.max(0, totalTokens - eligibleRows.length),
+      attempted,
+      acceptedByFcm: sent,
+      failed,
+      invalidRemoved: invalid.length,
+    };
     const status = failed === 0 ? "sent" : (sent > 0 ? "partial" : "failed");
+    const deliveryLog = {
+      versionName,
+      versionCode,
+      campaignCode,
+      tag,
+      generatedAt: new Date().toISOString(),
+      notification: { title: notificationTitle, body: notificationBody, clickUrl: notificationUrl },
+      counts,
+      failuresByCode,
+      devices: deviceResults.slice(0, 500),
+      devicesTruncated: deviceResults.length > 500,
+      note: "acceptedByFcm is provider acceptance only; it is not proof of delivery to a device. Device receipts are stored in thimar_update_receipts when the app receives or opens the notification.",
+    };
     const finalPayload: any = {
       status,
       sent_count: sent,
@@ -350,21 +507,34 @@ Deno.serve(async (request) => {
       accepted_count: sent,
       finished_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-      audit: {
-        attempted,
-        accepted: sent,
-        failed,
-        invalid: invalid.length,
-        totalTokens: tokens.length,
-        eligibleDevices: eligibleRows.length,
-      },
+      error: status === "failed" ? "ALL_SENDS_FAILED" : null,
+      audit: { ...counts, failuresByCode },
+      delivery_log: deliveryLog,
     };
-    if (status === "failed") finalPayload.error = "ALL_SENDS_FAILED";
 
-    await supabase.from("thimar_update_notifications").update(finalPayload).eq("version_code", versionCode);
-    audit("finished", { status, attempted, accepted: sent, failed, invalid: invalid.length });
+    await supabase.from("thimar_update_notifications").update(finalPayload).eq("version_code", campaignCode);
+    audit("finished", { ...counts, status, failuresByCode, deliveryProof: "NOT_PROVIDED_BY_FCM" });
+    audit("delivery_results", { devices: deviceResults.slice(0, 200), devicesTruncated: deviceResults.length > 200 });
 
-    return json(200, { sent, failed, invalid: invalid.length, attempted, accepted: sent, versionCode, status }, headers);
+    return json(200, {
+      status,
+      versionCode,
+      versionName,
+      campaignCode,
+      tag,
+      targetedDevices: tokens.length,
+      tokensInDatabase: totalTokens,
+      skippedUpToDate: counts.skippedUpToDate,
+      sent,
+      accepted: sent,
+      failed,
+      invalid: invalid.length,
+      attempted,
+      failuresByCode,
+      acceptedByFcm: sent,
+      deliveryProof: "NOT_PROVIDED_BY_FCM",
+      note: "FCM acceptance is not delivery proof. Receipts are recorded in thimar_update_receipts when the app receives or opens the notification.",
+    }, headers);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     await supabase.from("thimar_update_notifications").update({
@@ -372,7 +542,7 @@ Deno.serve(async (request) => {
       error: message,
       finished_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
-    }).eq("version_code", versionCode);
+    }).eq("version_code", campaignCode);
     audit("error", { message });
     return json(500, { error: "CAMPAIGN_FAILED", message, versionCode }, headers);
   }

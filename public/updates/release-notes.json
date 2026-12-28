@@ -2,6 +2,49 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionName": "1.11.36",
+      "versionCode": 59,
+      "releaseDate": "2026-12-27",
+      "shortDescription": {
+        "ar": "تحديث 1.11.36 — إصلاح إشعارات التحديث: اسم التطبيق ورقم الإصدار، سجل نتائج الإرسال، وإثبات استلام من الجهاز.",
+        "en": "Update 1.11.36 — fix update notifications: app name and version number, send-result log, and device delivery receipts."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "إشعار التحديث يعرض اسم التطبيق «ثمار» ورقم الإصدار الجديد، والضغط عليه يفتح صفحة التحديث داخل التطبيق.",
+            "إثبات تسليم من الجهاز: يُسجَّل استلام الإشعار وفتح صفحة التحديث في سجل الخادم."
+          ],
+          "improvements": [
+            "سجل واضح لنتائج الإرسال: عدد الأجهزة المستهدفة، والمقبولة من FCM، والفاشلة، وسبب كل خطأ.",
+            "توحيد سر الإرسال مشفَّرًا في Cloudflare Pages وSites وSupabase وGitHub Actions."
+          ],
+          "bugFixes": [
+            "إصلاح عدم إرسال إشعار الإصدار 1.11.35 بسبب عدم توفر سر الإرسال في بيئة التشغيل."
+          ],
+          "securityUpdates": [
+            "السر مخزَّن مشفرًا خارج الكود والمستودع، ويُرسل عبر HTTPS فقط."
+          ]
+        },
+        "en": {
+          "features": [
+            "The update notification shows the app name “Thimar” and the new version number, and tapping it opens the in-app updates page.",
+            "Device-side delivery proof: notification receipt and update-page opens are recorded on the server."
+          ],
+          "improvements": [
+            "A clear send log: targeted devices, accepted by FCM, failed, and each error reason.",
+            "The push secret is unified and stored encrypted in Cloudflare Pages, Sites, Supabase and GitHub Actions."
+          ],
+          "bugFixes": [
+            "Fixed the 1.11.35 update notification not being sent because the push secret was missing in the runtime environment."
+          ],
+          "securityUpdates": [
+            "The secret is stored encrypted outside code and the repository and is sent over HTTPS only."
+          ]
+        }
+      }
+    },
+    {
       "versionName": "1.11.35",
       "versionCode": 58,
       "releaseDate": "2026-12-27",
