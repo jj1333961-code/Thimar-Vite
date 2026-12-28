@@ -58,11 +58,13 @@ export function validateEditionManifest(manifest, { requireAlignment = false } =
 
   for (const assetName of ALL_ASSETS) {
     const asset = manifest.assets[assetName];
-    if (asset && asset.edition_id !== manifest.edition_id) {
+    if (!asset) continue;
+    if (asset.edition_id !== manifest.edition_id) {
       throw new EditionIntegrityError("CROSS_EDITION_MANIFEST", `Manifest asset "${assetName}" belongs to another edition.`);
     }
-    if (asset?.sha256 && !isSha256(asset.sha256)) {
-      throw new EditionIntegrityError("INVALID_ASSET_SHA256", `Asset "${assetName}" has an invalid SHA-256 checksum.`);
+    // Any declared asset must be integrity-pinned, not merely the core text.
+    if (!isSha256(asset.sha256)) {
+      throw new EditionIntegrityError("INVALID_ASSET_SHA256", `Asset "${assetName}" must have a valid SHA-256 checksum.`);
     }
   }
 
