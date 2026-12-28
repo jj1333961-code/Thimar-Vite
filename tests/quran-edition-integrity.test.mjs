@@ -61,3 +61,15 @@ test("cache identity includes edition, version, and valid checksum", () => {
   assert.throws(() => getEditionCacheKey({ editionId: "hafs-v1", assetName: "audio", version: "2", sha256: "bad" }),
     (error) => error.code === "INVALID_CACHE_IDENTITY");
 });
+test("rejects optional assets declared without a checksum", () => {
+  const item = manifest();
+  item.assets.audio = { edition_id: "hafs-v1" };
+  assert.throws(() => validateEditionManifest(item),
+    (error) => error.code === "INVALID_ASSET_SHA256");
+});
+test("rejects optional assets with malformed checksums", () => {
+  const item = manifest();
+  item.assets.font = { edition_id: "hafs-v1", sha256: "not-a-sha256" };
+  assert.throws(() => validateEditionManifest(item),
+    (error) => error.code === "INVALID_ASSET_SHA256");
+});
