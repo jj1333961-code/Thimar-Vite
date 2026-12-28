@@ -96,6 +96,17 @@ export function surahAudioUrl(reciterId: string, surahNumber: number): string {
   return `https://cdn.islamic.network/quran/audio-surah/128/${reciterId}/${surahNumber}.mp3`;
 }
 
+/** روابط كل آيات سورة لقارئ يُنزَّل آية بآية (EveryAyah). */
+export function ayahUrlsForSurah(reciterId: string, surahNumber: number): string[] {
+  const surah = Math.min(114, Math.max(1, Math.round(surahNumber)));
+  let start = 0;
+  for (let index = 0; index < surah - 1; index += 1) start += surahAyahCounts[index] ?? 0;
+  const count = surahAyahCounts[surah - 1] ?? 0;
+  const urls: string[] = [];
+  for (let ayah = 1; ayah <= count; ayah += 1) urls.push(ayahAudioUrl(reciterId, start + ayah));
+  return urls;
+}
+
 /** رابط صوت مناسب لأي نطاق: آية أو سورة كاملة. */
 export function audioUrlFor(
   reciterId: string,

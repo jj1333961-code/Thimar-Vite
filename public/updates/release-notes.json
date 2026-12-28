@@ -2,6 +2,49 @@
   "schemaVersion": 1,
   "releases": [
     {
+      "versionName": "1.11.37",
+      "versionCode": 60,
+      "releaseDate": "2026-12-28",
+      "shortDescription": {
+        "ar": "تحديث 1.11.37 — إصلاح تحميل أصوات القراء، تحسين خانة بحث السور، ووضوح التفسير في الوضع الداكن، وتحديد الآيات.",
+        "en": "Update 1.11.37 — fix reciter audio downloads, improve the surah search box, tafsir readability in dark mode, and ayah selection."
+      },
+      "releaseNotes": {
+        "ar": {
+          "features": [
+            "إعادة محاولة تنزيل الملفات الصوتية تلقائيًا عند انقطاع الاتصال أو خطأ الخادم المؤقت.",
+            "لمسة ثانية على الآية المحددة تُلغي تحديدها، ويختفي تظليل نتيجة البحث بأول لمسة."
+          ],
+          "improvements": [
+            "خانة بحث اسم السورة بحواف دائرية ناعمة وتصميم عصري بلا إطار أصفر.",
+            "نص التفسير في الوضع الداكن يظهر بلون فاتح مقروء.",
+            "إزالة زر «العودة إلى صفحة» من ورقة إجراءات الآية."
+          ],
+          "bugFixes": [
+            "إصلاح فشل تحميل أصوات القراء الذين لا تتوفر لهم ملفات سورة كاملة (مثل محمد صديق المنشاوي) بتنزيل ملفات الآيات من مصدرها الصحيح.",
+            "تحقق من اكتمال الملف الصوتي بعد التنزيل وإعادة المحاولة عند قطعه."
+          ],
+          "securityUpdates": []
+        },
+        "en": {
+          "features": [
+            "Automatic retry for audio downloads when the connection drops or a temporary server error occurs.",
+            "A second tap on a selected ayah clears its selection, and a search-result highlight clears on the first touch."
+          ],
+          "improvements": [
+            "The surah-name search box now has soft rounded corners and a modern design with no yellow border.",
+            "Tafsir text is readable in light colour in dark mode.",
+            "Removed the “Back to page” button from the ayah actions sheet."
+          ],
+          "bugFixes": [
+            "Fixed downloads for reciters without full-surah files (such as Mohamed Siddiq El-Minshawi) by downloading the ayah files from the correct source.",
+            "Audio files are checked for completeness after download, and incomplete files are retried."
+          ],
+          "securityUpdates": []
+        }
+      }
+    },
+    {
       "versionName": "1.11.36",
       "versionCode": 59,
       "releaseDate": "2026-12-27",

@@ -340,6 +340,12 @@ export default function MushafPagesText({
     const value = Number(initialHighlight);
     return Number.isFinite(value) ? value : null;
   }, [initialHighlight]);
+  /* تظليل نتيجة البحث مؤقّت: يزول بأول لمسة على الآية أو إلغاء التحديد. */
+  const [focusGlobal, setFocusGlobal] = useState<number | null>(null);
+
+  useEffect(() => {
+    setFocusGlobal(highlightGlobal);
+  }, [highlightGlobal]);
 
   /* ضبط حجم الخط حتى تدخل الصفحة كاملة في الشاشة.
      حجم واحد لكل سطور الصفحة (لا حجم لكل سطر): الحجم المختلف لكل سطر كان
@@ -593,6 +599,7 @@ export default function MushafPagesText({
    * عبر حدود الصفحات والسور ولا يخلط بين أرقام الآيات المتشابهة.
    */
   const tapAyah = (key: string) => {
+    setFocusGlobal(null);
     void loadHafsOrder()
       .then(({ keysByGlobal, globalOf }) => {
         changeSelection(
@@ -612,6 +619,7 @@ export default function MushafPagesText({
      * المجموعة المحددة تبقى المجموعة كما هي (وهذا ما يتوقعه المستخدم عند فتح
      * قائمة الخيارات لآيات اختارها). وإن كانت خارجها تُحدَّد وحدها.
      */
+    setFocusGlobal(null);
     const current = selectionRef.current;
     const keys = key && !current.includes(key) ? [key] : current;
     if (!keys.length) return;
@@ -624,6 +632,7 @@ export default function MushafPagesText({
     setSelection([]);
     setSelected([]);
     setMenu(null);
+    setFocusGlobal(null);
   };
 
   /* لا نغيّر رقم الصفحة قبل أن تصبح أسطرها جاهزة. بهذا تبقى الصفحة الحالية
@@ -801,10 +810,10 @@ export default function MushafPagesText({
                             tasmeeActive &&
                             tasmeeAyahs.some((a) => a.surah === run.surah && a.ayah === run.ayah);
                           const isActive =
-                            highlightGlobal != null &&
+                            focusGlobal != null &&
                             data.chapters.slice(0, run.surah - 1).reduce((n, c) => n + c.verses_count, 0) +
                               run.ayah ===
-                              highlightGlobal;
+                              focusGlobal;
                           const showMark = isLastOnPage && !continuesNextPage;
                           /* الكلمة المنطوقة الآن، وتُلغى تلقائيًا عند الانتقال للأخرى. */
                           const reciting =
@@ -947,14 +956,12 @@ export default function MushafPagesText({
       {menu && selected.length ? (
         <MushafAyahMenu
           ayahs={selected}
-          page={page}
           anchor={menu}
           hidden={hidden}
           onClose={() => setMenu(null)}
           onClearSelection={clearSelection}
           onToggleHidden={toggleHidden}
           onToast={setToast}
-          onOpenPage={(next) => openPage(next)}
           onStartTasmee={() => {
             setMenu(null);
             setTasmeeOpen(true);

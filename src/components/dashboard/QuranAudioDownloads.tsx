@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { reciters, surahAudioUrl } from "../../data/reciters";
+import { ayahUrlsForSurah, reciters, surahAudioUrl } from "../../data/reciters";
 import { surahs } from "../../data/surahs";
 import {
   cancelDownload,
@@ -126,9 +126,9 @@ export default function QuranAudioDownloads({
       return {
         key: reciter.id,
         name: reciter.name,
-        subtitle: "ملف السورة كاملة",
+        subtitle: "ملفات الآيات (آية بآية)",
         mode: "ayah",
-        urlsFor: (surah) => [surahAudioUrl(reciter.id, surah)],
+        urlsFor: (surah) => ayahUrlsForSurah(reciter.id, surah),
       };
     });
     const catalog: ReciterOption[] = timingReciters.map((reciter) => ({

@@ -292,6 +292,27 @@ async function assertStorageRoom(urls: string[], signal?: AbortSignal): Promise<
   }
 }
 
+function waitForRetry(ms: number, signal?: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("Aborted", "AbortError"));
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onAbort = () => {
+      if (timer !== undefined) clearTimeout(timer);
+      reject(new DOMException("Aborted", "AbortError"));
+    };
+    timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+const RETRY_DELAYS_MS = [450, 1200, 2400];
+
 export async function cacheSurahFiles(
   reciterKey: string,
   surah: number,
@@ -320,9 +341,9 @@ export async function cacheSurahFiles(
   let loadedMissing = 0;
   let knownTotalMissing = 0;
   if (missing.length) await assertStorageRoom(missing, signal);
-  const report = () => {
+  const report = (pendingBytes = 0) => {
     onProgress?.({
-      loaded: cachedBytes + loadedMissing,
+      loaded: cachedBytes + loadedMissing + pendingBytes,
       total: cachedBytes + knownTotalMissing,
       filesDone: doneFiles,
       filesTotal: urls.length,
@@ -332,47 +353,76 @@ export async function cacheSurahFiles(
 
   for (const url of missing) {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
-    const response = await fetch(url, { mode: "cors", signal });
-    if (!response.ok) throw new HttpDownloadError(response.status);
-    const headerLen = Number(response.headers.get("content-length") || 0) || 0;
-    if (headerLen > 0) knownTotalMissing += headerLen;
+    let blob: Blob | null = null;
+    let contentType = "audio/mpeg";
+    let fileHeaderLen = 0;
+    let lastError: unknown = null;
 
-    let blob: Blob;
-    if (response.body && typeof response.body.getReader === "function") {
-      const reader = response.body.getReader();
-      const chunks: Uint8Array[] = [];
+    /* إعادة المحاولة عند انقطاع الشبكة أو خطأ خادم مؤقت: بعض الملفات الكبيرة
+       تحتاج أكثر من محاولة على الشبكات المتقطعة. */
+    for (let attempt = 0; attempt <= RETRY_DELAYS_MS.length; attempt += 1) {
+      if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
       let fileLoaded = 0;
-      while (true) {
-        if (signal?.aborted) {
-          try {
-            await reader.cancel();
-          } catch {
-            /* ignore */
+      try {
+        const response = await fetch(url, { mode: "cors", signal });
+        if (!response.ok) throw new HttpDownloadError(response.status);
+        const headerLen = Number(response.headers.get("content-length") || 0) || 0;
+        if (headerLen > 0 && headerLen !== fileHeaderLen) {
+          knownTotalMissing += headerLen - fileHeaderLen;
+          fileHeaderLen = headerLen;
+        }
+        report(fileLoaded);
+
+        if (response.body && typeof response.body.getReader === "function") {
+          const reader = response.body.getReader();
+          const chunks: Uint8Array[] = [];
+          while (true) {
+            if (signal?.aborted) {
+              try {
+                await reader.cancel();
+              } catch {
+                /* ignore */
+              }
+              throw new DOMException("Aborted", "AbortError");
+            }
+            const { done, value } = await reader.read();
+            if (done) break;
+            if (value) {
+              chunks.push(value);
+              fileLoaded += value.length;
+              report(fileLoaded);
+            }
           }
-          throw new DOMException("Aborted", "AbortError");
+          blob = new Blob(chunks as BlobPart[]);
+        } else {
+          blob = await response.blob();
+          fileLoaded = blob.size;
+          report(fileLoaded);
         }
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          chunks.push(value);
-          fileLoaded += value.length;
-          loadedMissing += value.length;
-          report();
+        /* الملف المقطوع (أقل من الحجم المعلن) يُعتبر فشلًا ليعاد تنزيله. */
+        if (fileHeaderLen > 0 && blob.size + 1024 < fileHeaderLen) {
+          throw new Error("incomplete download");
         }
+        if (!blob.size) throw new Error("empty audio file");
+        contentType = response.headers.get("content-type") || "audio/mpeg";
+        lastError = null;
+        break;
+      } catch (error) {
+        const aborted = signal?.aborted || (error instanceof DOMException && error.name === "AbortError");
+        if (aborted) throw new DOMException("Aborted", "AbortError");
+        lastError = error;
+        const status = error instanceof HttpDownloadError ? error.status : 0;
+        const retryable = status === 0 || status === 408 || status === 425 || status === 429 || status >= 500;
+        if (!retryable || attempt >= RETRY_DELAYS_MS.length) break;
+        await waitForRetry(RETRY_DELAYS_MS[attempt], signal);
       }
-      blob = new Blob(chunks as BlobPart[]);
-      if (!headerLen) {
-        knownTotalMissing += blob.size;
-        report();
-      }
-    } else {
-      blob = await response.blob();
-      loadedMissing += blob.size;
-      knownTotalMissing += headerLen || blob.size;
-      report();
     }
 
-    const contentType = response.headers.get("content-type") || "audio/mpeg";
+    if (!blob) throw lastError ?? new Error("download failed");
+    loadedMissing += blob.size;
+    if (!fileHeaderLen) knownTotalMissing += blob.size;
+    report();
+
     const stored = new Response(blob, {
       status: 200,
       headers: { "Content-Type": contentType, "Content-Length": String(blob.size) },

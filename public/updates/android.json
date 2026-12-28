@@ -1,10 +1,10 @@
 {
   "platform": "android",
   "packageName": "app.thimar.quran",
-  "versionName": "1.11.36",
-  "versionCode": 59,
-  "resourceVersionName": "1.11.36",
-  "resourceVersionCode": 59,
+  "versionName": "1.11.37",
+  "versionCode": 60,
+  "resourceVersionName": "1.11.37",
+  "resourceVersionCode": 60,
   "nativeVersionCode": 53,
   "minSupportedVersionCode": 1,
   "available": true,
@@ -83,47 +83,51 @@
     {
       "versionName": "1.11.36",
       "versionCode": 59
+    },
+    {
+      "versionName": "1.11.37",
+      "versionCode": 60
     }
   ],
-  "releaseDate": "2026-12-27",
-  "publishedAt": "2026-12-27",
+  "releaseDate": "2026-12-28",
+  "publishedAt": "2026-12-28",
   "releaseNotes": {
     "ar": {
       "features": [
-        "إشعار التحديث يعرض اسم التطبيق «ثمار» ورقم الإصدار الجديد، والضغط عليه يفتح صفحة التحديث داخل التطبيق.",
-        "إثبات تسليم من الجهاز: يُسجَّل استلام الإشعار وفتح صفحة التحديث في سجل الخادم."
+        "إعادة محاولة تنزيل الملفات الصوتية تلقائيًا عند انقطاع الاتصال أو خطأ الخادم المؤقت.",
+        "لمسة ثانية على الآية المحددة تُلغي تحديدها، ويختفي تظليل نتيجة البحث بأول لمسة."
       ],
       "improvements": [
-        "سجل واضح لنتائج الإرسال: عدد الأجهزة المستهدفة، والمقبولة من FCM، والفاشلة، وسبب كل خطأ.",
-        "توحيد سر الإرسال مشفَّرًا في Cloudflare Pages وSites وSupabase وGitHub Actions."
+        "خانة بحث اسم السورة بحواف دائرية ناعمة وتصميم عصري بلا إطار أصفر.",
+        "نص التفسير في الوضع الداكن يظهر بلون فاتح مقروء.",
+        "إزالة زر «العودة إلى صفحة» من ورقة إجراءات الآية."
       ],
       "bugFixes": [
-        "إصلاح عدم إرسال إشعار الإصدار 1.11.35 بسبب عدم توفر سر الإرسال في بيئة التشغيل."
+        "إصلاح فشل تحميل أصوات القراء الذين لا تتوفر لهم ملفات سورة كاملة (مثل محمد صديق المنشاوي) بتنزيل ملفات الآيات من مصدرها الصحيح.",
+        "تحقق من اكتمال الملف الصوتي بعد التنزيل وإعادة المحاولة عند قطعه."
       ],
-      "securityUpdates": [
-        "السر مخزَّن مشفرًا خارج الكود والمستودع، ويُرسل عبر HTTPS فقط."
-      ]
+      "securityUpdates": []
     },
     "en": {
       "features": [
-        "The update notification shows the app name “Thimar” and the new version number, and tapping it opens the in-app updates page.",
-        "Device-side delivery proof: notification receipt and update-page opens are recorded on the server."
+        "Automatic retry for audio downloads when the connection drops or a temporary server error occurs.",
+        "A second tap on a selected ayah clears its selection, and a search-result highlight clears on the first touch."
       ],
       "improvements": [
-        "A clear send log: targeted devices, accepted by FCM, failed, and each error reason.",
-        "The push secret is unified and stored encrypted in Cloudflare Pages, Sites, Supabase and GitHub Actions."
+        "The surah-name search box now has soft rounded corners and a modern design with no yellow border.",
+        "Tafsir text is readable in light colour in dark mode.",
+        "Removed the “Back to page” button from the ayah actions sheet."
       ],
       "bugFixes": [
-        "Fixed the 1.11.35 update notification not being sent because the push secret was missing in the runtime environment."
+        "Fixed downloads for reciters without full-surah files (such as Mohamed Siddiq El-Minshawi) by downloading the ayah files from the correct source.",
+        "Audio files are checked for completeness after download, and incomplete files are retried."
       ],
-      "securityUpdates": [
-        "The secret is stored encrypted outside code and the repository and is sent over HTTPS only."
-      ]
+      "securityUpdates": []
     }
   },
   "shortDescription": {
-    "ar": "تحديث 1.11.36 — إصلاح إشعارات التحديث: اسم التطبيق ورقم الإصدار، سجل نتائج الإرسال، وإثبات استلام من الجهاز.",
-    "en": "Update 1.11.36 — fix update notifications: app name and version number, send-result log, and device delivery receipts."
+    "ar": "تحديث 1.11.37 — إصلاح تحميل أصوات القراء، تحسين خانة بحث السور، ووضوح التفسير في الوضع الداكن، وتحديد الآيات.",
+    "en": "Update 1.11.37 — fix reciter audio downloads, improve the surah search box, tafsir readability in dark mode, and ayah selection."
   },
   "resourceSize": 1946264,
   "fileName": "thimar-1.11.30-release.apk",

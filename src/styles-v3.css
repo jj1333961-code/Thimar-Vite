@@ -3517,25 +3517,31 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   gap: 8px;
   width: 100%;
   box-sizing: border-box;
-  padding: 8px 12px;
-  border: 1.5px solid #c9a227;
-  border-radius: 14px;
-  background: var(--bg-2);
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--primary) 4%, var(--bg-2));
   color: var(--muted);
-  box-shadow: none;
-  transition: none;
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--primary) 6%, transparent);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
-/* خانة بحث مستقلة مستطيلة في تبويب السور داخل المصحف. */
+/* خانة بحث اسم السورة: حواف دائرية ناعمة بلا إطار أصفر. */
 .quran-hub-surah-search {
-  margin-bottom: 10px;
-  border-radius: 8px;
-  border-width: 2px;
-  background: var(--card);
+  margin-bottom: 12px;
+  border-radius: 22px;
+  border-width: 1px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
+  box-shadow: 0 3px 12px color-mix(in srgb, var(--primary) 8%, transparent);
 }
 .quran-hub-search:focus-within {
-  border-color: #c9a227;
-  box-shadow: none;
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent);
   outline: none;
+}
+.quran-hub-surah-search:focus-within {
+  background: var(--card);
+  border-color: color-mix(in srgb, var(--primary) 50%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 14%, transparent), 0 4px 14px color-mix(in srgb, var(--primary) 10%, transparent);
 }
 .quran-hub-search input:focus {
   outline: none;
@@ -6450,6 +6456,14 @@ html, body { max-width: 100%; overflow-x: hidden; }
 [data-theme="dark"] .ayah-tafsir-verse,
 [data-theme="dark"] .ayah-recite-diff,
 [data-theme="dark"] .ayah-share-preview { background: var(--bg-2); color: var(--text); }
+[data-theme="dark"] .ayah-tafsir-item { border-color: var(--border); }
+[data-theme="dark"] .ayah-tafsir-item h4 { color: var(--primary-2, #8fe0c4); }
+/* نص التفسير داخل ورقة الآية: كان يبقى بلون داكن على خلفية داكنة. */
+[data-theme="dark"] .mushaf-ayah-sheet-text { color: var(--text); }
+[data-theme="dark"] .mushaf-ayah-sheet-head h3 { color: var(--primary-2, #8fe0c4); }
+[data-theme="dark"] .mushaf-ayah-sheet-sub { color: var(--accent, #e2b866); }
+[data-theme="dark"] .mushaf-ayah-sheet-note { color: var(--text); }
+[data-theme="dark"] .mushaf-ayah-sheet-head button { color: var(--primary-2, #8fe0c4); }
 
 /* ==================================================================
    3) لوحة ترتيب الكلمات (مشتركة: الألغاز + الاختبارات + التحدي)

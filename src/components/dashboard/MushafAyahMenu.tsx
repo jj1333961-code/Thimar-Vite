@@ -47,27 +47,23 @@ type TafsirRow = { key: string; label: string; text: string; tafsir: string };
 
 export default function MushafAyahMenu({
   ayahs,
-  page,
   anchor,
   hidden,
   onClose,
   onClearSelection,
   onToggleHidden,
   onToast,
-  onOpenPage,
   onStartTasmee,
   audioCompact,
   onStartAudio,
 }: {
   ayahs: HafsAyah[];
-  page: number;
   anchor: { x: number; y: number };
   hidden: Set<string>;
   onClose: () => void;
   onClearSelection: () => void;
   onToggleHidden: (keys: string[]) => void;
   onToast: (message: string) => void;
-  onOpenPage: (page: number) => void;
   /** فتح جلسة تسميع المصحف (الصفحة/المحدد/السورة) بدل ورقة التسميع القديمة. */
   onStartTasmee?: (revealVerses: boolean) => void;
   audioCompact: boolean;
@@ -311,12 +307,6 @@ export default function MushafAyahMenu({
                 </button>
               </>
             )}
-
-            <div className="ayah-menu-sheet-links">
-              <button type="button" className="ghost-button" onClick={() => onOpenPage(page)}>
-                {`العودة إلى صفحة ${page}`}
-              </button>
-            </div>
           </div>
         </div>
       ) : null}
