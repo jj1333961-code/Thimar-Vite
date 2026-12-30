@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-29T11:17:01.786Z",
-  "commit": "ee70d95",
+  "generatedAt": "2026-12-30T10:55:11.408Z",
+  "commit": "df70c3c",
   "branch": "main",
   "host": "runnervmee2he",
   "ok": true,
@@ -10,8 +10,8 @@
       "name": "secret-scan",
       "ok": true,
       "exitCode": 0,
-      "seconds": 1.7,
-      "outputTail": "SECRETS_OK: فحص 1226 ملفًا متتبعًا، لا أسرار جديدة."
+      "seconds": 1.6,
+      "outputTail": "SECRETS_OK: فحص 1227 ملفًا متتبعًا، لا أسرار جديدة."
     },
     {
       "name": "hardening-checks",
@@ -24,36 +24,36 @@
       "name": "migration-pglite",
       "ok": true,
       "exitCode": 0,
-      "seconds": 1.6,
+      "seconds": 1.4,
       "outputTail": "PASS  precondition: old elapsed marker exists\nPASS  precondition: anon can execute cleanup\nPASS  elapsed computed from question_started_at\nPASS  name derived from accounts/guest session\nPASS  guest rate limit keyed by server IP\nPASS  anon cannot execute arena cleanup\nPASS  authenticated cannot execute arena cleanup\nPASS  security status hides counts\nPASS  migration is idempotent\nPASS  security status callable and returns lock state\nPASS  rollback restores client elapsed marker\nPASS  rollback restores client name marker\nPASS  rollback restores guest device rate key\nPASS  rollback restores cleanup grants\nPASS  rollback restores old security status\nMIGRATION_TEST_OK"
     },
     {
       "name": "security-regression",
       "ok": true,
       "exitCode": 0,
-      "seconds": 0.8,
-      "outputTail": "ype: 'test'\n  ...\n# Subtest: worker rejects forged service_role JWT on push send\nok 31 - worker rejects forged service_role JWT on push send\n  ---\n  duration_ms: 1.726666\n  type: 'test'\n  ...\n# Subtest: worker hides push health without server secret\nok 32 - worker hides push health without server secret\n  ---\n  duration_ms: 0.895554\n  type: 'test'\n  ...\n# Subtest: push edge functions never accept unsigned JWT role\nok 33 - push edge functions never accept unsigned JWT role\n  ---\n  duration_ms: 0.760281\n  type: 'test'\n  ...\n# Subtest: send-update-notification restricts metadataUrl to official hosts\nok 34 - send-update-notification restricts metadataUrl to official hosts\n  ---\n  duration_ms: 0.526253\n  type: 'test'\n  ...\n# Subtest: arena hardening migration computes elapsed time and name server-side\nok 35 - arena hardening migration computes elapsed time and name server-side\n  ---\n  duration_ms: 0.346518\n  type: 'test'\n  ...\n# Subtest: RLS lockdown remains in place\nok 36 - RLS lockdown remains in place\n  ---\n  duration_ms: 0.431155\n  type: 'test'\n  ...\n# Subtest: StudentCard escapes title before document.write\nok 37 - StudentCard escapes title before document.write\n  ---\n  duration_ms: 0.359532\n  type: 'test'\n  ...\n# Subtest: puzzles page removed from navigation and code\nok 38 - puzzles page removed from navigation and code\n  ---\n  duration_ms: 0.554596\n  type: 'test'\n  ...\n1..38\n# tests 38\n# suites 0\n# pass 38\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 716.022507"
+      "seconds": 0.7,
+      "outputTail": " type: 'test'\n  ...\n# Subtest: worker rejects forged service_role JWT on push send\nok 31 - worker rejects forged service_role JWT on push send\n  ---\n  duration_ms: 1.103169\n  type: 'test'\n  ...\n# Subtest: worker hides push health without server secret\nok 32 - worker hides push health without server secret\n  ---\n  duration_ms: 0.588759\n  type: 'test'\n  ...\n# Subtest: push edge functions never accept unsigned JWT role\nok 33 - push edge functions never accept unsigned JWT role\n  ---\n  duration_ms: 0.523017\n  type: 'test'\n  ...\n# Subtest: send-update-notification restricts metadataUrl to official hosts\nok 34 - send-update-notification restricts metadataUrl to official hosts\n  ---\n  duration_ms: 0.395188\n  type: 'test'\n  ...\n# Subtest: arena hardening migration computes elapsed time and name server-side\nok 35 - arena hardening migration computes elapsed time and name server-side\n  ---\n  duration_ms: 0.222816\n  type: 'test'\n  ...\n# Subtest: RLS lockdown remains in place\nok 36 - RLS lockdown remains in place\n  ---\n  duration_ms: 0.290031\n  type: 'test'\n  ...\n# Subtest: StudentCard escapes title before document.write\nok 37 - StudentCard escapes title before document.write\n  ---\n  duration_ms: 0.201356\n  type: 'test'\n  ...\n# Subtest: puzzles page removed from navigation and code\nok 38 - puzzles page removed from navigation and code\n  ---\n  duration_ms: 0.44989\n  type: 'test'\n  ...\n1..38\n# tests 38\n# suites 0\n# pass 38\n# fail 0\n# cancelled 0\n# skipped 0\n# todo 0\n# duration_ms 620.26323"
     },
     {
       "name": "typecheck",
       "ok": true,
       "exitCode": 0,
-      "seconds": 24.9,
+      "seconds": 22,
       "outputTail": "> thimar@0.1.0 typecheck\n> tsc --noEmit"
     },
     {
       "name": "build",
       "ok": true,
       "exitCode": 0,
-      "seconds": 8.8,
-      "outputTail": "│ gzip:  26.63 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mSettingsPage-QNyfYQOU.js       \u001b[39m\u001b[1m\u001b[2m   81.71 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  23.15 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36madhkarLibrary-DcpYDa2P.js      \u001b[39m\u001b[1m\u001b[2m  144.58 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  26.76 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mMemoHome-BIswtUqq.js           \u001b[39m\u001b[1m\u001b[2m  242.86 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  70.47 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mChallengeHub-Cp8aG9hR.js       \u001b[39m\u001b[1m\u001b[2m  298.21 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  99.94 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mort.bundle.min-Cme17g1k.js     \u001b[39m\u001b[1m\u001b[2m  418.29 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip: 114.94 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mindex-c5PRq1Zp.js              \u001b[39m\u001b[1m\u001b[33m  671.83 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 201.97 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mtilawaRecitation-DCWgBqET.js   \u001b[39m\u001b[1m\u001b[33m1,055.57 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 281.33 kB\u001b[22m\n\u001b[32m✓ built in 8.05s\u001b[39m\nSkipped 2 large server-provided file(s): assets/ort.bundle.min-Cme17g1k.js, assets/ort.bundle.min-DJUXnPl0.js\nGenerated 214 entries for 1.11.37 (60) -> public/updates/manifests/1.11.37.json\n\n\u001b[33m\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m"
+      "seconds": 7.9,
+      "outputTail": "│ gzip:  26.63 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mSettingsPage-QNyfYQOU.js       \u001b[39m\u001b[1m\u001b[2m   81.71 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  23.15 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36madhkarLibrary-DcpYDa2P.js      \u001b[39m\u001b[1m\u001b[2m  144.58 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  26.76 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mMemoHome-BIswtUqq.js           \u001b[39m\u001b[1m\u001b[2m  242.86 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  70.47 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mChallengeHub-Cp8aG9hR.js       \u001b[39m\u001b[1m\u001b[2m  298.21 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip:  99.94 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mort.bundle.min-Cme17g1k.js     \u001b[39m\u001b[1m\u001b[2m  418.29 kB\u001b[22m\u001b[1m\u001b[22m\u001b[2m │ gzip: 114.94 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mindex-c5PRq1Zp.js              \u001b[39m\u001b[1m\u001b[33m  671.83 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 201.97 kB\u001b[22m\n\u001b[2mdist/\u001b[22m\u001b[2massets/\u001b[22m\u001b[36mtilawaRecitation-DCWgBqET.js   \u001b[39m\u001b[1m\u001b[33m1,055.57 kB\u001b[39m\u001b[22m\u001b[2m │ gzip: 281.33 kB\u001b[22m\n\u001b[32m✓ built in 7.14s\u001b[39m\nSkipped 2 large server-provided file(s): assets/ort.bundle.min-Cme17g1k.js, assets/ort.bundle.min-DJUXnPl0.js\nGenerated 214 entries for 1.11.37 (60) -> public/updates/manifests/1.11.37.json\n\n\u001b[33m\n(!) Some chunks are larger than 500 kB after minification. Consider:\n- Using dynamic import() to code-split the application\n- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks\n- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.\u001b[39m"
     },
     {
       "name": "npm-audit-high",
       "ok": true,
       "exitCode": 0,
       "seconds": 0.5,
-      "outputTail": "found 0 vulnerabilities"
+      "outputTail": "# npm audit report\n\nminimatch  11.0.0 - 11.0.24\nSeverity: moderate\nminimatch: Superlinear Compile-Time CPU DoS in mergeRows via Repeated #mergeKeys Recomputation - https://github.com/advisories/GHSA-p9q2-3w37-w9wr\nfix available via `npm audit fix`\nnode_modules/minimatch\n\ntar  <=8.2.0\nnode-tar: Windows Drive Root Bypasses preservePaths False in PackBase.#finish() via Post-Strip winchars.decode() - https://github.com/advisories/GHSA-q375-c72j-q2hj\nfix available via `npm audit fix`\nnode_modules/tar\n  @capacitor/cli  0.0.10 - 1.1.1 || 3.0.0-alpha.0 - 8.3.9 || 8.4.0 - 8.7.0 || 8.7.3-dev-20261229T165827.0 - 9.1.1\n  Depends on vulnerable versions of tar\n  node_modules/@capacitor/cli\n\n3 vulnerabilities (2 low, 1 moderate)\n\nTo address all issues, run:\n  npm audit fix"
     }
   ]
 }
